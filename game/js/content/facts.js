@@ -1,4 +1,5 @@
 import { FACTS2 } from './facts2.js';
+import { FACTS3 } from './facts3.js';
 // Every fact worth noting in the night. dyn: the truth depends on what you decided.
 // keys[0] is the subject, keys[1] the value. alt is what it becomes if nobody wrote it down.
 export const FACTS = {
@@ -42,4 +43,4 @@ export const FACTS = {
     dyn: g => { const d = g.s.flags.driver; return d ? { text: `${d} is driving the first train`, keys: [['p:' + d], ['first', '2m02', 't:05:48', 'morning']] } : {}; } },
   29: { ch: 1, big: 1, text: 'Your own full name, signed on at 21:52', keys: [['YOU'], ['t:21:52', 'signed', 'duty']] },
 };
-Object.assign(FACTS, FACTS2);
+Object.assign(FACTS, FACTS2, FACTS3);

@@ -23,6 +23,12 @@ export const PEOPLE = {
   robin:   { id: 'robin', full: 'Robin Ash', first: 'Robin', role: 'Agency cover', colour: '#77777c', skin: '#c8a694', hair: '#6f675e' },
   dunmore: { id: 'dunmore', full: 'Pat Dunmore', first: 'Pat', role: 'Passenger', colour: '#2d5a9a', skin: '#d8a48c', hair: '#8a3f24' },
   bea:     { id: 'bea', full: 'Bea Vane', first: 'Bea', role: 'Tom\u2019s sister', colour: '#8f7a9a', skin: '#a3714f', hair: '#2d2522' },
+  len:     { id: 'len', full: 'Len Astley', first: 'Len', role: 'Track', colour: '#d8722a', skin: '#c48a6c', hair: '#9a948a' },
+  pax1:    { id: 'pax1', full: 'A passenger', first: 'A passenger', role: 'Passenger', colour: '#2a3a30', skin: '#6a8a70', hair: '#101510' },
+  pax2:    { id: 'pax2', full: 'A passenger', first: 'A passenger', role: 'Passenger', colour: '#2a3a30', skin: '#6a8a70', hair: '#101510' },
+  pax3:    { id: 'pax3', full: 'A passenger', first: 'A passenger', role: 'Passenger', colour: '#2a3a30', skin: '#6a8a70', hair: '#101510' },
+  pax4:    { id: 'pax4', full: 'A passenger', first: 'A passenger', role: 'Passenger', colour: '#2a3a30', skin: '#6a8a70', hair: '#101510' },
+  ivy:     { id: 'ivy', full: 'Ivy Calder', first: 'Ivy', role: 'Duty controller', colour: '#35506a', skin: '#c9a08a', hair: '#2e2a2c' },
   z19:     { id: 'z19', full: '', first: '5Z19', role: '', colour: '#050507', skin: '#050507', hair: '#050507' },
   relief:  { id: 'relief', full: '', first: '', role: '', colour: '#050507', skin: '#050507', hair: '#050507' },
 };

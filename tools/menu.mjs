@@ -1,0 +1,8 @@
+// Photographs the menu, the list of nights and the credits. node tools/menu.mjs
+import { chromium } from 'playwright-core'; import { serve } from './serve.mjs';
+const srv = await serve(8731), b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', e => console.log('ERR', e.message)); await p.addInitScript(() => { window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 200); });
+await p.goto('http://localhost:8731/'); await p.waitForFunction(() => window.__nt && document.querySelector('#menu nav button'), null, { timeout: 200000 }); await p.waitForTimeout(2500); await p.screenshot({ path: 'shots/m-new.png' });
+await p.click('#menu nav button >> text=Choose a night'); await p.waitForTimeout(600); await p.screenshot({ path: 'shots/m-nights.png' }); await p.keyboard.press('Escape'); await p.waitForTimeout(1500);
+await p.click('#menu nav button >> text=Settings'); await p.waitForTimeout(500); await p.click('#settings [data-tab=lic]'); await p.waitForTimeout(900); for (let i = 0; i < 2; i++) await p.keyboard.press('ArrowDown'); await p.waitForTimeout(300); await p.screenshot({ path: 'shots/m-credits.png' }); console.log(await p.evaluate(() => [document.querySelector('.lic').textContent.length, document.querySelector('.lic').scrollTop, document.querySelectorAll('#menu nav button').length]));
+await b.close(); srv.close(); process.exit(0);

@@ -18,7 +18,7 @@ export const falseIn = g => book(g).filter(e => e.false && !e.gone && !e.blank);
 // ---------- the button ----------
 // v: { id, key, name, hello:[], look, asks:[{id,s,u,k,reply:[]}], check:{by,lines,then}, down:{s,u}, up, away, prompt, false }
 export async function gate(g, v) {
-  const s = g.s, io = g.io, o = { ...G, wrong: !!v.false, quiet: !!v.false }; s.atGate = { id: v.id, false: !!v.false, group: v.many }; io.sync(g); io.fx('buzz', v.rings || 1); await io.gate?.(v, g); io.hint?.('gate'); await io.wait(700);
+  const s = g.s, io = g.io, o = { ...G, wrong: !!v.false, quiet: !!v.false }; s.atGate = { id: v.id, false: !!v.false, noShadow: !!v.noShadow, group: v.many }; io.sync(g); io.fx('buzz', v.rings || 1); await io.gate?.(v, g); io.hint?.('gate'); await io.wait(700);
   await say(g, v.id, v.hello, o); let asked = 0, looked = !v.look, checked = !v.check; v.asked = [];
   const spend = async m => { if (g.phaseOn) g.you.ready = Math.max(g.you.ready, s.t) + m; await g.pass(s.t + m); };
   for (let i = 0; i < 9; i++) {
@@ -29,7 +29,7 @@ export async function gate(g, v) {
     if (v.down) opts.push({ id: 'down', ...v.down });
     opts.push({ id: 'up', ...(v.up || { s: 'Come up.', u: 'You can come up.', k: 'Come up. It\u2019s fine. Come up.' }) }, { id: 'away', ...(v.away || { s: 'Not tonight. Sorry.', u: 'I\u2019m sorry. I can\u2019t.', k: 'No. Go away. Please.' }) });
     const r = await g.decide({ id: v.key || v.id, kind: v.kind || 'small', prompt: v.prompt || 'They\u2019re waiting at the gate.', options: opts });
-    if (['up', 'down', 'away'].includes(r)) { v.did = r; (s.gate ||= {})[v.key || v.id] = { did: r, false: !!v.false, checked: !!v.checked, asked: v.asked.length }; if (r === 'away' && !v.false) s.flags.refused = (s.flags.refused || 0) + 1; if (r === 'up') io.fx('gateopen'); s.atGate = null; await io.gateEnd?.(r, g); io.sync(g); return r; }
+    if (['up', 'down', 'away'].includes(r)) { v.did = r; (s.gate ||= {})[v.key || v.id] = { asks: [...v.asked], did: r, false: !!v.false, checked: !!v.checked, asked: v.asked.length }; if (r === 'away' && !v.false) s.flags.refused = (s.flags.refused || 0) + 1; if (r === 'up') io.fx('gateopen'); s.atGate = null; await io.gateEnd?.(r, g); io.sync(g); return r; }
   }
   s.atGate = null; await io.gateEnd?.('away', g); return v.did = 'away';
 }

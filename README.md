@@ -1,8 +1,10 @@
 # Night Turn
 
-A psychological horror game about a run of four night turns in a train operations control room. Night One takes about an hour, Night Two about 45 minutes. Nights Three and Four are still to be built.
+A psychological horror game about a run of four night turns in a train operations control room. Night One takes about an hour, Night Two about 45 minutes, and the last two about half an hour each. They're better in order, because each night remembers how the last one ended.
 
-You're the duty controller. You talk to people, write things down, and keep trains moving. What you don't write down can change. Best in the dark, with headphones.
+New to it? Start with **Your last early turn**. It's ten quiet minutes that show you how everything works.
+
+You're the duty controller. You talk to people, write things down, and keep trains moving. What you don't write down can change.
 
 **It's for adults.** Sustained dread, darkness, being watched, people disappearing, sudden loud noises and flashing light. No gore, and nobody is hit by a train. Jump scares and flashing can be turned off in Settings and controls.
 
@@ -35,4 +37,4 @@ Open this folder in Claude Code and ask in plain English. Good first jobs are in
 
 ## Licences
 
-Everything used, with its licence, is in `game/licences.txt`, and in the game under Credits and licences. Every person, station, company and train is invented.
+Everything used, with its licence, is in `game/licences.txt`, and in the game under Settings and controls, Credits. Every person, station, company and train is invented.

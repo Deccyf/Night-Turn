@@ -3,6 +3,7 @@ import * as M from './map.js';
 import * as N from './notes.js';
 import { FACTS } from '../content/facts.js';
 import { PEOPLE, TEAM } from '../content/people.js';
+import { oddity } from '../content/odd.js';
 import { ABILITIES, STARTING, LEARN } from './abilities.js';
 import { borrowed, habit } from '../content/mind.js';
 import { ownThing, directorDue, director } from '../content/trust.js';
@@ -42,6 +43,8 @@ export class Game {
   }
   setDifficulty(d) { this.opts.difficulty = d; this.D = DIFFICULTY[d]; }
   rnd() { let t = this.seed += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+  // Goes round the whole list before anything's said twice.
+  vary(k, a) { const U = (this.s.used ||= {}); let u = U[k] || []; if (u.length >= a.length) u = u.slice(-1); const l = a.map((x, i) => i).filter(i => !u.includes(i)), i = l[Math.floor(this.rnd() * l.length)]; U[k] = [...u, i]; return a[i]; }
   pick(a) { return a[Math.floor(this.rnd() * a.length)]; }
   save() { return JSON.stringify({ s: { ...this.s, timers: [] }, seed: this.seed, opts: this.opts, stats: this.stats }); }
   static load(io, json) { const d = JSON.parse(json), g = new Game(io, { ...d.opts, seed: d.seed, name: d.s.name }); g.s = d.s; g.stats = d.stats; return g; }
@@ -69,7 +72,7 @@ export class Game {
   conf(d) { const was = this.level; if (d > 0) d *= clamp((92 - this.s.conf) / 40, 0.05, 1); else if (this.s.conf < 30) d *= 0.5; this.s.conf = clamp(this.s.conf + d, 0, 100); if (this.level !== was) this.io.sync(this); }
   range() { return this.s.t < this.s.wide ? 99 : { steady: 99, unsure: 11, shaken: 5 }[this.level]; }
   inRange(u) { return u.id === 'you' || M.dist(u.pos, this.you.pos) <= this.range(); }
-  base(u) { return u.id === 'you' ? { steady: 5, unsure: 7, shaken: 11 }[this.level] : 8 + Math.floor(u.fear / 25); }
+  base(u) { if (this.s.night === 3) return u.id === 'you' ? { steady: 1, unsure: 2, shaken: 4 }[this.level] : 1 + Math.floor(u.fear / 30); return u.id === 'you' ? { steady: 5, unsure: 7, shaken: 11 }[this.level] : 8 + Math.floor(u.fear / 25); }
 
   // ---------- notes ----------
   F(id) { const f = FACTS[id]; return f.dyn ? { ...f, ...f.dyn(this) } : f; }
@@ -78,7 +81,8 @@ export class Game {
   hits(text) { return this.s.seen.filter(id => N.matches(this.factKeys(id), text)); }
   useful() { return this.s.seen.filter(id => this.noted(id)).length; }
   strength() { const a = this.s.seen.length; return a ? this.useful() / a : 0; }
-  tier() { const r = this.strength(); return r >= 0.65 ? 3 : r >= 0.36 ? 2 : r >= 0.13 ? 1 : 0; }
+  // On the last night, the other three notebooks count as well.
+  tier() { const r = this.strength(), t = r >= 0.65 ? 3 : r >= 0.36 ? 2 : r >= 0.13 ? 1 : 0; if (this.s.night !== 4) return t; let n = 0; for (let b = this.s.before; b; b = b.before) if ((b.book || []).length >= 4) n++; return Math.max(t, [0, 1, 2, 2][n]); }
   heard(ids) { for (const id of ids || []) if (!this.s.seen.includes(id)) this.s.seen.push(id); }
   isAltered(id) { return this.s.altered.includes(id) && !this.noted(id); }
   // Between chapters, a few things nobody wrote down quietly become something else.
@@ -120,7 +124,7 @@ export class Game {
     this.heard(o.facts); this.refreshInk();
     const plain = text.replace(/\[\[|\]\]/g, '') + (o.finish || '');
     this.stats.words += plain.split(/\s+/).length;
-    if (who !== 'relief' && !o.quiet) this.s.said.push({ who, text: plain, style: o.style || 'speech', facts: o.facts || [] });
+    if (who !== 'relief' && !o.quiet && !o.odd) this.s.said.push({ who, text: plain, style: o.style || 'speech', facts: o.facts || [] });
     await this.io.say({ who, text, ...o }, this);
     if (o.fear) this.fear(who, o.fear);
   }
@@ -140,7 +144,7 @@ export class Game {
     if (id === '_borrowed') { this.stats.borrowed = (this.stats.borrowed || 0) + 1; this.io.fx('borrow'); await this.io.say({ who: 'you', text: extra.text, wrong: true }, this); this.conf(-8); this.fearAll(6); this.s.relief.next = Math.max(this.s.t + 1, this.s.relief.next - 4); ({ id, ms } = await ask(shown)); }
     const o = opts.find(x => x.id === id) || opts[0];
     const limit = (d.kind === 'big' ? 38000 : 18000) * (this.D.dither || 1), slow = this.D.dither && ms > limit;
-    const backed = (o.facts || []).some(f => this.noted(f)), hasFacts = d.options.some(x => x.facts?.length);
+    const backed = !!o.back || (o.facts || []).some(f => this.noted(f)), hasFacts = d.options.some(x => x.facts?.length);
     if (slow) this.trustAll(-2); if (o.lie) this.trustAll(-3); if (o.contra && this.noted(o.contra)) this.trustAll(-4); if (backed && d.kind === 'big') this.trustAll(2);
     if (slow) { this.conf(d.kind === 'big' ? -5 : -3); this.s.flags.dithered = (this.s.flags.dithered || 0) + 1; }
     else this.conf(d.kind === 'big' ? 2 : 0.7);
@@ -211,27 +215,28 @@ export class Game {
     this.phaseOn = true;
     for (const u of Object.values(this.s.units)) u.ready = Math.max(u.ready, this.s.t);
     let guard = 0;
-    while (this.phaseOn && guard++ < 400) {
+    while (this.phaseOn && guard++ < 600) {
       if (done?.(this)) break;
       if (directorDue(this)) { await director(this); this.io.sync(this); if (s_over(this)) break; continue; }
       const n = this.nextUp(); if (!n || n.t >= until) { await this.pass(until === 1e9 ? this.s.t : until); break; }
+      if (this.s.night === 3 && n.kind === 'unit' && !this.s.board.some(i => i.state === 'open')) { n.ref.ready = Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t)) + 0.5; continue; } // nothing on the board: straight on to whatever's next
       const still = quiet && n.kind === 'unit' && !this.s.visitors.some(v => v.false) && !this.team().some(u => u.fear > 62), soon = still && Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t));
       if (still && n.ref.id !== 'you') { n.ref.ready = soon + 2; continue; }
       await this.pass(n.t);
       if (n.kind === 'timer') { this.s.timers = this.s.timers.filter(x => x !== n.ref); await n.ref.fn(this); }
       else if (n.kind === 'relief') await this.reliefTurn();
-      else { await this.unitTurn(n.ref); if (still) n.ref.ready = Math.max(n.ref.ready, Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t)) + 1); }
+      else { await this.unitTurn(n.ref); if (this.s.night === 3 && !n.ref.job) n.ref.ready = Math.max(n.ref.ready, this.s.t + 4); if (still) n.ref.ready = Math.max(n.ref.ready, Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t)) + 1); }
       this.io.sync(this);
     }
     this.phaseOn = false; this.io.sync(this);
   }
 
   abilities(u) { const l = this.abilities_(u); if ((this.s.night || 1) > 1 && this.s.visitors.some(v => v.guest && M.dist(v.pos, u.pos) <= 3 && (v.false || v.id !== 'dunmore'))) l.push('showout'); return l; }
-  abilities_(u) { if (this.s.chapter === 6 && u.id === 'graham') return ['diagnose', 'swap', ...u.known].filter(a => !u.taken.includes(a)); return [...(this.s.chapter === 1 ? STARTING[u.id].slice(0, 2) : STARTING[u.id]), ...u.known].filter(a => !u.taken.includes(a)); }
+  abilities_(u) { if (this.only) return this.only === 'move' ? [] : [this.only]; if (this.s.night === 3) return { you: ['take', 'letgo', ...(this.s.flags.fifth ? ['give'] : []), 'steady', 'makecall'], graham: ['take'], priya: ['take', 'chase'], callum: ['take', 'tellall'] }[u.id].filter(a => !u.taken.includes(a)); if (this.s.chapter === 6 && u.id === 'graham') return ['diagnose', 'swap', ...u.known].filter(a => !u.taken.includes(a)); return [...(this.s.chapter === 1 ? STARTING[u.id].slice(0, 2) : STARTING[u.id]), ...u.known].filter(a => !u.taken.includes(a)); }
 
   async unitTurn(u) {
     const s = this.s; this.stats.turns++; this.debt = 0;
-    if (u.id === 'you') await this.beforeYou();
+    if (u.id === 'you') { await this.beforeYou(); await oddity(this); }
     if (!this.phaseOn && s.over) return;
     if (this.frozen(u)) {
       await this.say(u.id, this.pick(LINES.frozen[u.id]), { mood: 'scared' });
@@ -242,7 +247,7 @@ export class Game {
     if (u.id === 'graham' && this.s.flags.refuse > 0) { this.s.flags.refuse--; await this.say('graham', this.s.flags.refuse ? 'No.' : 'Said no. Ask me later.', { mood: 'cold' }); u.ready = s.t + 7; return; }
     if (u.id !== 'you' && await ownThing(this, u)) return;
     if (u.id !== 'you' && u.trust < 22 && this.rnd() < 0.3) { await this.say(u.id, this.pick(LINES.refuse[u.id]), { mood: 'cold' }); u.ready = s.t + 7; return; }
-    let canMove = true, canAct = true, mins = 0, guard = 0;
+    let canMove = !this.only || this.only === 'move', canAct = this.only !== 'move', mins = 0, guard = 0;
     while ((canMove || canAct) && this.phaseOn && guard++ < 40) {
       this.io.sync(this);
       const cmd = await this.io.turn(u, { canMove, canAct, abilities: this.abilities(u).map(id => ({ id, ...ABILITIES[id], why: this.why(id, u) })), reach: canMove ? this.reach(u) : [] }, this);
@@ -261,7 +266,7 @@ export class Game {
     u.ready = s.t + mins + this.debt + this.base(u) + (mins ? 0 : 1);
     this.debt = 0;
   }
-  why(id, u) { const a = ABILITIES[id]; return a.why ? a.why(this, u) : ''; }
+  why(id, u) { if (this.only && id !== this.only) return 'Not just now'; const a = ABILITIES[id]; return a.why ? a.why(this, u) : ''; }
   blocker(u) {
     const occ = new Set(Object.values(this.s.units).filter(x => x.active && x !== u).map(x => x.pos.join()).concat(this.s.visitors.map(v => v.pos.join())));
     const r = this.s.relief.on && M.SPOTS[RSPOT[this.s.relief.room]]?.join();
@@ -284,7 +289,7 @@ export class Game {
     this.fear(u, dark ? 9 : -3);
   }
   async learn(u) {
-    if (this.s.chapter < 3 || u.known.length || u.uses < 3) return;
+    if (this.s.night === 3 || this.s.chapter < 3 || u.known.length || u.uses < 3) return;
     const pair = LEARN[u.id].filter(id => id !== 'overrule' && id !== 'challenge' || this.level !== 'shaken'); if (!pair.length) return;
     const id = await this.io.learn(u, pair.map(id => ({ id, ...ABILITIES[id] })), this);
     u.known.push(id); this.io.fx('learn');
@@ -303,7 +308,7 @@ export class Game {
   }
 
   // ---------- The Relief ----------
-  reliefGap() { return [3.1, 4.1, 5, 5.9][this.tier()] * this.D.relief * (this.s.night === 2 ? 1.45 : 1); }
+  reliefGap() { return [3.1, 4.1, 5, 5.9][this.tier()] * this.D.relief * (this.s.night === 4 ? 2.6 : this.s.night >= 2 ? 1.45 : 1); }
   reliefStart(room = 'roof') { const r = this.s.relief; r.on = true; r.room = room; r.next = this.s.t + this.reliefGap(); this.io.sync(this); }
   neighbours(r) {
     const g = { roof: ['stairs'],  stairs: ['corridor'], corridor: ['control', 'kitchen', 'equip'], control: ['desk'], kitchen: this.s.falseDoor ? ['control'] : [], equip: [], desk: [] };
@@ -323,7 +328,7 @@ export class Game {
     return go(from, [from], 0)?.path || ({ kitchen: ['corridor'], equip: ['corridor'] })[from] || [];
   }
   decay(quiet) {
-    const order = this.s.night === 2 ? [205, 210, 204, 216, 206, 211, 217, 215, 201, 209, 214, 213, 207, 212] : [...(this.s.flags.unchecked ? [27] : []), 24, 6, 2, 22, 17, 27, 1, 10, 12, 9, 8, 16, 14, 11, 18, 3, 31, 4, 13, 35, 15];
+    const order = this.s.night === 4 ? [407, 402, 401, 404, 408] : this.s.night === 3 ? [303, 301, 304, 308, 306, 307, 305, 309, 302] : this.s.night === 2 ? [205, 210, 204, 216, 206, 211, 217, 215, 201, 209, 214, 213, 207, 212] : [...(this.s.flags.unchecked ? [27] : []), 24, 6, 2, 22, 17, 27, 1, 10, 12, 9, 8, 16, 14, 11, 18, 3, 31, 4, 13, 35, 15];
     const id = order.find(f => this.s.seen.includes(f) && !this.noted(f) && !this.s.altered.includes(f));
     if (!id) return null;
     this.s.altered.push(id);
@@ -397,13 +402,13 @@ export class Game {
       if (a === f.a) { this.conf(this.noted(id) ? 8 : 4); r.room = 'roof'; r.next = s.t + this.reliefGap() * 1.6; await this.io.relief('gone', true, this); this.io.sync(this); return; }
       this.setback(10); await this.take();
     }
-    r.room = 'stairs'; r.next = s.t + this.reliefGap() * 1.3;
+    r.room = s.night === 4 ? 'roof' : 'stairs'; r.next = s.t + this.reliefGap() * 1.3;
     await this.io.relief('gone', false, this); this.io.sync(this);
   }
   async take() {
     const s = this.s, r = s.relief; r.hits++; this.stats.ladder = r.hits;
     const free = TEAM.filter(id => s.units[id].active && !s.units[id].fading && !this.protectedPerson(id));
-    const last = this.D.first === 1 ? 5 : 4; let step = r.hits + (this.D.first > 1 && r.hits < last ? 1 : 0); if (r.hits < last) step = Math.min(3, step);
+    const last = (this.D.first === 1 ? 5 : 4) + (s.night === 4 ? 1 : 0); let step = r.hits + (this.D.first > 1 && r.hits < last ? 1 : 0); if (r.hits < last) step = Math.min(3, step);
     if (step === 3 && !free.length) { if (this.D.rub && await this.rub()) return; step = r.hits % 2 ? 1 : 2; }
     if (r.hits >= last) { s.over = 'nextturn'; this.stop(); return; }
     if (step === 1) await this.takeTrain();

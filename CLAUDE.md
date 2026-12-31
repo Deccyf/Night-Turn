@@ -2,11 +2,11 @@
 
 A browser horror game in plain JavaScript modules and Three.js. No build step and no framework: edit a file, reload the page. The owner isn't a coder, so keep updates short and in plain English, and say honestly when something isn't good enough yet.
 
-It's planned as four nights in a row, because the owner works four on the bounce. **One: Handover** and **Two: Visitors** are built. **Three: Disruption** and **Four: Last of Four** aren't. How a night ends is saved (`night1`, `night2` in the browser's storage, written by `remember()` in `main.js`), and the next night reads it as `s.before`.
+It's planned as four nights in a row, because the owner works four on the bounce. **One: Handover**, **Two: Visitors**, **Three: Disruption** and **Four: Last of Four** are all built. How a night ends is saved (`night1` to `night4` in the browser's storage, written by `remember()` in `main.js`), and the next night reads it as `s.before`.
 
 ## Rules that must not be broken
 
-- **Every line has to make sense by itself.** The owner is a real railway controller and notices. Say "a door fault", not "a door". People can be blunt, nervous or formal, but never leave a sentence hanging. Run `node tools/lines.mjs n2a` to read a chapter as a script before you call it done.
+- **Every line has to make sense by itself.** The owner is a real railway controller and notices. Say "a door fault", not "a door". People can be blunt, nervous or formal, but never leave a sentence hanging. Run `node tools/lines.mjs n4a` to read a chapter as a script before you call it done.
 - `content/secrets.js` holds things the owner **hasn't been told about**, so they can find them by playing. Don't describe them unless he asks. The same goes for The Relief's name, where the jump scares are, and which note is forged.
 
 - **Never use Hunyuan3D.** Its licence excludes the UK. Check the licence of anything new, and add it to `game/licences.txt`.
@@ -22,9 +22,13 @@ It's planned as four nights in a row, because the owner works four on the bounce
   - The entry you didn't write has a time before you signed on, 21:52.
   - People who've gone can still be seen in the wet floor, and nowhere else.
   - Night Two: a real visitor is wet, has a shadow, blinks, and says new things. Anything else is dry, has no shadow, never blinks, and only says lines somebody has already said tonight. Joan rings twice.
+  - Night Three: there are six stations. Anything at a seventh isn't real, and nor is a report that's word for word from an earlier night. The game never tells you whether to use the fifth line.
+  - Night Four: a call from another night is word for word what was said then. Tonight's calls always have something different in them. One visitor breaks the gate rule on purpose, and that's the point of the night: see `n4b.js`, and don't tell the owner.
   - When two people disagree, the one who's wrong gets the number of stairs wrong. There are fourteen.
 - At most four jump scares, all behind `opts.scares`. All flashing behind the "Flashing" setting.
-- Night One stays under 60 minutes. The others aim for 40 to 45.
+- **The early turn has no horror in it at all.** The owner asked for that. No false people, no clean bubbles, nothing strange. It's never saved as a night, and what you did with it is in `s.early`. Maureen is cross with you on Night One if you skipped it.
+- **Oddities never matter** (`content/odd.js`): no choices, nothing to write down, no effect on trust, fear or the clock. They're the one thing that isn't real and can say new lines, because nobody is ever asked to tell them apart from anybody.
+- Night One stays under 60 minutes. The others aim for 30 to 45.
 - The look is inspired by modern tactics games, Silent Hill and Crow Country. Take inspiration only: don't copy their characters, music, logos, menus or art.
 
 ## How it fits together
@@ -44,7 +48,13 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | `content/n2a.js` to `n2d.js` | Night Two's four chapters, and its five endings |
 | `content/gate.js` | Night Two's rules: the gate, escorts, the signing-in book, the head count, and guests who shouldn't be there |
 | `content/facts2.js` | Night Two's facts, numbered from 201 |
-| `content/day.js` | The short day at home between nights |
+| `content/n3a.js`, `n3b.js` | Night Three's four chapters, and its five endings |
+| `content/board.js` | Night Three's rules: the board, who picks what up, letting go, and the fifth line |
+| `content/n4a.js`, `n4b.js` | Night Four's four chapters, and its five endings. `whenWas()` is the "which night was that?" question |
+| `content/facts3.js` | Facts for Night Three (301 on) and Night Four (401 on) |
+| `content/early.js` | Your last early turn: how people learn to play. Also Maureen's mood on Night One |
+| `content/odd.js` | The train that isn't booked, and the passengers who aren't anything |
+| `content/day.js` | The short days at home between nights |
 | `content/endings.js` | Night One's nine endings |
 | `content/people.js` | Everyone in it |
 | `view/scene.js` | Both maps, people, camera, light and lens effects |
@@ -53,6 +63,8 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | `view/world.js` | The street, houses, railway and passing trains around the building |
 | `view/traffic.js` | Everyday trains on The Line |
 | `view/gate.js`, `view/day.js` | The gate and its camera, the signing-in book, and the bedroom |
+| `view/coach.js` | The yellow box that teaches the early turn, and leaving it part way |
+| `view/nights.js` | The unbooked train, the board, the storm, the platform that isn't on the map, and the three old notebooks |
 | `view/ui.js` | Bubbles, notebook, choices, turn panel, settings |
 | `view/controls.js` | The drawn keyboard, mouse and controller |
 | `view/audio.js` | Every sound, made in code |
@@ -60,7 +72,7 @@ It's planned as four nights in a row, because the owner works four on the bounce
 Useful to know:
 
 - `s.power` is `main`, `emergency`, `off` or `half` (mains on, but rooms can be switched off through `s.emOut`).
-- `s.chapter` is how far along the night is (it sets the mood and what people can do). `s.night` is which night, and `s.part` is the chapter number the player sees. Night Two runs `s.chapter` 2 to 5.
+- `s.chapter` is how far along the night is (it sets the mood and what people can do). `s.night` is which night, and `s.part` is the chapter number the player sees. Night Two is parts 7 to 10, Night Three 11 to 14, Night Four 15 to 18, and each of them runs `s.chapter` 2 to 5.
 - `g.phase({ quiet: true })` skips empty time: the clock goes straight to the next thing that happens.
 - `s.dawn` runs from 0 to 1 and blends in the sunrise lighting.
 - `s.flags` holds what the player has decided. Read a fact with `g.F(id)`, never `FACTS[id]`, because three of them depend on earlier choices.
@@ -74,12 +86,16 @@ npm start                                     # play at http://localhost:8080
 npm run bots                                  # hundreds of nights by three kinds of player: timings, survival, endings
 npm run endings                               # proves Night One's endings can be reached by playing
 node tools/odds.mjs 100 careful normal        # how nights end, in detail. Also: none, guess; easy, hard
-node tools/night2.mjs odds 60 careful         # the same for Night Two. Or: node tools/night2.mjs read careful 1
+node tools/night.mjs 3 odds 60 careful        # the same for Nights Two, Three or Four. Or, to read one through: node tools/night.mjs 4 read careful 1
 node tools/lines.mjs ch1                      # every spoken line, as a script to read
 node tools/n2shots.mjs 1280 720               # photographs the gate, the yard, the double and the book
+node tools/n3shots.mjs 1280 720               # photographs the board, the old notebooks, and Night Four's last scenes
+node tools/earlyweb.mjs 1280 720              # plays the early turn in the real page by doing what the yellow box says
+node tools/early.mjs                          # the early turn's words, and what Maureen says about it
+node tools/menu.mjs                           # photographs the menu, the list of nights and the credits
 node tools/mind.mjs                           # plays each mind game in the real page and photographs it
 node tools/tour.mjs 1280 720                  # photographs the roof, sunrise, torch and endings
-node tools/playweb.mjs careful new 1280 720 a # plays the real page in Chrome. Also: none, guess. "two" instead of "new" plays Night Two
+node tools/playweb.mjs careful new 1280 720 a # plays the real page in Chrome. Also: none, guess. "two", "n3" or "n4" instead of "new" plays the later nights
 node tools/ctl.mjs 1920 1080                  # photographs the controls pages
 ```
 
@@ -93,6 +109,7 @@ After changing anything in `core/` or `content/`, run the bots and the endings t
 
 - `room.py` and `line.py` build the two maps. `bake.py` and `bake_line.py` light them: mains, emergency, dark and dawn.
 - `world.py` and `bake_world.py` do the same for everything outside, using The Line's houses, lamps and track.
+- `passengers.py` twists four of the portraits into the oddities' faces.
 - `lightmaps.py` and `pack.py` write the results into `game/art/`.
 - `people.py` draws portraits and walking figures (`python3 people.py portrait graham calm`, `python3 people.py sprites graham`), then `finish.py faces graham` or `finish.py sprites graham` paints them.
 - Light always has to match geometry. If you change a room, bake it again and pack both together.
@@ -101,8 +118,7 @@ A full room bake takes 30 to 40 minutes on two processor cores, and much less on
 
 ## Worth doing next
 
-1. Build Night Three, then Night Four. The plan is in the owner's plan document; ask him for it.
-2. Check the speed on a real graphics card, on each picture setting. The target is 60 frames a second at 1080p on an RTX 3060 Ti. It was built on a machine with no graphics card, so this has never been measured.
-3. Watch somebody play who hasn't read any of this, and time them.
-4. Make it installable from this repo. It would need a web app manifest and a service worker.
-5. Better faces. They're decent, but they share one base head.
+1. Check the speed on a real graphics card, on each picture setting. The target is 60 frames a second at 1080p on an RTX 3060 Ti. It was built on a machine with no graphics card, so this has never been measured.
+2. Watch somebody play who hasn't read any of this, and time them.
+3. Make it installable from this repo. It would need a web app manifest and a service worker.
+4. Better faces. They're decent, but they share one base head.

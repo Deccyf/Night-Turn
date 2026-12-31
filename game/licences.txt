@@ -6,6 +6,7 @@ Three.js runs the 3D. MIT licence, below.
 Alegreya, Alegreya Sans and Kalam are the fonts. SIL Open Font Licence 1.1, below.
 The people start from MakeHuman's base model, which its makers released under CC0 (no rights reserved).
 The rooms, the line, the figures and the portraits were built and drawn in Blender for this game.
+A few of the stranger faces are this game's own portraits, twisted with OpenCV (Apache 2.0 licence). OpenCV isn't included in the game.
 Every sound is made in code. There are no recordings.
 
 ==== three ====

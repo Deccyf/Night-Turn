@@ -14,7 +14,28 @@ import { theGate } from '../game/js/content/n2a.js';
 import { goodReasons } from '../game/js/content/n2b.js';
 import { oneMore } from '../game/js/content/n2c.js';
 import { signingOut } from '../game/js/content/n2d.js';
+import { weatherWarning, allAtOnce } from '../game/js/content/n3a.js';
+import { theLongOne, pickUp } from '../game/js/content/n3b.js';
+import { open as openJobs } from '../game/js/content/board.js';
+import { lastOfFour, outOfOrder } from '../game/js/content/n4a.js';
+import { theMessage, sixOClock } from '../game/js/content/n4b.js';
+export const NIGHT4 = [lastOfFour, outOfOrder, theMessage, sixOClock];
+export const NIGHT3 = [weatherWarning, allAtOnce, theLongOne, pickUp];
 export const NIGHT2 = [theGate, goodReasons, oneMore, signingOut];
+// How they behave on Night Four. The careful one mostly knows which night is which, and more surely when there's an old note to go by.
+const REAL4 = { ellen63: 3, swan4: 4, gordon1: 1, cows4: 4, callum2: 2, catt2: 2, points4: 4, priya1: 1, tree3: 3, graham0: 0, ivy0: 0, dez4: 4, door2: 2, tell3: 3 };
+export function atLast(b, o) {
+  const k = b.kind, p = (c, n) => k === 'careful' ? c : n, F = b.force?.[o.id]; if (F && o.options.some(x => x.id === F)) return F; if (k === 'guess') return null;
+  if (o.id?.startsWith('when_')) { const n = REAL4[o.id.slice(5)], marked = !!n && /1|2|3/.test(n) && b.rnd() < .7; return b.rnd() < (marked ? p(.97, .85) : p(.8, .58)) ? 'n' + n : o.options[Math.floor(b.rnd() * o.options.length)].id; }
+  if (o.id?.startsWith('o_')) return b.rnd() < (o.options.some(x => x.backed) ? .97 : p(.7, .45)) ? 'ok' : o.options.find(x => x.id !== 'ok').id;
+  const up = o.options.some(x => x.id === 'up') && o.options.some(x => x.id === 'away'); if (up) return o.id === 'ivy4' ? (b.rnd() < p(.92, .7) ? 'up' : 'away') : b.rnd() < p(.96, .85) ? 'away' : 'up';
+  return { met: 'play', joan4: 'back', why4: 'said', back4: 'read', cake: 'cut', cow14: 'stop', graham4: o.options.some(x => x.id === 'pad') ? 'pad' : 'last', forgive: b.rnd() < .5 ? 'tell' : 'me', ivycall: b.rnd() < p(.95, .85) ? 'yes' : 'wrong', code1: o.options.some(x => x.backed) ? 'no' : b.rnd() < p(.85, .55) ? 'no' : 'open', joanq: b.rnd() < p(.98, .92) ? 'four' : 'three', five: b.rnd() < p(.95, .85) ? 'no' : 'yes' }[o.id];
+}
+// How they behave on Night Three. The careful one spots what isn't real; the one with no notes sometimes takes the help.
+export function atBoard(b, o) {
+  const k = b.kind, p = (c, n) => k === 'careful' ? c : n, F = b.force?.[o.id]; if (F && o.options.some(x => x.id === F)) return F; if (k === 'guess') return null;
+  const pick = { fifth: 'off', stopall: b.rnd() < p(.92, .7) ? 'on' : 'stop', n3first: 'tea', ellenwait: b.rnd() < p(.85, .5) ? 'wait' : 'now', tell: b.rnd() < p(.9, .6) ? 'plain' : 'power', walker: b.rnd() < p(.8, .45) ? 'lock' : 'look', light: b.rnd() < p(.94, .72) ? 'back' : 'on', light2: b.rnd() < p(.95, .8) ? 'stop' : 'go', order: 'last', silence: 'talk', coat: b.rnd() < .5 ? 'leave' : 'promise', tree_: 'look', motor_: 'no', lorry_: b.rnd() < p(.95, .8) ? 'no' : 'yes', crowd_: 'true', phones_: b.rnd() < p(.92, .6) ? 'who' : 'go', hours_: b.rnd() < p(.95, .75) ? 'no' : 'yes', cows_: 'all', lift_: 'read', taxi_: b.rnd() < p(.94, .75) ? 'no' : 'yes', shelter_: 'rest', count62: b.rnd() < p(.85, .3) ? 'self' : b.rnd() < .5 ? 'len' : 'go', four: 'thank', sign: b.rnd() < p(.8, .35) ? 'back' : 'mine', verity: b.rnd() < p(.9, .5) ? (o.options.some(x => x.id === 'none') ? 'none' : 'chose') : null, met: 'play' }[o.id]; return pick;
+}
 // How the three players behave at the gate.
 export function atGate(b, o, g) {
   const s = g.s, k = b.kind, has = id => o.options.some(x => x.id === id), p = (c, n) => k === 'careful' ? c : n, F = b.force?.[o.id]; if (F && has(F)) return F; if (k === 'guess') return null;
@@ -49,13 +70,14 @@ export class Bot {
     }
   }
   async book() { this.sec += 6; }
-  async write(kind, prompt, g) { if (kind === 'line') { this.sec += 10; return 'Keith Tarrow'; } this.sec += 14; this.out('   ## ' + prompt); const ok = this.rnd() < (this.kind === 'careful' ? 0.99 : this.kind === 'none' ? 0.6 : 0.4); return !ok ? 'me' : kind === 'back' ? { graham: 'Graham Tull retires in March', priya: 'Priya Raman counts stairs', callum: 'Callum Reeve cat Tannoy' }[g.s.flags.lost.at(-1)] : kind === 'self' ? g.s.name + ' signed on 21:52' : 'Keith Tarrow 14 March 2011'; }
+  async write(kind, prompt, g) { if (kind === 'message') { this.sec += 14; return this.rnd() < (this.kind === 'careful' ? .97 : this.kind === 'none' ? .8 : .4) ? 'Ivy rang 05:20, she is late, road flooded' : 'hello'; } if (kind === 'line') { this.sec += 10; return 'Keith Tarrow'; } this.sec += 14; this.out('   ## ' + prompt); const ok = this.rnd() < (this.kind === 'careful' ? 0.99 : this.kind === 'none' ? 0.6 : 0.4); return !ok ? 'me' : kind === 'back' ? { graham: 'Graham Tull retires in March', priya: 'Priya Raman counts stairs', callum: 'Callum Reeve cat Tannoy' }[g.s.flags.lost.at(-1)] : kind === 'self' ? g.s.name + ' signed on 21:52' : 'Keith Tarrow 14 March 2011'; }
   async pickNote(g) { this.sec += 5; const f = g.s.book.findIndex(n => n.forged && !n.struck); return f >= 0 ? f : g.s.book.findIndex(n => n.ink && !n.struck); }
   async ending(o) { this.sec += 8; this.end = o.id; this.out('\n=== ' + o.title + ' ==='); }
   async choose(o, g) {
     const big = o.kind === 'big', opts = o.options; let id;
     this.sec += o.options.reduce((n, x) => n + x.text.split(/\s+/).length, (o.prompt || '').split(/\s+/).length) / 210 * 60 + (this.kind === 'guess' ? 2 : big ? 11 : 4);
     const prefer = { door: 'run', z: 'hold', zhold: 'hold', false: 'repeat', pickup: 'up', priyas: 'repeat', breaker: 'lights', callum: 'talk', home: 'five', tell: 'true', echo: 'ignore', repeat1: 'repeat', panel: '6', maureen: 'ask', stairs: 'count', last: 'tom', wake: 'yes', argue: 'both', shortly: 'real', ashing: 'talk', log: 'both', ellen: 'rest', kphone: 'answer', tom: 'bed', screen: 'tell', drawer: 'open', ask19: 'repeat', seven: 'hold', vanish: 'ring', logz: 'log', graham: 'alone', again: 'up', berth: 'repeat', pass: 'book', oncall: 'notes', back: 'ok', back6: 'ok', names: 'both', missing: 'tell', chair: 'no', strike: 'no', promise: 'go', false5: 'repeat', pickup5: 'up', first: 'run', thanks: 'names', director1: 'own', director2: 'vouch', director3: 'back', stair: 'name', wave: 'light', mug: 'make', cab: 'told', over: this.kind === 'careful' ? (this.rnd() < (g.noted(32) ? .9 : .75) ? g.s.flags.variant : g.s.flags.variant === 'door' ? 'phone' : 'door') : this.rnd() < .5 ? 'door' : 'phone' }[o.id]; if (o.id === 'over' && this.kind === 'careful' && opts.some(x => x.id === 'name') && this.rnd() < 0.5) { this.sec += 6; return { id: 'name', ms: 9000 }; }
+    if (g.s.night >= 3) { let r = (g.s.night === 4 ? atLast : atBoard)(this, o); if (r && !opts.some(x => x.id === r)) r = null; if (r) { this.out(`   ? ${o.prompt}  -> ${opts.find(x => x.id === r).text}`); return { id: r, ms: 7000 }; } }
     if (g.s.night === 2) { let r = atGate(this, o, g); if (r && !opts.some(x => x.id === r)) r = null; if (r) { this.out(`   ? ${o.prompt}  -> ${opts.find(x => x.id === r).text}`); return { id: r, ms: 7000 }; } }
     { const b = opts.find(x => x.notyours); if (b) { if (this.rnd() < { careful: .06, none: .22, guess: .35 }[this.kind]) return { id: b.id, ms: 3000 }; o = { ...o, options: opts.filter(x => !x.notyours) }; return this.choose(o, g); } }
     if (this.kind === 'careful' && o.id === 'believe') { this.sec += 6; const l = g.s.said.slice(-8).find(l => /ourteen/.test(l.text))?.who; if (this.rnd() < .7 && l && l !== 'priya') return { id: l, ms: 9000 }; }
@@ -72,6 +94,8 @@ export class Bot {
   async truth(p) { this.sec += 7; const u = { callum: 'cat called tannoy' }[p]; return this.kind === 'careful' || this.rnd() < 0.5 ? u : 'he is nice'; }
   async rota(u, g) { this.sec += 10; this.c('rota'); const ok = this.force?.rota === 0 ? 0 : this.kind === 'careful' ? 0.98 : this.kind === 'none' ? 0.5 : 0.15; return this.rnd() < ok ? { graham: 'Graham Tull retires in March', priya: 'Priya Raman counts stairs', callum: 'Callum Reeve cat Tannoy' }[u.id] : 'someone who was nice'; }
   async handover(o, g) { this.sec += 14; this.c('asked'); const p = g.noted(o.id) ? 0.95 : this.kind === 'guess' ? 0.3 : this.mem[o.id] ? 0.8 : 0.3, ok = this.rnd() < p; this.out(`   ## ${o.q}? ${ok ? 'right' : 'wrong'}`); return ok ? g.F(o.id).a : o.options.find(x => x !== g.F(o.id).a); }
+  async pickIncident(l, u, g) { this.sec += 4 + l.length * 1.5; const real = l.filter(i => !i.false), fake = l.filter(i => i.false), fit = i => ({ graham: ['fleet', 'track'], priya: ['crew'], callum: ['info'], you: ['fleet', 'crew', 'info', 'track'] })[u?.id]?.includes(i.kind) ? 0 : 6; let i;
+    if (this.kind === 'guess') i = l[Math.floor(this.rnd() * l.length)]; else if (!u) i = fake.length && this.rnd() < (this.kind === 'careful' ? .95 : .6) ? fake[0] : real.at(-1) || l[0]; else if (u === 'fifth') i = l[0]; else i = (real.length && this.rnd() < (this.kind === 'careful' ? .93 : .7) ? real : l).slice().sort((a, b) => a.at + fit(a) - b.at - fit(b))[0]; this.out(`   -- ${!u ? 'let go' : u === 'fifth' ? 'FIFTH' : u.id} : ${i.name}, ${i.place}`); return i.id; }
   async pickPlace(l, g) { this.sec += 2; if (g?.s.chapter >= 5) { const f = g.s.flags; if (!f.points && (g.s.chapter === 6 || g.s.t >= 389)) return 'wendy'; if (!f.ready) return 'dez'; } return (l.find(x => x.id === 'wendy') || l[0]).id; } async pickPerson(l) { this.sec += 2; return l[0]; } async pickRoom(l) { this.sec += 2; return l[0]; }
   async learn(u, l) { this.sec += 7; return l[Math.floor(this.rnd() * l.length)].id; }
   near(o, u, to, g) { const gr = g.grid(), d = p => path(gr, p, to)?.length ?? 99; const b = o.reach.map(t => [d([t.x, t.z]), t]).sort((a, c) => a[0] - c[0])[0]; return b && b[0] < d(u.pos) ? { type: 'move', to: [b[1].x, b[1].z] } : null; }
@@ -82,6 +106,8 @@ export class Bot {
     if (this.kind === 'guess') { const k = this.rnd(); if (o.canMove && o.reach.length && k < 0.35) { const t = o.reach[Math.floor(this.rnd() * o.reach.length)]; cmd = { type: 'move', to: [t.x, t.z] }; } else { const l = o.abilities.filter(a => !a.why); cmd = o.canAct && l.length ? act(l[Math.floor(this.rnd() * l.length)].id) : { type: 'end' }; } }
     else {
       const fade = Object.values(s.units).find(x => x.active && x.fading); if (u.id === 'you' && fade && !this.tried?.[s.t]) { (this.tried ||= {})[s.t] = 1; return { type: 'rota', who: fade.id }; }
+      if (s.night === 3 && this.kind !== 'guess') { const l = openJobs(g), fake = l.some(i => i.false), real = l.some(i => !i.false); if (u.id === 'you' && can('letgo') && fake && this.rnd() < (this.kind === 'careful' ? .8 : .35)) return act('letgo'); if (u.id === 'you' && can('give') && real && l.length > 2 && this.rnd() < (this.kind === 'careful' ? .04 : .35)) return act('give'); if (can('take') && (real || this.rnd() < .2)) return act('take'); if (can('chase') && this.rnd() < .7) return act('chase'); if (can('tellall') && l.length > 1) return act('tellall'); return { type: 'end' }; }
+      if (s.part === 17 && u.id === 'you') { const f = s.flags, to = !f.sheet11 ? ['equip', SPOTS.panel] : !f.pad ? ['kitchen', SPOTS.kitchen] : !f.sheet && (this.kind === 'careful' || this.rnd() < .5) ? ['roof', SPOTS.roof] : ['control', SPOTS.duty]; if (o.canMove && room !== to[0]) { const m = this.near(o, u, to[1], g); if (m) return m; } }
       if (s.night === 2 && can('showout') && s.visitors.some(v => v.false) && this.rnd() < (this.kind === 'careful' ? .8 : .4)) return act('showout');
       if (s.chapter === 1) {
         if (u.id === 'graham') cmd = can('diagnose') ? act('diagnose') : o.canMove && room !== 'control' ? this.near(o, u, SPOTS.fleet, g) : null;
@@ -100,7 +126,7 @@ export class Bot {
         else if (u.id === 'you') cmd = can('ring') && this.rnd() < .5 ? act('ring') : can('makecall') ? act('makecall') : can('walkround') && this.rnd() < .3 ? act('walkround') : null;
         else if (u.id === 'callum') cmd = can('screens') && this.rnd() < .5 ? act('screens') : can('listen') ? act('listen') : null;
         else cmd = can('rollcall') && this.rnd() < .3 ? act('rollcall') : null;
-      } else if (s.chapter === 5 && u.id === 'you' && can('ring') && (!s.flags.ready && !s.timers.some(t => t.label === '016 ready') || !s.flags.points && s.t >= 389)) cmd = act('ring');
+      } else if ((s.night || 1) === 1 && s.chapter === 5 && u.id === 'you' && can('ring') && (!s.flags.ready && !s.timers.some(t => t.label === '016 ready') || !s.flags.points && s.t >= 389)) cmd = act('ring');
       else if (s.chapter === 5 && u.id === 'you' && this.kind === 'careful' && !s.flags.sheet && s.seen.includes(33) && s.t < 385 && s.relief.room === 'roof' === false && o.canMove && this.rnd() < .5) cmd = this.near(o, u, SPOTS.roof, g);
       else if (s.chapter === 5 && u.id === 'priya' && can('cover')) cmd = act('cover');
       else if (s.chapter === 5 && u.id === 'graham' && can('panels')) cmd = act('panels');

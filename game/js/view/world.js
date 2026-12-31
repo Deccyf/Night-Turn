@@ -14,7 +14,7 @@ export const World = {
   // How awake the street is, how light the sky is, and how close the camera can get before a wall gets out of the way.
   worldFrame(dt) {
     const g = this.world; if (!g) return; const s = this.g?.s, U = this.worldMat.uniforms, dn = s?.dawn || 0, h = Math.max(0, s?.t || 0) / 60, dark = s?.power === 'off' || s?.power === 'emergency'; g.visible = !this.fp && this.map === 'room'; if (!g.visible) return;
-    U.uSleep.value += (Math.min(0.94, 0.42 + h * 0.10) * (1 - dn * 0.35) - U.uSleep.value) * 0.05; U.uNear.value = this.zoom * (this.inYard ? 0.42 : 0.52); const W = this.art.world, dw = dn > 0; U.uLB.value = U.uLC.value = dw ? W.ld : W.lb; U.uLS.value.y = dw ? W.ls[2] * 2.0 : W.ls[1] * 1.6;
+    U.uSleep.value += (Math.min(0.94, 0.42 + h * 0.10) * (1 - dn * 0.35) - U.uSleep.value) * 0.05; U.uNear.value = this.zoom * (this.inYard ? 0.42 : 0.52); const W = this.art.world, dw = dn > 0; U.uLB.value = U.uLC.value = dw ? W.ld : W.lb; U.uLS.value.y = dw ? W.ls[2] * (s?.flags.early ? 3.1 : 2.0) : W.ls[1] * 1.6;
     const k = dark ? (this.opts.flash ? 0.35 : Math.sin(this.t * 13) + Math.sin(this.t * 7.3) > 1.8 ? 0.7 : 0.22) : 1; shared.uYard.value += ((dn ? 0.7 - dn * 0.6 : k) - shared.uYard.value) * 0.05; for (const v of U.uRooms.value) { v.x += ((dn ? 0.75 - dn * 0.7 : k) - v.x) * (dark ? 0.2 : 0.03); v.y += ((dn ? 0.45 + dn * 0.8 : 1) - v.y) * 0.03; }
     // trains: often in the evening, hardly ever in the small hours, back again with the light
     const late = !this.titleOff && s ? (s.t > 118 && !dn ? 1 : 0) : 0, stop = dark || s?.flags?.flood === 'stop' && s.chapter === 2 && s.night === 2;

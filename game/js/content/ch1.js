@@ -1,5 +1,6 @@
 // CHAPTER 1. 22:00 HANDOVER
 import { at } from '../core/game.js';
+import { aboutEarly } from './early.js';
 
 export async function chapter1(g) {
   const s = g.s, io = g.io;
@@ -11,6 +12,7 @@ export async function chapter1(g) {
   io.music('calm');
 
   await g.say('maureen', 'There you are. Sit, sit, it\u2019s still warm. Maureen Bask, late turn. In ten minutes I\u2019ll be on a train home.');
+  await aboutEarly(g);
   await g.say('maureen', 'Rota\u2019s got you down as [[{full}]], signed on [[21:52]]. Duty controller. First night in charge, so I\u2019m told, and I get told everything.', { facts: [29] });
   await g.say('maureen', 'First thing, and it\u2019s the only thing. This notebook. Thirty lines in it and no more. Write it down or it didn\u2019t happen.');
   await g.say('maureen', 'Who\u2019s taking over from you? [[Joan Pellow]], at [[06:00]]. Not Joan\u2019s mate, not somebody who says Joan sent them. Joan.', { facts: [1], teach: 'notes' });

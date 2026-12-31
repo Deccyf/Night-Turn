@@ -1,7 +1,7 @@
 {
   "name": "night-turn",
   "version": "1.0.0",
-  "description": "A psychological horror game set over one night in a train operations control room.",
+  "description": "A psychological horror game set over four nights in a train operations control room.",
   "type": "module",
   "private": true,
   "scripts": {

@@ -7,5 +7,5 @@ def look(p):
     a = np.array(Image.open(p).convert('RGBA')); (a[..., 3].mean() < 5 or a[..., :3].std() < 4) and bad.append('blank ' + os.path.relpath(p, G))
 for l in re.findall(r"(?:PPL|GUESTS) = \[([^\]]+)\]", s): [look(f'{G}/art/people/{n}.webp') for n in re.findall(r"'(\w+)'", l)]
 for n, k in re.findall(r"(\w+): (\d)", re.search(r"Object\.entries\(\{ (graham: 5.*?) \}\)", s)[1]):
-    for m in {5: ['calm', 'unsure', 'scared', 'cold', 'talk', 'wrong', 'calmblink', 'calmlook', 'unsureblink', 'scaredblink', 'coldblink', 'scaredlook', 'coldlook'], 3: ['calm', 'cold', 'scared', 'wrong', 'calmblink', 'calmlook'], 2: ['calm', 'cold', 'scared', 'calmblink', 'calmlook'], 1: ['calm', 'cold', 'wrong', 'calmblink', 'calmlook']}[int(k)]: look(f'{G}/art/faces/{n}_{m}.webp')
+    for m in {5: ['calm', 'unsure', 'scared', 'cold', 'talk', 'wrong', 'calmblink', 'calmlook', 'unsureblink', 'scaredblink', 'coldblink', 'scaredlook', 'coldlook'], 3: ['calm', 'cold', 'scared', 'wrong', 'calmblink', 'calmlook'], 2: ['calm', 'cold', 'scared', 'calmblink', 'calmlook'], 1: ['calm', 'cold', 'wrong', 'calmblink', 'calmlook'], 0: ['calm', 'wrong']}[int(k)]: look(f'{G}/art/faces/{n}_{m}.webp')
 print('\n'.join(bad) or 'Everybody is there.'); sys.exit(bool(bad))

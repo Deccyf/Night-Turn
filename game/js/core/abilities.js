@@ -3,6 +3,7 @@ import * as M from './map.js';
 import { FACTS } from '../content/facts.js';
 import { PEOPLE } from '../content/people.js';
 import { showOut } from '../content/gate.js';
+import { open, board, takeOn, letGo, giveIt, chase, announce } from '../content/board.js';
 import { searched, numbers } from '../content/secrets.js';
 
 export const STARTING = {
@@ -63,6 +64,12 @@ export const ABILITIES = {
       await g.say('you', `${PEOPLE[id].first}. Now. That\u2019s not a request.`); x.fear = Math.min(x.fear, 55); x.ready = g.s.t; g.trust(x, -16); x.lured = null;
     } },
   showout: { name: 'Show them out', min: 3, text: 'Walk a visitor to the stairs and see them off.', why: () => '', async run(g, u) { return showOut(g, u); } },
+  // ---- Night Three: the board ----
+  take: { name: 'Pick one up', min: 0, text: 'Take a fault off the board and deal with it. They\u2019re tied up until it\u2019s done.', why: (g, u) => open(g).length ? '' : 'Nothing waiting', async run(g, u) { return takeOn(g, u); } },
+  letgo: { name: 'Let one go', min: 1, text: 'Decide not to do it, and say so. Somebody pays for it, but they know where they stand.', why: g => open(g).length ? '' : 'Nothing waiting', async run(g) { return letGo(g); } },
+  give: { name: 'Give one to the fifth line', min: 0, text: 'It\u2019s free. It says it\u2019s free.', why: g => g.s.flags.took ? 'You\u2019ve taken them back' : open(g).length ? '' : 'Nothing waiting', async run(g) { return giveIt(g); } },
+  chase: { name: 'Chase somebody up', min: 1, text: 'Five minutes off the longest job anybody else is doing.', why: g => g.s.t < (g.s.flags.chaseT || 0) ? 'She\u2019s only just done that' : board(g).some(i => i.state === 'on' && i.who !== 'priya') ? '' : 'Nobody else is on anything', async run(g) { return chase(g); } },
+  tellall: { name: 'Tell everybody', min: 2, text: 'Buys five more minutes on everything that\u2019s waiting. They won\u2019t believe it twice in a row.', why: g => g.s.t < (g.s.flags.annT || 0) ? 'They\u2019ve only just been told' : open(g).length ? '' : 'Nothing to tell them', async run(g) { return announce(g); } },
   // ---- Graham ----
   diagnose: { name: 'Diagnose', min: 3, text: 'Find the real fault, and an honest time to fix it.', why: g => g.canDiagnose?.() ?? '',
     async run(g, u) { return g.diagnose(u); } },

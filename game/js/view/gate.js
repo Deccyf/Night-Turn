@@ -20,7 +20,7 @@ export const GateScene = {
     this.gateOpen = 0; this.gateWant = 0; this.room.add(G); G.visible = false;
   },
   gateSync(s) {
-    if (s.night !== 2) { if (this.gateG) this.gateG.visible = false; return; } if (!this.gateG) this.buildGate(); this.gateG.visible = true; const w = s.atGate; this.gShade.visible = !!w && !w.false; this.gRain.visible = !(s.dawn > 0.6); this.bell.material.color.set(w ? '#ff5a3a' : '#5a1a14'); if (!w) return;
+    if ((s.night || 1) < 2 || s.night === 3) { if (this.gateG) this.gateG.visible = false; return; } if (!this.gateG) this.buildGate(); this.gateG.visible = true; const w = s.atGate; this.gShade.visible = !!w && !w.false && !w.noShadow; this.gRain.visible = !(s.dawn > 0.6); this.bell.material.color.set(w ? '#ff5a3a' : '#5a1a14'); if (!w) return;
     const put = (key, art, x, z, dark) => { let f = this.people.get(key); if (!f) { f = this.makeFigure(art); f.id = key; this.room.add(f.g); this.people.set(key, f); } f.g.visible = true; f.yard = dark ? 0.12 : 1; f.unit = null; f.noShadow = true; f.pose = 'stand'; f.face = [0, -1]; f.g.position.set(wx(x), Y, wz(z)); f.gone = 0; };
     if (w.id === 'catt') { put('g:catt', 'catt', 3.5, 19.25); return; } put('g:' + w.id, w.id, 3.5, 19.25);
     if (w.group) ['joel', 'bea', 'lisle', 'hanne', 'you'].forEach((a, i) => put('g:x' + i, a, 1.9 + i * 0.85 + (i > 2 ? 0.5 : 0), 20.2 + (i % 2) * 0.5, true));
@@ -35,7 +35,7 @@ export const GateUI = {
   pipK() { const W = this.sc.w; return this.sc.ccHold === 4 ? Math.min(0.46, 600 / W) : Math.min(0.42, 420 / W); },
   async gateEnd(r, g) { if (r === 'up') { this.sc.gateWant = 1; await sleep(700); setTimeout(() => { if (!this.g?.s.flags.gateLoose) this.sc.gateWant = 0; }, 2200); } const p = this.gatePip; this.gatePip = null; setTimeout(() => { if (this.gatePip) return; this.sc.pip = p?.[0] || false; this.sc.ccHold = p?.[1] ?? null; document.body.classList.remove('atgate'); this.pipBox(); }, r === 'up' ? 500 : 900); },
   // Out in the yard yourself.
-  async yard(on, g) { this.sc.inYard = on; document.body.classList.toggle('yard', on); this.gatePip = null; this.sc.pip = false; this.sc.ccHold = null; this.pipBox(); this.sc.gateSync(g.s); if (on) { this.sc.rotTo(0, 9); this.sc.focus([4.6, 17.4], 11.5); this.sc.tyaw = -0.62; this.sc.ttilt = 0.36; } else { this.sc.focus([19, 8], 22); this.sc.ttilt = 0.72; } await sleep(on ? 900 : 300); },
+  async yard(on, g) { this.sc.inYard = on; document.body.classList.toggle('yard', on); this.gatePip = null; this.sc.pip = false; this.sc.ccHold = null; this.pipBox(); this.sc.gateSync(g.s); if (on) { this.sc.rotTo(0, 9); this.sc.focus([4.6, 17.4], 11.5); this.sc.tyaw = -0.62; this.sc.ttilt = 0.36; if (['four', 'dry'].includes(g.s.over)) { this.sc.focus([6, 17], 15); this.sc.ttilt = 0.66; } } else { this.sc.focus([19, 8], 22); this.sc.ttilt = 0.72; } await sleep(on ? 900 : 300); },
   async guest(id, p) { if (this.sc.map === 'room') this.sc.focus(p[p.length - 1]); await Promise.race([this.sc.walk(id, p), sleep(600 + p.length * 420)]); },
   focus(pos, z = 13) { if (this.sc.map === 'room') this.sc.focus(pos, z); },
   // The signing-in book, under your own notes. It doesn't add up for you.
