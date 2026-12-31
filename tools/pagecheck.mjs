@@ -1,0 +1,8 @@
+// Opens the web page the way GitHub serves it, in a folder, then again with the internet off. node tools/pagecheck.mjs [address]
+import { chromium } from 'playwright-core'; const url = process.argv[2] || 'http://localhost:8790/Night-Turn/';
+const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), c = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await c.newPage(), bad = [];
+p.on('response', r => r.status() >= 400 && bad.push(r.status() + ' ' + r.url())); p.on('pageerror', e => bad.push(e.message)); const menu = () => p.waitForFunction(() => window.__nt && document.querySelector('#menu nav button'), null, { timeout: 120000 });
+await p.goto(url); await menu(); await p.waitForTimeout(2500); console.log('opened', p.url(), 'problems:', bad); await p.screenshot({ path: 'shots/page.png' });
+const m = await p.evaluate(async () => { const h = document.querySelector('link[rel=manifest]')?.href, j = h && await fetch(h).then(r => r.json()); return { name: j?.name, icons: j && await Promise.all(j.icons.map(i => fetch(new URL(i.src, h)).then(r => r.status))), worker: !!(await navigator.serviceWorker.ready) }; }); console.log(m);
+const cdp = await c.newCDPSession(p); console.log('install problems:', (await cdp.send('Page.getInstallabilityErrors')).installabilityErrors);
+await p.reload(); await menu(); await p.waitForTimeout(4000); await c.setOffline(true); await p.reload(); await menu(); console.log('opens with the internet off: yes'); await b.close(); process.exit(0);

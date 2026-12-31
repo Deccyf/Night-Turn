@@ -8,7 +8,13 @@ You're the duty controller. You talk to people, write things down, and keep trai
 
 **It's for adults.** Sustained dread, darkness, being watched, people disappearing, sudden loud noises and flashing light. No gore, and nobody is hit by a train. Jump scares and flashing can be turned off in Settings and controls.
 
-## Play it on your computer
+## Play it now
+
+**[Open Night Turn](https://deccyf.github.io/Night-Turn/)** in Chrome or Edge on a computer. There's nothing to download. To give it its own window and icon, choose **Install as an app** on its menu.
+
+Each browser keeps its own saved nights, so stick to one.
+
+## Play it without the internet
 
 You need [Node.js](https://nodejs.org) (the "LTS" version), once.
 

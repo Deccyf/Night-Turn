@@ -109,6 +109,10 @@ node tools/ctl.mjs 1920 1080                  # photographs the controls pages
 
 After changing anything in `core/` or `content/`, run the bots and the endings test. On Normal, a careful player should get out about 8 nights in 10, in under 60 minutes, usually at some cost. A player with no notes can finish, but it should be brutal.
 
+## The web page
+
+The repo is also a GitHub Pages site: https://deccyf.github.io/Night-Turn/. The root `index.html` only sends people to `game/`. `js/install.js`, `manifest.webmanifest` and `sw.js` let it be installed from there. The service worker always asks for the newest file first, so a push shows up without anybody clearing anything. Every push to `main` goes live.
+
 ## The art
 
 `art/` builds everything in Blender from Python (`pip install bpy numpy pillow`). The people start from MakeHuman's base model, which is CC0. Put its data folder at `art/makehuman/data` (from https://github.com/makehumancommunity/makehuman), or set `MH_DATA`.
@@ -126,5 +130,4 @@ A full room bake takes 30 to 40 minutes on two processor cores, and much less on
 
 1. Check the speed on a real graphics card, on each picture setting. The target is 60 frames a second at 1080p on an RTX 3060 Ti. It was built on a machine with no graphics card, so this has never been measured.
 2. Watch somebody play who hasn't read any of this, and time them.
-3. Make it installable from this repo. It would need a web app manifest and a service worker.
-4. Better faces. They're decent, but they share one base head.
+3. Better faces. They're decent, but they share one base head.

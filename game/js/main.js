@@ -4,6 +4,7 @@ import { Sound } from './view/audio.js';
 import { UI } from './view/ui.js';
 import { Game } from './core/game.js';
 import { TEAM } from './content/people.js';
+import { webInstall } from './install.js';
 import { chapter1 } from './content/ch1.js';
 import { chapter2 } from './content/ch2.js';
 import { chapter3 } from './content/ch3.js';
@@ -26,7 +27,7 @@ const set = { difficulty: 'normal', text: 100, instant: 0, captions: 1, scares: 
 const canvas = document.getElementById('c');
 let scene; const bar = document.getElementById('bar0');
 loadFaces();
-try { await document.fonts?.load('600 20px Alegreya').catch(() => {}); scene = await Scene.create(canvas, set, k => { if (bar) bar.style.width = Math.round(k * 100) + '%'; }); } catch (e) { document.getElementById('menu').innerHTML = '<div class="endcard"><h2>The game couldn\u2019t start</h2><p>It needs 3D graphics (WebGL). Try Chrome or Edge, with hardware acceleration switched on in its settings, then reload.</p></div>'; throw e; }
+try { await document.fonts?.load('600 20px Alegreya').catch(() => {}); scene = await Scene.create(canvas, set, k => { if (bar) bar.style.width = Math.round(k * 100) + '%'; }); } catch (e) { document.getElementById('menu').innerHTML = '<div class="endcard"><h2>The game couldn\u2019t start</h2><p>' + (document.createElement('canvas').getContext('webgl2') ? 'Some of its files didn\u2019t arrive. Check your internet connection, then reload the page.' : 'It needs 3D graphics (WebGL). Try Chrome or Edge, with hardware acceleration switched on in its settings, then reload.') + '</p></div>'; throw e; }
 const sound = new Sound(set), ui = new UI(scene, sound, set); ui.store = () => mem.set('settings', set);
 
 // ---------- input ----------
@@ -120,6 +121,6 @@ async function start() {
 async function offerInstall() {
   try { const d = await window.claude?.use?.('desktop'); if (!d?.install) return; if (await d.install.state() === 'available') ui.install = () => d.install.request().catch(() => {}); if (ui.titleOn && ui.install) ui.addInstall(); } catch { /* not available here */ }
 }
-offerInstall();
+offerInstall(); webInstall(ui);
 window.__nt = { scene, ui, sound, set, T: {}, get fps() { return fps; } };
 start();
