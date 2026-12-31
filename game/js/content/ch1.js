@@ -28,7 +28,7 @@ export async function chapter1(g) {
       io.fx('rota');
     } },
   ] });
-  await g.say('maureen', 'They don\u2019t bite. Priya might. Night, {you}.');
+  await g.say('maureen', 'They don\u2019t bite. Priya might. And the coffee\u2019s in the tin. Have one before you need one, that\u2019s my advice. Night, {you}.');
   await io.leave('maureen', g); s.visitors = []; s.units.you.pos = [20, 9]; io.sync(g);
 
   // the team

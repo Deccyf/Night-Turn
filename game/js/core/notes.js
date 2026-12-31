@@ -1,5 +1,5 @@
 // The note checker. It looks for key facts, never exact wording.
-const WORDS = { zero:0,nought:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fourty:40,fifty:50 };
+const WORDS = { zero:0,nought:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fourty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90 };
 export function lev(a, b) {
   if (a === b) return 0;
   if (Math.abs(a.length - b.length) > 2) return 3;
@@ -27,6 +27,7 @@ export function read(text) {
   // spoken digits: "one nine" is 19, "oh oh four" is 4
   for (let i = 0, run = ''; i <= words.length; i++) { const w = words[i], d = w === 'oh' ? 0 : w in WORDS && WORDS[w] < 10 ? WORDS[w] : null; if (d !== null && w !== undefined) run += d; else { if (run.length > 1) nums.add(+run); run = ''; } }
   for (let i = 0; i < words.length - 1; i++) if (WORDS[words[i]] >= 20 && WORDS[words[i + 1]] < 10) nums.add(WORDS[words[i]] + WORDS[words[i + 1]]);
+  for (let i = 1; i < words.length; i++) if (words[i] === 'hundred') { const w = words[i - 1], d = /^\d$/.test(w) ? +w : w === 'a' ? 1 : WORDS[w]; if (d > 0 && d < 10) nums.add(d * 100); }
   return { words, nums, times };
 }
 const hasWord = (n, w) => n.words.some(x => x === w || (w.length >= 5 && lev(x, w) <= (w.length >= 8 ? 2 : 1)) || (w.length >= 4 && x.length > w.length && x.length <= w.length + 2 && x.startsWith(w)));

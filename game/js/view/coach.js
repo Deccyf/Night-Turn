@@ -10,5 +10,5 @@ export const CoachUI = {
   },
   turned() { return Math.abs(this.sc.tyaw - this.turned0) > 0.5; }, where() { return this.sc.map; }, camera() { return !!this.sc.pip; },
   // Leaving part way: put everything on the screen away. Whatever was waiting for an answer never gets one.
-  clearAll() { for (const k of ['bubble', 'choose', 'panel', 'hint', 'book', 'coach', 'order', 'card', 'caption']) { const e = $(k); if (e) e.hidden = true; } this.tiles = null; this.sc.tiles?.([]); this.scopes = []; this.waitPress = null; this.onCancel = null; this.bookOpen = false; this.bookDone = null; this.teach = false; this.now = null; this.sc.pip = false; this.pipBox(); this.g = null; },
+  clearAll() { for (const k of ['bubble', 'choose', 'panel', 'hint', 'book', 'coach', 'order', 'card', 'caption', 'mail']) { const e = $(k); if (e) e.hidden = true; } this.tiles = null; this.sc.tiles?.([]); this.scopes = []; this.waitPress = null; this.onCancel = null; this.bookOpen = false; this.bookDone = null; this.teach = false; this.now = null; this.sc.pip = false; this.pipBox(); this.g = null; },
 };

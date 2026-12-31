@@ -3,6 +3,7 @@ import * as M from './map.js';
 import { FACTS } from '../content/facts.js';
 import { PEOPLE } from '../content/people.js';
 import { showOut } from '../content/gate.js';
+import { AWAKE } from '../content/awake.js';
 import { open, board, takeOn, letGo, giveIt, chase, announce } from '../content/board.js';
 import { searched, numbers } from '../content/secrets.js';
 
@@ -21,6 +22,7 @@ const down = (g, k) => (g.s.lock?.[k] || 0) > g.s.t ? 'You put that down till te
 const noPhones = g => down(g, 'phone') || (g.s.phones ? '' : 'The phones are dead');
 
 export const ABILITIES = {
+  ...AWAKE,
   // ---- you ----
   ring: { name: 'Ring', min: 3, text: 'Phone a signaller, a driver or the depot.', why: g => noPhones(g) || (book(g).length ? '' : 'Nobody to ring right now'),
     async run(g, u, cmd) {

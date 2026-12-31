@@ -27,6 +27,7 @@ It's planned as four nights in a row, because the owner works four on the bounce
   - When two people disagree, the one who's wrong gets the number of stairs wrong. There are fourteen.
 - At most four jump scares, all behind `opts.scares`. All flashing behind the "Flashing" setting.
 - **The early turn has no horror in it at all.** The owner asked for that. No false people, no clean bubbles, nothing strange. It's never saved as a night, and what you did with it is in `s.early`. Maureen is cross with you on Night One if you skipped it.
+- **Being tired is never a number**, and it's never a trap. The mug shows it, coffee is always possible, a misread word in an email won't keep still, and it can always be read again. Nothing bites in the early turn, after it gets light, or in the last half hour. Blur and lag can be turned off in Settings, and the rest of it still works.
 - **Oddities never matter** (`content/odd.js`): no choices, nothing to write down, no effect on trust, fear or the clock. They're the one thing that isn't real and can say new lines, because nobody is ever asked to tell them apart from anybody.
 - Night One stays under 60 minutes. The others aim for 30 to 45.
 - The look is inspired by modern tactics games, Silent Hill and Crow Country. Take inspiration only: don't copy their characters, music, logos, menus or art.
@@ -53,6 +54,8 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | `content/n4a.js`, `n4b.js` | Night Four's four chapters, and its five endings. `whenWas()` is the "which night was that?" question |
 | `content/facts3.js` | Facts for Night Three (301 on) and Night Four (401 on) |
 | `content/early.js` | Your last early turn: how people learn to play. Also Maureen's mood on Night One |
+| `content/awake.js` | Staying awake: the mug, coffee, food, not being able to decide, and dropping off |
+| `content/mail.js` | Emails, and what you think they say when you're tired |
 | `content/odd.js` | The train that isn't booked, and the passengers who aren't anything |
 | `content/day.js` | The short days at home between nights |
 | `content/endings.js` | Night One's nine endings |
@@ -64,6 +67,7 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | `view/traffic.js` | Everyday trains on The Line |
 | `view/gate.js`, `view/day.js` | The gate and its camera, the signing-in book, and the bedroom |
 | `view/coach.js` | The yellow box that teaches the early turn, and leaving it part way |
+| `view/awake.js` | The mug, the focus that drifts, slow hands, eyelids, and the email window |
 | `view/nights.js` | The unbooked train, the board, the storm, the platform that isn't on the map, and the three old notebooks |
 | `view/ui.js` | Bubbles, notebook, choices, turn panel, settings |
 | `view/controls.js` | The drawn keyboard, mouse and controller |
@@ -87,6 +91,8 @@ npm run bots                                  # hundreds of nights by three kind
 npm run endings                               # proves Night One's endings can be reached by playing
 node tools/odds.mjs 100 careful normal        # how nights end, in detail. Also: none, guess; easy, hard
 node tools/night.mjs 3 odds 60 careful        # the same for Nights Two, Three or Four. Or, to read one through: node tools/night.mjs 4 read careful 1
+NOCUP=1 node tools/night.mjs 4 odds 60 careful # the same, for somebody who never has a coffee
+node tools/notecheck.mjs                      # clicking the underlined words must always count as a note
 node tools/lines.mjs ch1                      # every spoken line, as a script to read
 node tools/n2shots.mjs 1280 720               # photographs the gate, the yard, the double and the book
 node tools/n3shots.mjs 1280 720               # photographs the board, the old notebooks, and Night Four's last scenes

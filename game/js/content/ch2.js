@@ -35,7 +35,7 @@ export async function chapter2(g) {
   g.when('23:41', '', async g => {
     Object.assign(s.line.trains[0], { at: 3, to: 3, state: 'fault' }); io.sync(g); io.fx('ring', 'desk'); await io.map('line', g, 3);
     await g.say('ellen', 'Two Papa Nine Seven. I\u2019ve stopped at [[Cold Ashing]]. Everything\u2019s gone off, lights and all. Unit [[368 011]]. I can hear the rain on the roof now.', { ...P, facts: [9] });
-    await g.say('ellen', '[[Forty]] people on board. I walked through with a torch and counted them.', { ...P, facts: [10] });
+    await g.say('ellen', '[[Forty]] [[people]] on board. I walked through with a torch and counted them.', { ...P, facts: [10] });
     await io.map('room', g);
     await g.say('priya', 'And [[Ellen Sharrock]] has to finish by [[01:15]]. Is that me being awkward? No. That\u2019s the law.', { facts: [12] });
     await g.say('callum', 'Sorry. It\u2019s just, my screen\u2019s got oh-one-two down there. That\u2019s not what she said, is it?');
@@ -76,7 +76,7 @@ export async function chapter2(g) {
   g.when('00:09', '', async g => { if (!f.ashing) { await g.say('ellen', 'Still here. It\u2019s getting cold. A little boy\u2019s asked me if the train\u2019s dead.', P); g.openIssue = null; await g.decide(ashing(g, done)); g.conf(-4); } });
   g.when('00:19', '', g => logIt(g, done));
   await g.phase({ until: at('00:40'), done: () => f.ashingDone && f.log && (f.last !== 'hold' || f.covered) && s.t >= at('00:12') });
-  if (s.over) return; s.timers = []; if (!f.ashingDone) { f.ashingDone = true; await g.say('callum', 'That\u2019s everyone off now. All [[forty]]. It took a while.', { facts: [10] }); } if (!f.log) await logIt(g, done);
+  if (s.over) return; s.timers = []; if (!f.ashingDone) { f.ashingDone = true; await g.say('callum', 'That\u2019s [[everyone off]] now. All [[forty]] of them. It took a while.', { facts: [10] }); } if (!f.log) await logIt(g, done);
   s.todo = []; s.line.trains = f.ashing === 'assist' ? [{ id: '2P97', unit: '011', at: 5, to: 5, state: 'off' }] : [{ id: '2P97', unit: '011', at: 3, to: 3, state: 'off' }]; io.sync(g);
 
   // after everyone's gone

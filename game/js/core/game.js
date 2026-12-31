@@ -4,6 +4,8 @@ import * as N from './notes.js';
 import { FACTS } from '../content/facts.js';
 import { PEOPLE, TEAM } from '../content/people.js';
 import { oddity } from '../content/odd.js';
+import { tire, nap, wakeUp, awakeList, breather, alsoAwake, woozy } from '../content/awake.js';
+import { mail } from '../content/mail.js';
 import { ABILITIES, STARTING, LEARN } from './abilities.js';
 import { borrowed, habit } from '../content/mind.js';
 import { ownThing, directorDue, director } from '../content/trust.js';
@@ -132,6 +134,7 @@ export class Game {
 
   // options: [{id, s, u, k, needs:'bold'|'calm', facts:[], lie, own, contra:factId, run}]
   async decide(d) {
+    if (d.kind === 'big') await wakeUp(this);
     const lv = this.level, key = { steady: 's', unsure: 'u', shaken: 'k' }[lv];
     let opts = d.options.filter(o => (!o.if || o.if(this)) && !(o.needs === 'bold' && !this.bold) && !(o.needs === 'calm' && lv === 'shaken'));
     if (!opts.length) opts = d.options.slice(0, 1);
@@ -153,7 +156,7 @@ export class Game {
     if (o.lie) this.conf(-7);
     if (o.own) this.conf(6);
     if (o.contra && this.noted(o.contra)) this.conf(-9);
-    this.s.choices[d.id] = o.id; if (o.id === 'up') habit(this, 'phone', 0.8);
+    alsoAwake(this, d.id, o.id); this.s.choices[d.id] = o.id; if (o.id === 'up') habit(this, 'phone', 0.8);
     if (o.run) await o.run(this);
     this.io.sync(this);
     return o.id;
@@ -208,7 +211,8 @@ export class Game {
     if (s.relief.on) for (let i = 0, t = s.relief.next; i < 3; i++, t += this.reliefGap()) out.push({ kind: 'blank', t });
     return out.sort((a, b) => a.t - b.t).slice(0, n);
   }
-  async pass(t) { if (t > this.s.t) { const from = this.s.t; this.s.t = t; await this.io.clock(from, t, this); } }
+  async pass(t) { if (t > this.s.t) { const from = this.s.t; this.s.t = t; await this.io.clock(from, t, this); await tire(this); } }
+  get woozy() { return woozy(this); }
   stop() { this.phaseOn = false; }
   // quiet: when nothing's going on, the clock goes straight to whatever happens next, and only you get a turn first.
   async phase({ until = 1e9, done, quiet } = {}) {
@@ -219,7 +223,7 @@ export class Game {
       if (done?.(this)) break;
       if (directorDue(this)) { await director(this); this.io.sync(this); if (s_over(this)) break; continue; }
       const n = this.nextUp(); if (!n || n.t >= until) { await this.pass(until === 1e9 ? this.s.t : until); break; }
-      if (this.s.night === 3 && n.kind === 'unit' && !this.s.board.some(i => i.state === 'open')) { n.ref.ready = Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t)) + 0.5; continue; } // nothing on the board: straight on to whatever's next
+      if (this.s.night === 3 && n.kind === 'unit' && !this.s.board.some(i => i.state === 'open') && !(n.ref.id === 'you' && breather(this))) { n.ref.ready = Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t)) + 0.5; continue; } // nothing on the board: straight on to whatever's next
       const still = quiet && n.kind === 'unit' && !this.s.visitors.some(v => v.false) && !this.team().some(u => u.fear > 62), soon = still && Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t));
       if (still && n.ref.id !== 'you') { n.ref.ready = soon + 2; continue; }
       await this.pass(n.t);
@@ -231,12 +235,12 @@ export class Game {
     this.phaseOn = false; this.io.sync(this);
   }
 
-  abilities(u) { const l = this.abilities_(u); if ((this.s.night || 1) > 1 && this.s.visitors.some(v => v.guest && M.dist(v.pos, u.pos) <= 3 && (v.false || v.id !== 'dunmore'))) l.push('showout'); return l; }
+  abilities(u) { const l = this.abilities_(u); if (u.id === 'you' && !this.only) l.push(...awakeList(this)); if ((this.s.night || 1) > 1 && this.s.visitors.some(v => v.guest && M.dist(v.pos, u.pos) <= 3 && (v.false || v.id !== 'dunmore'))) l.push('showout'); return l; }
   abilities_(u) { if (this.only) return this.only === 'move' ? [] : [this.only]; if (this.s.night === 3) return { you: ['take', 'letgo', ...(this.s.flags.fifth ? ['give'] : []), 'steady', 'makecall'], graham: ['take'], priya: ['take', 'chase'], callum: ['take', 'tellall'] }[u.id].filter(a => !u.taken.includes(a)); if (this.s.chapter === 6 && u.id === 'graham') return ['diagnose', 'swap', ...u.known].filter(a => !u.taken.includes(a)); return [...(this.s.chapter === 1 ? STARTING[u.id].slice(0, 2) : STARTING[u.id]), ...u.known].filter(a => !u.taken.includes(a)); }
 
   async unitTurn(u) {
     const s = this.s; this.stats.turns++; this.debt = 0;
-    if (u.id === 'you') { await this.beforeYou(); await oddity(this); }
+    if (u.id === 'you') { await this.beforeYou(); await nap(this); await oddity(this); await mail(this); }
     if (!this.phaseOn && s.over) return;
     if (this.frozen(u)) {
       await this.say(u.id, this.pick(LINES.frozen[u.id]), { mood: 'scared' });
@@ -414,7 +418,7 @@ export class Game {
     if (step === 1) await this.takeTrain();
     else if (step === 2) {
       const u = this.pick(this.team()); if (!u) return;
-      const a = this.pick(this.abilities(u)); if (a) { u.taken.push(a); u.wrong = 'Hand over'; await this.io.relief('ability', { who: u.id, name: ABILITIES[a].name }, this); }
+      const a = this.pick(this.abilities_(u)); if (a) { u.taken.push(a); u.wrong = 'Hand over'; await this.io.relief('ability', { who: u.id, name: ABILITIES[a].name }, this); }
     } else await this.fade(free.sort((a, b) => s.units[a].trust + s.units[a].uses * 3 - s.units[b].trust - s.units[b].uses * 3)[0]); // whoever you've bothered with least
   }
   async takeTrain() {

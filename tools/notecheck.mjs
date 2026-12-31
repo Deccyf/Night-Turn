@@ -1,0 +1,7 @@
+// Clicking the underlined words has to count as writing the thing down. node tools/notecheck.mjs
+import fs from 'fs'; import * as N from '../game/js/core/notes.js'; import { FACTS } from '../game/js/content/facts.js'; import { Game } from '../game/js/core/game.js'; import { Bot } from './bot.mjs'; import { PEOPLE } from '../game/js/content/people.js';
+const g = new Game(new Bot('careful', 1, false), { seed: 1, name: 'Sam Carter' }), bad = []; let n = 0; const un = t => t.replace(/\\u([0-9a-f]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+for (const f of fs.readdirSync('game/js/content')) for (const [i, line] of fs.readFileSync('game/js/content/' + f, 'utf8').split('\n').entries()) for (const m of line.matchAll(/(?:say\('(\w+)', |\['(\w+)', )(['`])((?:\\.|(?!\3).)*)\3, \{([^}]*)\}/g)) {
+  const who = m[1] || m[2], text = un(m[4]), ids = /facts: \[([\d, ]+)\]/.exec(m[5])?.[1]?.split(',').map(Number); if (!ids) continue; const tk = [...text.matchAll(/\[\[(.+?)\]\]/g)].map(x => x[1]); if (!tk.length) continue; if (PEOPLE[who] && who !== 'you') tk.push(PEOPLE[who].full);
+  for (const id of ids) { if (!FACTS[id] || FACTS[id].dyn || tk.some(t => /\$\{/.test(t))) continue; n++; if (!N.matches(g.factKeys(id), tk.join(' ').replace('{full}', 'Sam Carter'))) bad.push(`${f}:${i + 1} fact ${id} "${FACTS[id].text}" <- ${tk.join(' | ')}`); } }
+console.log(n, 'lines with something to write down,', bad.length, 'that don\u2019t count'); for (const b of bad) console.log(' ', b); process.exitCode = bad.length ? 1 : 0;

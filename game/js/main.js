@@ -22,7 +22,7 @@ import { lastOfFour, outOfOrder } from './content/n4a.js';
 import { theMessage, sixOClock } from './content/n4b.js';
 
 const mem = { get(k) { try { return JSON.parse(localStorage.getItem('nightturn.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('nightturn.' + k, JSON.stringify(v)); } catch { /* no storage here: the game still plays */ } } };
-const set = { difficulty: 'normal', text: 100, instant: 0, captions: 1, scares: true, flash: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0, quality: 'high', volume: 70, ...mem.get('settings') };
+const set = { difficulty: 'normal', text: 100, instant: 0, captions: 1, scares: true, woozy: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1, flash: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0, quality: 'high', volume: 70, ...mem.get('settings') };
 const canvas = document.getElementById('c');
 let scene; const bar = document.getElementById('bar0');
 loadFaces();

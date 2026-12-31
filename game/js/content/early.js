@@ -53,10 +53,15 @@ export async function earlyTurn(g) {
   let said = false; g.announce1 = async () => { said = true; await g.say('callum', 'We\u2019re sorry that the 13:14 was held at Thornholt. It was a door fault, caused by an umbrella. It\u2019s moving again now. Thank you for waiting.', { style: 'tannoy' }); };
   await turn('callum', 'announce', () => '<b>Callum\u2019s turn</b>Choose <em>Announce</em>.', () => said); if (!said) await g.announce1(); await g.say('callum', 'I did it. I didn\u2019t even look at the paper.'); g.trust('callum', 6);
 
+  // staying awake
+  s.energy = 58; f.mug = true; await g.pass(Math.max(s.t, at('13:41'))); io.sync(g); await g.say('priya', 'Is anybody making a coffee? Is it me again? It\u2019s always me.'); let made = false;
+  await turn('you', 'coffee', () => { made ||= !!s.brew; return '<b>Staying awake</b>The mug by the clock is how awake you are. On nights it empties. When it\u2019s nearly empty, you can\u2019t see straight, and you can\u2019t think. Choose <em>Coffee</em>.'; }, () => made || (made = !!s.brew));
+  coach('<b>Staying awake</b>Coffee takes eight minutes to make, and a while to work. So have one before you need it, and not after.'); if (s.brew) await g.pass(s.brew.t); await g.say('priya', 'You made one for everybody? Who are you, and what have you done with the controller?'); off();
+
   // the camera
-  await g.pass(Math.max(s.t, at('13:49'))); await g.say('priya', 'Who\u2019s in the kitchen? Is it nobody? Then who\u2019s left the milk out?');
+  await g.pass(Math.max(s.t, at('13:49'))); await g.say('priya', 'Has somebody left the milk out? Can anybody see?');
   await coach(`<b>The camera</b>${K().cctv || 'Press C'}. It shows you the other rooms, one after another.`, () => io.camera?.() ?? true); await io.wait(2600);
-  await coach(`<b>The camera</b>${K().cctv || 'Press C'} again to put it away.`, () => !(io.camera?.() ?? false)); await g.say('graham', 'It was me. I\u2019ll get it.');
+  await coach(`<b>The camera</b>${K().cctv || 'Press C'} again to put it away.`, () => !(io.camera?.() ?? false)); await g.say('you', 'That was me. Sorry.');
 
   // handing over
   await g.pass(Math.max(s.t, at('13:56'))); io.fx('doorsteps'); s.visitors = [{ id: 'maureen', pos: [16, 6], face: [1, 0] }]; io.sync(g); await io.wait(700); await g.say('maureen', 'Afternoon, all. Maureen Bask, late turn, and I\u2019ve brought biscuits. Go on, then. What have I got?');
