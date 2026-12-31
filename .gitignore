@@ -1,0 +1,12 @@
+node_modules/
+shots/
+art/out/
+art/bin/
+art/makehuman/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+release/
+art/*_old.py
+art/queue*.sh

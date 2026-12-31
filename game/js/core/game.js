@@ -1,0 +1,483 @@
+// NIGHT TURN: the rules. No drawing in here, so it can be played by a person or by an automatic tester.
+import * as M from './map.js';
+import * as N from './notes.js';
+import { FACTS } from '../content/facts.js';
+import { PEOPLE, TEAM } from '../content/people.js';
+import { ABILITIES, STARTING, LEARN } from './abilities.js';
+import { borrowed, habit } from '../content/mind.js';
+import { ownThing, directorDue, director } from '../content/trust.js';
+
+export const DIFFICULTY = {
+  easy:   { name: 'Gentle', relief: 1.2, dither: 0, fade: 4, ink: true, rub: false, first: 1, doubt: 0.9 },
+  normal: { name: 'Normal', relief: 0.74, dither: 1, fade: 3, ink: true, rub: true, first: 2, doubt: 1.2 },
+  hard:   { name: 'Harsh',  relief: 0.6, dither: 0.7, fade: 2, ink: false, rub: true, first: 3, doubt: 1.45 },
+};
+export const clock = t => { const m = ((22 * 60 + Math.floor(t)) % 1440 + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+export const at = s => { const [h, m] = s.split(':').map(Number); return ((h * 60 + m) - 22 * 60 + 1440) % 1440; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+export class Game {
+  constructor(io, opts = {}) {
+    this.io = io; this.opts = { difficulty: 'normal', scares: true, ...opts };
+    this.D = DIFFICULTY[this.opts.difficulty];
+    this.seed = opts.seed ?? (Date.now() >>> 0);
+    this.s = this.fresh(opts.name || 'Alex Mercer');
+    this.stats = { turns: 0, words: 0, big: 0, small: 0, notes: 0, ladder: 0 };
+  }
+  fresh(name) {
+    const unit = (id, x) => ({ id, pos: [...M.SPOTS[PEOPLE[id].spot]], ready: 0, fear: 10, trust: 50, active: true, gone: false, uses: 0, known: [], taken: [], lured: null, face: [0, 1], ...x });
+    return {
+      name, t: 0, chapter: 0, conf: 48, bluff: 0,
+      book: [], seen: [], altered: [], said: [],
+      units: { you: unit('you'), graham: unit('graham'), priya: unit('priya'), callum: unit('callum') },
+      visitors: [], phantoms: [],
+      power: 'main', lights: {}, emOut: {}, iso: {}, flick: {}, torch: null, phones: true, falseDoor: false,
+      relief: { on: false, room: 'roof', next: 1e9, hits: 0, returns: 0 }, dawn: 0,
+      timers: [], line: this.freshLine(), todo: [], choices: {}, backed: {}, flags: {}, combos: {},
+      wide: 0, listen: 0, dead: 0,
+    };
+  }
+  freshLine() {
+    return { roads: { 1: '001', 2: '002', 3: '021', 4: '005', 5: '008', 6: '010', 7: '004', 8: '012', 9: '015', 10: '018', 11: '016', 12: '023' }, trains: [], hold: 1e9, taken: [], watch: 0 };
+  }
+  setDifficulty(d) { this.opts.difficulty = d; this.D = DIFFICULTY[d]; }
+  rnd() { let t = this.seed += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+  pick(a) { return a[Math.floor(this.rnd() * a.length)]; }
+  save() { return JSON.stringify({ s: { ...this.s, timers: [] }, seed: this.seed, opts: this.opts, stats: this.stats }); }
+  static load(io, json) { const d = JSON.parse(json), g = new Game(io, { ...d.opts, seed: d.seed, name: d.s.name }); g.s = d.s; g.stats = d.stats; return g; }
+
+  // ---------- people ----------
+  get first() { return this.s.name.split(' ')[0]; }
+  person(id) { return id === 'you' ? { ...PEOPLE.you, full: this.s.name, first: this.first } : PEOPLE[id]; }
+  unit(id) { return this.s.units[id]; }
+  get you() { return this.s.units.you; }
+  team() { return TEAM.map(id => this.s.units[id]).filter(u => u.active); }
+  grid() { return M.buildGrid(this.s.falseDoor, this.s.flags.roof); }
+  roomOf(u) { return M.roomAt(this.grid(), ...u.pos); }
+  inRoom(r) { return Object.values(this.s.units).filter(u => u.active && this.roomOf(u) === r); }
+  fear(u, d) { if (typeof u === 'string') u = this.unit(u); if (!u || u.id === 'you') return; u.fear = clamp(u.fear + d, 0, 100); }
+  // Hard to earn, easy to lose. The screen shows it as a bar, never a number.
+  trust(u, d) { if (typeof u === 'string') u = this.unit(u); if (!u || u.id === 'you' || !u.active || !d) return; if (d > 0) d *= clamp((104 - u.trust) / 62, 0.12, 1); else d *= this.D.doubt; const was = u.trust; u.trust = clamp(u.trust + d, 0, 100); this.io.trust?.(u.id, u.trust - was, this); }
+  trustAll(d) { for (const u of this.team()) this.trust(u, d); }
+  fearAll(d) { for (const u of this.team()) this.fear(u, d); }
+  frozen(u) { return u.id !== 'you' && u.fear >= 80; }
+  place(id, spot, face) { const u = this.unit(id); u.pos = [...(typeof spot === 'string' ? M.SPOTS[spot] : spot)]; if (face) u.face = face; this.io.sync(this); }
+
+  // ---------- confidence: never shown as a number ----------
+  get level() { const c = this.s.conf + this.s.bluff; return c >= 64 ? 'steady' : c >= 36 ? 'unsure' : 'shaken'; }
+  get bold() { return this.s.conf + this.s.bluff >= 60; }
+  conf(d) { const was = this.level; if (d > 0) d *= clamp((92 - this.s.conf) / 40, 0.05, 1); else if (this.s.conf < 30) d *= 0.5; this.s.conf = clamp(this.s.conf + d, 0, 100); if (this.level !== was) this.io.sync(this); }
+  range() { return this.s.t < this.s.wide ? 99 : { steady: 99, unsure: 11, shaken: 5 }[this.level]; }
+  inRange(u) { return u.id === 'you' || M.dist(u.pos, this.you.pos) <= this.range(); }
+  base(u) { return u.id === 'you' ? { steady: 5, unsure: 7, shaken: 11 }[this.level] : 8 + Math.floor(u.fear / 25); }
+
+  // ---------- notes ----------
+  F(id) { const f = FACTS[id]; return f.dyn ? { ...f, ...f.dyn(this) } : f; }
+  factKeys(id) { const f = this.F(id); return { ...f, keys: f.keys.map(g => g.flatMap(k => k === 'YOU' ? ['pp:' + this.s.name] : [k])) }; }
+  noted(id) { const f = this.factKeys(id); return this.s.book.some(n => !n.struck && !n.forged && N.matches(f, n.text)); }
+  hits(text) { return this.s.seen.filter(id => N.matches(this.factKeys(id), text)); }
+  useful() { return this.s.seen.filter(id => this.noted(id)).length; }
+  strength() { const a = this.s.seen.length; return a ? this.useful() / a : 0; }
+  tier() { const r = this.strength(); return r >= 0.65 ? 3 : r >= 0.36 ? 2 : r >= 0.13 ? 1 : 0; }
+  heard(ids) { for (const id of ids || []) if (!this.s.seen.includes(id)) this.s.seen.push(id); }
+  isAltered(id) { return this.s.altered.includes(id) && !this.noted(id); }
+  // Between chapters, a few things nobody wrote down quietly become something else.
+  drift(n) { const out = []; for (let i = 0; i < n; i++) { const id = this.decay(true); if (id) out.push(id); } return out; }
+  // One line appears in the notebook that you never wrote. Its time gives it away: you hadn't signed on yet.
+  forge(text, t) { const b = this.s.book; b.splice(Math.max(0, b.length - 2), 0, { text, t, struck: false, ink: true, forged: true }); this.io.sync(this); return true; }
+  clearHooks() { for (const k of ['canDiagnose', 'diagnose', 'canTalk', 'talkThrough', 'canCover', 'findCover', 'places', 'search', 'breaker', 'openIssue', 'onArrive', 'falseCall', 'canTaxi', 'sendTaxi', 'canSwap', 'swapUnits', 'screensNow', 'announceNow', 'speech']) this[k] = null; this.places = () => []; }
+  fact(id, right, wrong) { return this.isAltered(id) ? (wrong ?? FACTS[id].alt) : right; }
+  write(text) {
+    text = String(text).trim().slice(0, 90); if (!text || this.s.book.length >= 30) return false;
+    for (const id in FACTS) if (FACTS[id].visual && (FACTS[id].night || 1) === (this.s.night || 1) && this.s.chapter >= FACTS[id].ch && N.matches(this.factKeys(id), text)) this.heard([+id]);
+    const h = this.hits(text), note = { text, t: this.s.t, struck: false, ink: h.length > 0 };
+    this.s.book.push(note); this.stats.notes++; habit(this, 'book', 1);
+    if (this.phaseOn) { this.you.ready += 2; this.debt = (this.debt || 0) + 2; } else this.s.t += 1;
+    this.io.sync(this);
+    return note;
+  }
+  refreshInk() { for (const n of this.s.book) if (!n.ink && !n.forged) n.ink = this.hits(n.text).length > 0; }
+  strike(i) {
+    const n = this.s.book[i]; if (!n || n.struck) return false;
+    n.struck = true;
+    if (n.forged) { this.s.flags.forgedStruck = true; this.conf(8); if (this.s.relief.on) this.s.relief.next += 6; this.io.fx('forgedstruck'); }
+    else if (this.s.relief.on && n.ink) { this.s.relief.next += 3 * 3; this.io.fx('strike'); }
+    this.io.sync(this); return true;
+  }
+  // What you write about somebody keeps them here once. Then it comes for the line instead.
+  async rub() {
+    const who = this.team().filter(u => !u.fading && this.protectedPerson(u.id)).sort((a, b) => a.trust - b.trust)[0]; if (!who) return false;
+    const n = this.s.book.filter(n => !n.struck && N.savesPerson(PEOPLE[who.id], n.text)); for (const x of n) { x.struck = true; x.rubbed = true; }
+    this.stats.rubbed = (this.stats.rubbed || 0) + 1; this.fear(who, 12); await this.io.relief('rub', who.id, this); this.io.sync(this); return true;
+  }
+  hasKey(text, k) { return N.has(N.read(text), k); }
+  protectedPerson(id) { return this.s.book.some(n => !n.struck && N.savesPerson(PEOPLE[id], n.text)); }
+
+  // ---------- talking ----------
+  async say(who, text, o = {}) {
+    if (typeof text === 'object') text = text[{ steady: 's', unsure: 'u', shaken: 'k' }[this.level]] ?? text.s;
+    text = text.replaceAll('{you}', this.first).replaceAll('{full}', this.s.name);
+    this.heard(o.facts); this.refreshInk();
+    const plain = text.replace(/\[\[|\]\]/g, '') + (o.finish || '');
+    this.stats.words += plain.split(/\s+/).length;
+    if (who !== 'relief' && !o.quiet) this.s.said.push({ who, text: plain, style: o.style || 'speech', facts: o.facts || [] });
+    await this.io.say({ who, text, ...o }, this);
+    if (o.fear) this.fear(who, o.fear);
+  }
+  you_(s, u, k, o) { return this.say('you', { s, u: u ?? s, k: k ?? u ?? s }, o); }
+
+  // options: [{id, s, u, k, needs:'bold'|'calm', facts:[], lie, own, contra:factId, run}]
+  async decide(d) {
+    const lv = this.level, key = { steady: 's', unsure: 'u', shaken: 'k' }[lv];
+    let opts = d.options.filter(o => (!o.if || o.if(this)) && !(o.needs === 'bold' && !this.bold) && !(o.needs === 'calm' && lv === 'shaken'));
+    if (!opts.length) opts = d.options.slice(0, 1);
+    const shown = opts.map(o => ({ id: o.id, text: (o[key] ?? o.s).replaceAll('{you}', this.first), backed: (o.facts || []).some(f => this.noted(f)) }));
+    this.stats[d.kind === 'big' ? 'big' : 'small']++;
+    this.stats.words += shown.reduce((n, o) => n + o.text.split(/\s+/).length, 0) + (d.prompt || '').split(/\s+/).length;
+    const ask = shown => this.io.choose({ id: d.id, kind: d.kind || 'small', prompt: d.prompt, options: shown, who: d.who, style: d.style }, this);
+    const extra = d.pure ? null : borrowed(this, shown), at_ = extra && 1 + Math.floor(this.rnd() * shown.length);
+    let { id, ms } = await ask(extra ? [...shown.slice(0, at_), extra, ...shown.slice(at_)] : shown);
+    if (id === '_borrowed') { this.stats.borrowed = (this.stats.borrowed || 0) + 1; this.io.fx('borrow'); await this.io.say({ who: 'you', text: extra.text, wrong: true }, this); this.conf(-8); this.fearAll(6); this.s.relief.next = Math.max(this.s.t + 1, this.s.relief.next - 4); ({ id, ms } = await ask(shown)); }
+    const o = opts.find(x => x.id === id) || opts[0];
+    const limit = (d.kind === 'big' ? 38000 : 18000) * (this.D.dither || 1), slow = this.D.dither && ms > limit;
+    const backed = (o.facts || []).some(f => this.noted(f)), hasFacts = d.options.some(x => x.facts?.length);
+    if (slow) this.trustAll(-2); if (o.lie) this.trustAll(-3); if (o.contra && this.noted(o.contra)) this.trustAll(-4); if (backed && d.kind === 'big') this.trustAll(2);
+    if (slow) { this.conf(d.kind === 'big' ? -5 : -3); this.s.flags.dithered = (this.s.flags.dithered || 0) + 1; }
+    else this.conf(d.kind === 'big' ? 2 : 0.7);
+    if (backed) { this.conf(d.kind === 'big' ? 6 : 3); this.s.backed[d.id] = true; }
+    else if (hasFacts && d.kind === 'big' && !slow) this.s.bluff = clamp(this.s.bluff + 9, 0, 34);
+    if (o.lie) this.conf(-7);
+    if (o.own) this.conf(6);
+    if (o.contra && this.noted(o.contra)) this.conf(-9);
+    this.s.choices[d.id] = o.id; if (o.id === 'up') habit(this, 'phone', 0.8);
+    if (o.run) await o.run(this);
+    this.io.sync(this);
+    return o.id;
+  }
+  setback(n, id) { this.trustAll(-Math.min(7, n * 0.45)); this.conf(-(this.s.backed[id] ? n * 0.3 : n)); }
+  collapse() {
+    if (!this.s.bluff) return false;
+    this.s.conf = clamp(this.s.conf - this.s.bluff * 1.1, 0, 100); this.s.bluff = 0;
+    this.io.fx('collapse'); this.io.sync(this); return true;
+  }
+
+  // ---------- light and sight ----------
+  lit(room) {
+    const s = this.s;
+    if (s.iso[room] > s.t) return false;
+    if (s.power === 'main' || s.lights[room]) return true;
+    if (s.power === 'half' && !s.emOut[room]) return true;
+    if (s.power === 'emergency' && !s.emOut[room]) return true;
+    return !!(s.torch && s.t >= (s.torchOut || 0) && s.units[s.torch]?.active && this.roomOf(s.units[s.torch]) === room);
+  }
+  // Rule 3: it cannot cross a lit square that someone is watching.
+  guarded(from, to) {
+    const room = to === 'desk' ? 'control' : to;
+    if (this.s.iso[room] > this.s.t) return true;
+    if (!this.lit(room)) return false;
+    if (from === 'kitchen' && to === 'control') return this.inRoom('control').some(u => !this.frozen(u) && M.dist(u.pos, [14, 10]) <= 4); // nobody watches a door that shouldn't be there
+    const g = this.grid(), spot = to === 'desk' ? M.SPOTS.reliefDesk : this.entry(from, to);
+    return this.inRoom(room).some(u => !this.frozen(u) && M.sees(g, u.pos, spot)) || this.s.visitors.some(v => v.guest && !v.false && M.roomAt(g, ...v.pos) === room && M.sees(g, v.pos, spot));
+  }
+  entry(from, to) {
+    const d = [...M.DOORS, M.FALSE_DOOR].find(d => (d.a === from && d.b === to) || (d.b === from && d.a === to));
+    return d ? [d.x, d.z] : M.SPOTS.landing;
+  }
+
+  // ---------- the clock and the turn order ----------
+  after(min, label, fn, o = {}) { const t = { t: this.s.t + min, label, fn, hidden: !label, id: ++this._tid || (this._tid = 1), ...o }; this.s.timers.push(t); return t; }
+  when(hhmm, label, fn, o = {}) { const t = { t: at(hhmm), label, fn, id: ++this._tid || (this._tid = 1), hidden: true, ...o }; this.s.timers.push(t); return t; }
+  cancel(label) { this.s.timers = this.s.timers.filter(t => t.label !== label); }
+  nextUp() {
+    const c = [];
+    for (const t of this.s.timers) c.push({ kind: 'timer', t: t.t, ref: t, p: 0 });
+    if (this.s.relief.on) c.push({ kind: 'relief', t: this.s.relief.next, p: 1 });
+    for (const u of Object.values(this.s.units)) if (u.active) c.push({ kind: 'unit', t: u.ready, ref: u, p: u.id === 'you' ? 2 : 3 });
+    c.sort((a, b) => a.t - b.t || a.p - b.p);
+    return c[0];
+  }
+  // What the turn-order strip shows. The Relief is a line with nothing on it.
+  upcoming(n = 8) {
+    const s = this.s, out = [];
+    for (const u of Object.values(s.units)) { if (!u.active && !u.ghost) continue; for (let i = 0, t = Math.max(u.ready, s.t); i < 3; i++, t += 9) out.push({ kind: u.ghost ? 'ghost' : 'unit', id: u.id, t, frozen: this.frozen(u), fading: u.fading }); }
+    for (const t of s.timers) if (!t.hidden) out.push({ kind: 'event', t: t.t, label: t.label, who: t.who });
+    if (s.relief.on) for (let i = 0, t = s.relief.next; i < 3; i++, t += this.reliefGap()) out.push({ kind: 'blank', t });
+    return out.sort((a, b) => a.t - b.t).slice(0, n);
+  }
+  async pass(t) { if (t > this.s.t) { const from = this.s.t; this.s.t = t; await this.io.clock(from, t, this); } }
+  stop() { this.phaseOn = false; }
+  // quiet: when nothing's going on, the clock goes straight to whatever happens next, and only you get a turn first.
+  async phase({ until = 1e9, done, quiet } = {}) {
+    this.phaseOn = true;
+    for (const u of Object.values(this.s.units)) u.ready = Math.max(u.ready, this.s.t);
+    let guard = 0;
+    while (this.phaseOn && guard++ < 400) {
+      if (done?.(this)) break;
+      if (directorDue(this)) { await director(this); this.io.sync(this); if (s_over(this)) break; continue; }
+      const n = this.nextUp(); if (!n || n.t >= until) { await this.pass(until === 1e9 ? this.s.t : until); break; }
+      const still = quiet && n.kind === 'unit' && !this.s.visitors.some(v => v.false) && !this.team().some(u => u.fear > 62), soon = still && Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t));
+      if (still && n.ref.id !== 'you') { n.ref.ready = soon + 2; continue; }
+      await this.pass(n.t);
+      if (n.kind === 'timer') { this.s.timers = this.s.timers.filter(x => x !== n.ref); await n.ref.fn(this); }
+      else if (n.kind === 'relief') await this.reliefTurn();
+      else { await this.unitTurn(n.ref); if (still) n.ref.ready = Math.max(n.ref.ready, Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t)) + 1); }
+      this.io.sync(this);
+    }
+    this.phaseOn = false; this.io.sync(this);
+  }
+
+  abilities(u) { const l = this.abilities_(u); if ((this.s.night || 1) > 1 && this.s.visitors.some(v => v.guest && M.dist(v.pos, u.pos) <= 3 && (v.false || v.id !== 'dunmore'))) l.push('showout'); return l; }
+  abilities_(u) { if (this.s.chapter === 6 && u.id === 'graham') return ['diagnose', 'swap', ...u.known].filter(a => !u.taken.includes(a)); return [...(this.s.chapter === 1 ? STARTING[u.id].slice(0, 2) : STARTING[u.id]), ...u.known].filter(a => !u.taken.includes(a)); }
+
+  async unitTurn(u) {
+    const s = this.s; this.stats.turns++; this.debt = 0;
+    if (u.id === 'you') await this.beforeYou();
+    if (!this.phaseOn && s.over) return;
+    if (this.frozen(u)) {
+      await this.say(u.id, this.pick(LINES.frozen[u.id]), { mood: 'scared' });
+      u.fear -= 6; u.ready = s.t + 8; return;
+    }
+    if (u.lured) { const r = await this.lureTurn(u); if (r) return; }
+    if (!this.inRange(u)) { this.auto(u); u.ready = s.t + 7; await this.io.tooFar(u, this); return; }
+    if (u.id === 'graham' && this.s.flags.refuse > 0) { this.s.flags.refuse--; await this.say('graham', this.s.flags.refuse ? 'No.' : 'Said no. Ask me later.', { mood: 'cold' }); u.ready = s.t + 7; return; }
+    if (u.id !== 'you' && await ownThing(this, u)) return;
+    if (u.id !== 'you' && u.trust < 22 && this.rnd() < 0.3) { await this.say(u.id, this.pick(LINES.refuse[u.id]), { mood: 'cold' }); u.ready = s.t + 7; return; }
+    let canMove = true, canAct = true, mins = 0, guard = 0;
+    while ((canMove || canAct) && this.phaseOn && guard++ < 40) {
+      this.io.sync(this);
+      const cmd = await this.io.turn(u, { canMove, canAct, abilities: this.abilities(u).map(id => ({ id, ...ABILITIES[id], why: this.why(id, u) })), reach: canMove ? this.reach(u) : [] }, this);
+      if (cmd.type === 'move' && canMove) {
+        const p = M.path(this.grid(), u.pos, cmd.to, this.blocker(u)); if (!p) continue;
+        canMove = false; mins += 1; await this.walk(u, p); if (u.id === 'you') await this.arrive(u);
+      } else if (cmd.type === 'act' && canAct) {
+        const a = ABILITIES[cmd.id]; if (!a || this.why(cmd.id, u)) continue;
+        const r = await a.run(this, u, cmd);
+        if (r === false) continue;
+        canAct = false; mins += a.min; u.uses++; if (cmd.id === 'ring') habit(this, 'phone', 1.8); if (['steady', 'talk', 'favour', 'rollcall', 'overrule'].includes(cmd.id)) habit(this, 'people', 2); await this.learn(u);
+      } else if (cmd.type === 'rota' && u.id === 'you') { await this.rota(cmd.who); }
+      else if (cmd.type === 'end') { if (canAct && canMove && u.id === 'you') this.conf(-1); break; }
+      if (s.over) return;
+    }
+    u.ready = s.t + mins + this.debt + this.base(u) + (mins ? 0 : 1);
+    this.debt = 0;
+  }
+  why(id, u) { const a = ABILITIES[id]; return a.why ? a.why(this, u) : ''; }
+  blocker(u) {
+    const occ = new Set(Object.values(this.s.units).filter(x => x.active && x !== u).map(x => x.pos.join()).concat(this.s.visitors.map(v => v.pos.join())));
+    const r = this.s.relief.on && M.SPOTS[RSPOT[this.s.relief.room]]?.join();
+    return (x, z) => (x + ',' + z) === r ? 'wall' : occ.has(x + ',' + z);
+  }
+  reach(u) { return M.reach(this.grid(), u.pos, 6, this.blocker(u)); }
+  async walk(u, p) {
+    const from = u.pos; u.pos = [...p[p.length - 1]];
+    if (p.length > 1) { const a = p[p.length - 2], b = p[p.length - 1]; u.face = [b[0] - a[0], b[1] - a[1]]; }
+    await this.io.walk(u, p, this, from); this.io.sync(this);
+  }
+  async walkTo(id, spot) {
+    const u = this.unit(id), to = typeof spot === 'string' ? M.SPOTS[spot] : spot, p = M.path(this.grid(), u.pos, to, this.blocker(u)) || [u.pos, to];
+    await this.walk(u, p);
+  }
+  async arrive(u) { const h = this.s.flags.arrive; if (h && this.onArrive) await this.onArrive(u, this.roomOf(u)); }
+  // Too far away to hear you: they look after themselves, not very well.
+  auto(u) {
+    const dark = !this.lit(this.roomOf(u));
+    this.fear(u, dark ? 9 : -3);
+  }
+  async learn(u) {
+    if (this.s.chapter < 3 || u.known.length || u.uses < 3) return;
+    const pair = LEARN[u.id].filter(id => id !== 'overrule' && id !== 'challenge' || this.level !== 'shaken'); if (!pair.length) return;
+    const id = await this.io.learn(u, pair.map(id => ({ id, ...ABILITIES[id] })), this);
+    u.known.push(id); this.io.fx('learn');
+  }
+
+  async beforeYou() {
+    const s = this.s;
+    for (const id of TEAM) { const u = s.units[id]; if (u.active && u.fading) { if (u.fadeOn) u.fading--; u.fadeOn = true; if (u.fading <= 0) await this.lose(u); } }
+    if (this.level === 'shaken' && s.chapter >= 4 && this.rnd() < 0.5) this.haunt();
+    else if (this.level !== 'shaken') s.phantoms = [];
+  }
+  // Things that are not there. They never cast a shadow, so turning the map gives them away.
+  haunt() {
+    const g = this.grid(), t = this.pick([...g.values()].filter(t => t.walk && M.dist([t.x, t.z], this.you.pos) > 3 && M.dist([t.x, t.z], this.you.pos) < 11));
+    this.s.phantoms = [{ pos: [t.x, t.z], as: this.pick(['relief', ...TEAM]) }]; this.io.sync(this);
+  }
+
+  // ---------- The Relief ----------
+  reliefGap() { return [3.1, 4.1, 5, 5.9][this.tier()] * this.D.relief * (this.s.night === 2 ? 1.45 : 1); }
+  reliefStart(room = 'roof') { const r = this.s.relief; r.on = true; r.room = room; r.next = this.s.t + this.reliefGap(); this.io.sync(this); }
+  neighbours(r) {
+    const g = { roof: ['stairs'],  stairs: ['corridor'], corridor: ['control', 'kitchen', 'equip'], control: ['desk'], kitchen: this.s.falseDoor ? ['control'] : [], equip: [], desk: [] };
+    return g[r];
+  }
+  reliefPath() {
+    const from = this.s.relief.room, best = {};
+    const go = (r, seen, blocked) => {
+      if (r === 'desk') return { path: [], blocked };
+      let b = null;
+      for (const n of this.neighbours(r)) if (!seen.includes(n)) {
+        const sub = go(n, [...seen, n], blocked + (this.guarded(r, n) ? 5 : 1));
+        if (sub && (!b || sub.blocked < b.blocked)) b = { path: [n, ...sub.path], blocked: sub.blocked };
+      }
+      return b;
+    };
+    return go(from, [from], 0)?.path || ({ kitchen: ['corridor'], equip: ['corridor'] })[from] || [];
+  }
+  decay(quiet) {
+    const order = this.s.night === 2 ? [205, 210, 204, 216, 206, 211, 217, 215, 201, 209, 214, 213, 207, 212] : [...(this.s.flags.unchecked ? [27] : []), 24, 6, 2, 22, 17, 27, 1, 10, 12, 9, 8, 16, 14, 11, 18, 3, 31, 4, 13, 35, 15];
+    const id = order.find(f => this.s.seen.includes(f) && !this.noted(f) && !this.s.altered.includes(f));
+    if (!id) return null;
+    this.s.altered.push(id);
+    if (id === 24) { this.s.falseDoor = true; if (!quiet) this.io.fx('door'); }
+    if (id === 17 && this.s.line.roads[7] === '004') this.s.line.roads[7] = null;
+    if (id === 2) this.s.line.roads[13] = '019';
+    if (id === 6 && !quiet) this.io.fx('stair');
+    this.io.sync(this); return id;
+  }
+  async reliefTurn() {
+    const s = this.s, r = s.relief; this.stats.relief = (this.stats.relief || 0) + 1;
+    r.next = s.t + this.reliefGap();
+    if (r.held > s.t) { r.next = r.held + 2; this.io.caption('something waits', 'dark'); return; }
+    this.decay();
+    const step = this.reliefPath()[0];
+    if (!step) return;
+    if (!this.guarded(r.room, step)) return this.reliefMove(step);
+    r.stuck = (r.stuck || 0) + 1;
+    await this.interfere(r.room, step);
+  }
+  async reliefMove(step) {
+    const s = this.s, r = s.relief; r.stuck = 0; s.phantoms = [];
+    if (step === 'desk') return this.handover();
+    r.room = step;
+    await this.io.relief('move', step, this);
+    for (const u of this.inRoom(step)) this.fear(u, 30);
+    if (step === 'control') {
+      this.fearAll(12); this.conf(this.level === 'steady' ? -3 : -7);
+      if (this.collapse()) await this.say('you', 'I was sure. I was so sure.', { mood: 'scared' });
+    }
+    this.io.sync(this);
+  }
+  // Stopped by light and a pair of eyes, it works on one or the other.
+  async interfere(from, to) {
+    const s = this.s, r = s.relief, room = to === 'desk' ? 'control' : to, kinds = ['light', 'light'];
+    if (s.phones && s.t > s.dead) kinds.push('phone');
+    if (this.team().some(u => this.roomOf(u) === room && !u.lured && u.fear > 20) && s.t > s.dead) kinds.push('voice');
+    if (r_last(s) === 'light' && kinds.length > 2) kinds.splice(0, 1);
+    if (r.stuck > 2) kinds.length = 2;
+    const k = this.pick(kinds); s.relief.last = k; this.stats.interfere = (this.stats.interfere || 0) + 1;
+    if (k === 'light') {
+      if (s.torch && this.roomOf(s.units[s.torch]) === room && !s.lights[room] && (s.power !== 'emergency' || s.emOut[room])) { this.fear(s.torch, 14); s.torchHit = (s.torchHit || 0) + 1; if (s.torchHit % 2 && this.tier() > 0) await this.io.relief('torch', room, this); else { s.torchOut = s.t + 12; await this.io.relief('torchout', room, this); for (const u of this.inRoom(room)) this.fear(u, 10); } return; }
+      if (s.lights[room] && !s.flick[room] && this.tier() > 0) { s.flick[room] = 1; await this.io.relief('flicker', room, this); this.fearAll(4); return; }
+      if (s.lights[room]) { s.lights[room] = false; s.flick[room] = 0; } else s.emOut[room] = true;
+      await this.io.relief('lightsout', room, this); for (const u of this.inRoom(room)) this.fear(u, 12);
+    } else if (k === 'voice') {
+      const u = this.pick(this.team().filter(u => this.roomOf(u) === room && !u.lured));
+      u.lured = 'kitchen'; await this.say(u.id, this.pick(LINES.lure[u.id]), { mood: 'scared' });
+    } else if (this.falseCall) await this.falseCall();
+  }
+  async lureTurn(u) {
+    u.lured = null;
+    if (u.trust >= 68 && this.inRange(u)) { await this.say(u.id, this.pick(LINES.stay[u.id])); return false; }
+    const p = M.path(this.grid(), u.pos, M.SPOTS.kitchen, this.blocker(u)); if (!p) return false;
+    await this.walk(u, p.slice(0, 7)); u.ready = this.s.t + 7; this.fear(u, 6); return true;
+  }
+  // Rule 7: at the desk it asks for the handover.
+  question() {
+    const pool = this.s.seen.filter(id => FACTS[id].q && !(this.s.asked || []).includes(id));
+    const use = pool.length ? pool : this.s.seen.filter(id => FACTS[id].q);
+    return this.pick(use);
+  }
+  async handover() {
+    const s = this.s, r = s.relief, home = this.roomOf(this.you) === 'control'; this.stats.desk = (this.stats.desk || 0) + 1;
+    await this.io.relief('desk', home, this);
+    if (!home) { await this.io.relief('empty', null, this); await this.take(); }
+    else {
+      const id = this.question(), f = this.F(id); (s.asked ||= []).push(id);
+      const opts = [f.a, ...f.wrong].map(v => [this.rnd(), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+      const a = await this.io.handover({ q: f.q, options: opts, id }, this);
+      if (a === f.a) { this.conf(this.noted(id) ? 8 : 4); r.room = 'roof'; r.next = s.t + this.reliefGap() * 1.6; await this.io.relief('gone', true, this); this.io.sync(this); return; }
+      this.setback(10); await this.take();
+    }
+    r.room = 'stairs'; r.next = s.t + this.reliefGap() * 1.3;
+    await this.io.relief('gone', false, this); this.io.sync(this);
+  }
+  async take() {
+    const s = this.s, r = s.relief; r.hits++; this.stats.ladder = r.hits;
+    const free = TEAM.filter(id => s.units[id].active && !s.units[id].fading && !this.protectedPerson(id));
+    const last = this.D.first === 1 ? 5 : 4; let step = r.hits + (this.D.first > 1 && r.hits < last ? 1 : 0); if (r.hits < last) step = Math.min(3, step);
+    if (step === 3 && !free.length) { if (this.D.rub && await this.rub()) return; step = r.hits % 2 ? 1 : 2; }
+    if (r.hits >= last) { s.over = 'nextturn'; this.stop(); return; }
+    if (step === 1) await this.takeTrain();
+    else if (step === 2) {
+      const u = this.pick(this.team()); if (!u) return;
+      const a = this.pick(this.abilities(u)); if (a) { u.taken.push(a); u.wrong = 'Hand over'; await this.io.relief('ability', { who: u.id, name: ABILITIES[a].name }, this); }
+    } else await this.fade(free.sort((a, b) => s.units[a].trust + s.units[a].uses * 3 - s.units[b].trust - s.units[b].uses * 3)[0]); // whoever you've bothered with least
+  }
+  async takeTrain() {
+    const l = this.s.line, roads = Object.entries(l.roads).filter(([n, u]) => u && u !== '019' && +n <= 12);
+    const can = roads.filter(([n, u]) => !(u === '004' && this.noted(17)) && !(u === '016' && this.noted(27)));
+    const [n, u] = can.find(([, u]) => u === '004') || this.pick(can);
+    l.roads[n] = null; l.taken.push(u); await this.io.relief('train', { road: n, unit: u }, this);
+  }
+  async fade(id) {
+    const u = this.unit(id); if (!u?.active) return;
+    u.fading = this.D.fade + (this.s.flags.vouch ? 1 : 0); u.fadeOn = false; this.stats.faded = (this.stats.faded || 0) + 1;
+    await this.io.relief('fade', id, this); this.io.sync(this);
+  }
+  // Write them back onto the rota: full name and one true thing.
+  async rota(who) {
+    const u = this.unit(who); if (!u?.fading) return;
+    const text = await this.io.rota(u, this); if (!text) return;
+    this.debt += 1;
+    if (N.savesPerson(PEOPLE[who], text)) { u.fading = 0; u.fear = 20; this.trust(u, 22); this.conf(7); if (this.s.book.length < 30) this.s.book.push({ text, t: this.s.t, ink: true }); await this.io.relief('saved', who, this); }
+    else await this.io.relief('notsaved', who, this);
+    this.io.sync(this);
+  }
+  async lose(u, silent) {
+    (this.s.flags.lost ||= []).push(u.id); u.active = false; u.gone = true; u.fading = 0; u.ghost = true; this.stats.lost = (this.stats.lost || 0) + 1;
+    if (this.s.torch === u.id) this.s.torch = null;
+    this.setback(12, 'names'); await this.io.relief('lost', u.id, this);
+    const other = this.team()[0]; if (other && !silent) await this.say(other.id, LINES.forget[other.id].replace('{x}', PEOPLE[u.id].first), {});
+    this.io.sync(this);
+  }
+
+  // ---------- 5Z19 on The Line ----------
+  holdZ(min) { this.s.line.hold = Math.max(this.s.line.hold === 1e9 ? 0 : this.s.line.hold, this.s.t) + min; this.cancel('5Z19 moves'); this.armZ(); }
+  armZ() { const l = this.s.line; this.s.timers.push({ t: l.hold, label: '5Z19 moves', id: 'z', fn: g => g.zMoves() }); }
+  async zMoves() {
+    const s = this.s, l = s.line; if (s.t < l.hold - 0.01) return this.armZ();
+    l.moves = (l.moves || 0) + 1; await this.io.line('zmoves', null, this); await this.takeTrain();
+    this.fearAll(8); this.setback(6);
+    const r = s.relief; if (r.on && ['roof', 'stairs'].includes(r.room)) { r.room = r.room === 'roof' ? 'stairs' : 'corridor'; await this.io.relief('move', r.room, this); }
+    l.hold = s.t + 26; this.armZ(); this.io.sync(this);
+  }
+}
+const r_last = s => s.relief.last, s_over = g => g.s.over || !g.phaseOn;
+export const RSPOT = { roof: 'reliefRoof', stairs: 'reliefStairs', corridor: 'reliefCorridor', control: 'reliefControl', kitchen: 'reliefKitchen', equip: 'reliefEquip', desk: 'reliefDesk' };
+
+export const LINES = {
+  frozen: {
+    graham: ['Not moving. Not till it moves.', 'Got the fleet list in front of me. Can\u2019t read a word of it.'],
+    priya: ['Where are my feet? They\u2019re there. Why aren\u2019t they going?', 'Who\u2019s that? Who is that? No. Nobody. It\u2019s nobody.'],
+    callum: ['We are sorry to announce. We are sorry to announce. We are sorry to announce.', 'Please stand clear. Please stand clear of the doors.'],
+  },
+  refuse: {
+    graham: ['No. Had enough of being told.', 'Ask someone else.'],
+    priya: ['Why me? Because you\u2019ve run out of people who believe you. No.', 'Would you do it? No. So, no.'],
+    callum: ['I\u2019d rather not, if that\u2019s all right. Not after last time.', 'Sorry. I don\u2019t think I want to.'],
+  },
+  lure: {
+    graham: ['Somebody in the kitchen. Asking for fleet.', 'That\u2019s Maureen\u2019s voice.'],
+    priya: ['Was that my name? That was my name. Who\u2019s in the kitchen?', 'Did Ellen come up? Why\u2019s Ellen in the kitchen?'],
+    callum: ['Did you call me? Someone called me. From the kitchen.', 'Is that the tannoy? No, it\u2019s off. So who\u2019s that?'],
+  },
+  stay: {
+    graham: ['Going nowhere. Said so.'],
+    priya: ['Am I going to look? No. I\u2019m staying where you can see me.'],
+    callum: ['I\u2019m not going. I want to, but I\u2019m not.'],
+  },
+  forget: {
+    graham: 'Who\u2019s {x}? Always been three of us.',
+    priya: '{x}? Who\u2019s {x}? Is that a driver? I haven\u2019t got a {x}.',
+    callum: 'Sorry, who? I don\u2019t think we\u2019ve had a {x}. Not since I started.',
+  },
+};

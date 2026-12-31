@@ -1,0 +1,1 @@
+cd /home/claude/night-turn; mkdir -p shots; node tools/playweb.mjs careful new 960 540 A > shots/runA.log 2>&1; echo A $? >> shots/runs; node tools/playweb.mjs none bare 960 540 B > shots/runB.log 2>&1; echo B $? >> shots/runs

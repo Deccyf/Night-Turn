@@ -1,0 +1,171 @@
+// Every ability: what it's called, how many minutes it takes, what stops it, what it does.
+import * as M from './map.js';
+import { FACTS } from '../content/facts.js';
+import { PEOPLE } from '../content/people.js';
+import { showOut } from '../content/gate.js';
+import { searched, numbers } from '../content/secrets.js';
+
+export const STARTING = {
+  you:    ['ring', 'makecall', 'steady', 'walkround'],
+  graham: ['diagnose', 'talk', 'panels', 'swap'],
+  priya:  ['rollcall', 'favour', 'taxi', 'cover'],
+  callum: ['screens', 'announce', 'listen', 'word'],
+};
+export const LEARN = { you: ['challenge', 'overrule'], graham: ['isolate', 'old'], priya: ['vouch', 'story'], callum: ['again', 'dead'] };
+export const ROOM = { stairs: 'the stairwell', corridor: 'the corridor', control: 'the control room', equip: 'the equipment room', kitchen: 'the kitchen', roof: 'the roof' };
+
+const near = (a, b, d) => M.dist(a.pos, b.pos) <= d;
+const book = g => [...(g.places?.() || []), ...numbers(g)];
+const down = (g, k) => (g.s.lock?.[k] || 0) > g.s.t ? 'You put that down till ten to five' : '';
+const noPhones = g => down(g, 'phone') || (g.s.phones ? '' : 'The phones are dead');
+
+export const ABILITIES = {
+  // ---- you ----
+  ring: { name: 'Ring', min: 3, text: 'Phone a signaller, a driver or the depot.', why: g => noPhones(g) || (book(g).length ? '' : 'Nobody to ring right now'),
+    async run(g, u, cmd) {
+      const list = book(g); const id = cmd.target || await g.io.pickPlace(list, g); const p = list.find(x => x.id === id); if (!p) return false;
+      const t = g.s.timers.find(t => t.label === 'Talk it through'); if (t && p.id === 'ellen') { t.t = g.s.t + 1; g.s.combos.talk = true; }
+      await p.run(g);
+    } },
+  makecall: { name: 'Make the call', min: 3, text: 'Settle a problem or an argument now, and mean it.', why: g => g.openIssue ? '' : ![4, 5].includes(g.s.chapter) ? 'Nothing to settle yet' : g.s.t < (g.s.called || 0) ? 'You\u2019ve just said it' : '',
+    async run(g) {
+      if (g.openIssue) { const f = g.openIssue; g.openIssue = null; return f(g); }
+      g.s.called = g.s.t + 15; const n = g.s.flags.speech = (g.s.flags.speech || 0) + 1;
+      await g.say('you', g.speech ? g.speech(n) : [{ s: 'Listen to me. We do this one thing at a time, and I\u2019ll tell you which.', u: 'Right. One thing at a time. We\u2019re all right.', k: 'It\u2019s fine. Is it? It\u2019s fine.' },
+        { s: 'Same as before. Stay in the light, keep your eyes on the door.', u: 'Stay in the light. That\u2019s all we have to do.', k: 'Stay where it\u2019s light. Is that light?' },
+        { s: 'It\u2019s nearly four. We\u2019ve done the worst of it.', u: 'Not long now. I think not long now.', k: 'What time is it? It was that time before.' }][Math.min(n - 1, 2)]);
+      const d = { steady: -16, unsure: -9, shaken: 2 }[g.level];
+      for (const x of g.team()) if (g.inRange(x)) { g.fear(x, d); if (d < 0) g.trust(x, 2); }
+      if (d < 0) g.conf(2);
+    } },
+  steady: { name: 'Steady', min: 3, text: 'Calm someone within three squares.', why: (g, u) => down(g, 'people') || (g.team().some(x => near(x, u, 3) && x.fear > 15) ? '' : 'Nobody close enough who needs it'),
+    async run(g, u, cmd) {
+      const list = g.team().filter(x => near(x, u, 3)).sort((a, b) => b.fear - a.fear), id = cmd.target || (list.length > 1 ? await g.io.pickPerson(list.map(x => x.id), 'Who needs you?', g) : list[0].id);
+      const x = g.unit(id); if (!x) return false;
+      const f = Object.entries(FACTS).find(([n, f]) => f.who === id && g.s.seen.includes(+n) && g.noted(+n));
+      await g.say('you', STEADY[id][f ? 1 : 0]);
+      g.fear(x, f ? -70 : { steady: -45, unsure: -34, shaken: -18 }[g.level]); g.trust(x, f ? 10 : 5); x.lured = null;
+      await g.say(id, CALM[id], {});
+    } },
+  walkround: { name: 'Walk round', min: 4, text: 'Search the room you\u2019re in, properly.', why: () => '',
+    async run(g, u) { if (u.id === 'you' && await searched(g, g.roomOf(u))) return; await g.search?.(u, g.roomOf(u)); } },
+  challenge: { name: 'Challenge', min: 3, text: 'Tell it you know what it is. Sends The Relief back a room.', why: g => !g.bold ? 'You don\u2019t sound sure enough' : g.s.t < (g.s.challenged || 0) ? 'It won\u2019t fall for that again yet' : g.s.relief.on && g.s.relief.room !== 'roof' ? '' : 'Nobody to challenge',
+    async run(g) {
+      await g.say('you', 'You\u2019re not on my rota. Go back down.');
+      const back = { corridor: 'stairs', control: 'corridor', kitchen: 'corridor', equip: 'corridor', stairs: 'roof' }[g.s.relief.room];
+      const was = g.s.relief.room; g.s.challenged = g.s.t + 30; g.s.relief.room = back; g.s.relief.next += 4; await g.io.relief('back', back, g);
+      if (g.s.t < g.s.listen) { g.s.combos.trace = true; await g.say('callum', `Sorry. That was coming from ${ROOM[was]}. It\u2019s in ${ROOM[back]} now.`); }
+      g.conf(3);
+    } },
+  overrule: { name: 'Overrule', min: 2, text: 'Make someone act now, whatever they feel. They\u2019ll remember it.', why: g => !g.bold ? 'You don\u2019t sound sure enough' : '',
+    async run(g, u, cmd) {
+      const id = cmd.target || await g.io.pickPerson(g.team().map(x => x.id), 'Who?', g), x = g.unit(id); if (!x) return false;
+      await g.say('you', `${PEOPLE[id].first}. Now. That\u2019s not a request.`); x.fear = Math.min(x.fear, 55); x.ready = g.s.t; g.trust(x, -16); x.lured = null;
+    } },
+  showout: { name: 'Show them out', min: 3, text: 'Walk a visitor to the stairs and see them off.', why: () => '', async run(g, u) { return showOut(g, u); } },
+  // ---- Graham ----
+  diagnose: { name: 'Diagnose', min: 3, text: 'Find the real fault, and an honest time to fix it.', why: g => g.canDiagnose?.() ?? '',
+    async run(g, u) { return g.diagnose(u); } },
+  talk: { name: 'Talk it through', min: 4, text: 'Guide someone through a fix by phone or by shouting. Lands about three turns later.', why: (g, u) => g.canTalk?.(u) ?? '',
+    async run(g, u) { return g.talkThrough(u); } },
+  panels: { name: 'Walk the panels', min: 4, text: 'From the equipment room, get the power back to one room. Lands about two turns later.', why: (g, u) => g.s.power === 'main' || (g.s.power === 'half' && !Object.values(g.s.emOut).some(Boolean)) ? 'The power\u2019s fine' : g.roomOf(u) !== 'equip' ? 'He needs to be in the equipment room' : g.s.timers.some(t => t.label === 'Breaker') ? 'He\u2019s already on it' : '',
+    async run(g, u) { return g.breaker(u, 5); } },
+  swap: { name: 'Swap units', min: 4, text: 'Shuffle the depot by phone, so there\u2019s no gap to fill.', why: g => noPhones(g) || (g.canSwap ? g.canSwap() : g.s.t < (g.s.swapped || 0) ? 'The depot\u2019s still moving the last lot' : ![4, 5].includes(g.s.chapter) ? 'Every road\u2019s full' : ''),
+    async run(g, u) {
+      if (g.swapUnits) return g.swapUnits(u);
+      g.s.swapped = g.s.t + 35;
+      await g.say('graham', 'Twenty-one goes on the washer road. Ten goes in behind it. That leaves no gap, so nothing else can get in.');
+      g.holdZ(16);
+    } },
+  isolate: { name: 'Isolate', min: 3, text: 'Cut a room off completely. Nothing gets through for a while. Then it stays dark.', why: (g, u) => g.roomOf(u) === 'equip' ? '' : 'He needs to be in the equipment room',
+    async run(g, u, cmd) {
+      const r = cmd.target || await g.io.pickRoom(['stairs', 'corridor', 'control', 'kitchen'], 'Cut the power to which room?', g); if (!r) return false;
+      const dead = g.s.dead > g.s.t; g.s.iso[r] = g.s.t + (dead ? 22 : 15); g.s.lights[r] = false; g.s.emOut[r] = true;
+      if (dead) { g.s.combos.blackout = true; for (const k of ['stairs', 'corridor', 'control', 'kitchen', 'equip']) { g.s.lights[k] = false; g.s.emOut[k] = true; } g.s.relief.held = g.s.t + 22; }
+      await g.say('graham', dead ? 'Everything off. All of it. Listen to that.' : 'Off. Nothing in, nothing out.');
+    } },
+  old: { name: 'Old knowledge', min: 3, text: 'One true thing about 019.', why: g => g.s.flags.old ? 'He\u2019s said all he\u2019s going to' : '',
+    async run(g) {
+      g.s.flags.old = true; await g.say('graham', 'Nineteen. It had a fault booked on it when it went, and nobody ever closed it. You can\u2019t scrap a unit with an open fault. [[Scrapped]] it anyway. [[2011]].', { facts: [15] });
+      g.conf(4);
+    } },
+  // ---- Priya ----
+  rollcall: { name: 'Roll call', min: 3, text: 'Check where everyone really is, and who\u2019s starting to go.', why: g => '',
+    async run(g) {
+      const s = g.s, list = [g.you, ...g.team()].map(x => `${x.id === 'you' ? 'You' : PEOPLE[x.id].first}, ${ROOM[g.roomOf(x)]}`);
+      const extra = s.relief.on && s.relief.room !== 'roof' ? ` And who\u2019s that in ${ROOM[s.relief.room]}? That\u2019s nobody. That\u2019s one more than I\u2019ve got.` : '';
+      await g.say('priya', `Who\u2019ve I got? ${list.join('. ')}.${extra}`); s.phantoms = [];
+      if (extra) g.io.fx('mark', s.relief.room);
+      if (s.t < (s.screens || 0)) { s.combos.headcount = true; await changed(g, 'priya', true); }
+      s.rolled = s.t + 12;
+    } },
+  favour: { name: 'Ask a favour', min: 2, text: 'Get someone to go again sooner. It costs a bit of their trust in you.', why: g => g.team().some(x => x.id !== 'priya' && !g.frozen(x)) ? '' : 'Nobody to ask',
+    async run(g, u, cmd) {
+      const id = cmd.target || await g.io.pickPerson(g.team().filter(x => x.id !== 'priya' && !g.frozen(x)).map(x => x.id), 'Who should go again?', g), x = g.unit(id); if (!x) return false;
+      await g.say('priya', `${PEOPLE[id].first}, are you busy? You\u2019re not that busy. Can you go again for me? You can. Thank you.`); x.ready = g.s.t; g.trust(x, -5);
+    } },
+  taxi: { name: 'Taxi', min: 3, text: 'Send somebody across The Line. Lands about three turns later.', why: g => g.canTaxi ? g.canTaxi() : g.s.flags.tom ? 'Tom\u2019s already out there' : g.s.timers.some(t => t.label === 'Taxi') ? 'There\u2019s one on its way' : g.s.chapter === 4 ? '' : 'Nobody needs moving yet',
+    async run(g) {
+      if (g.sendTaxi) return g.sendTaxi();
+      await g.say('priya', 'Who\u2019s awake at Saltry Junction? Nobody. Who could be? Tom, if I ring his mobile. One bar. Go on. Go on.');
+      g.after(9, 'Taxi', async g => { await g.say('priya', 'Tom\u2019s there. He\u2019s stood at the junction with a lamp. Can he see it? He says it won\u2019t come past while he\u2019s looking at it.'); g.s.flags.tom = true; g.holdZ(22); g.conf(2); }, { who: 'priya' });
+    } },
+  cover: { name: 'Find cover', min: 3, text: 'Get a driver for a train. Lands about three turns later.', why: g => g.canCover?.() ?? 'Every train has a driver',
+    async run(g) { return g.findCover(); } },
+  vouch: { name: 'Vouch', min: 3, text: 'She speaks up for people. You get one more turn to save anyone who fades.', why: g => g.s.flags.vouch ? 'She already has' : '',
+    async run(g) { g.s.flags.vouch = true; for (const u of g.team()) if (u.fading) u.fading++; await g.say('priya', 'Do I know everyone in this room? Yes. All of them. Anyone asks, they ask me.'); g.fearAll(-10); } },
+  story: { name: 'Cover story', min: 3, text: 'She lies to a caller for you. It buys time.', why: g => noPhones(g) || (![4, 5].includes(g.s.chapter) ? 'Nobody to tell it to' : (g.s.flags.story || 0) > 1 ? 'Nobody believes it a third time' : ''),
+    async run(g) { g.s.flags.story = (g.s.flags.story || 0) + 1; await g.say('priya', 'Can you hold? You can hold. There\u2019s a, what is it, a possession. An engineering possession. Till four. Is there? There is now.'); g.holdZ(20); g.conf(-4); } },
+  // ---- Callum ----
+  screens: { name: 'Screens', min: 3, text: 'Look for anything that\u2019s changed since you last looked.', why: g => '',
+    async run(g) { g.s.screens = g.s.t + 12; const full = g.s.t < (g.s.rolled || 0); if (full) g.s.combos.headcount = true; if (g.s.chapter === 1) return g.screens1(); if (g.screensNow && await g.screensNow()) return; await changed(g, 'callum', full); } },
+  announce: { name: 'Announce', min: 3, text: 'A calm voice over the speakers. Settles people, or buys time at the stations.', why: g => '',
+    async run(g) {
+      if (g.s.chapter === 1) return g.announce1(); if (g.announceNow && await g.announceNow()) return;
+      const bad = g.unit('callum').fear > 60;
+      await g.say('callum', bad ? 'This is a staff announcement. Would whoever is on the stairs please\u2026 would whoever it is please go home. Thank you.' : 'This is a staff announcement. Everyone\u2019s doing really well. That\u2019s it. That\u2019s the announcement.', { style: 'tannoy' });
+      g.fearAll(bad ? 6 : -14);
+    } },
+  listen: { name: 'Listen in', min: 2, text: 'He sits on the lines for a while. He\u2019ll tell you if a caller sounds wrong.', why: g => g.s.chapter < 3 ? 'Every line\u2019s quiet' : noPhones(g) || (g.s.t < g.s.listen ? 'He already is' : ''),
+    async run(g) { g.s.listen = g.s.t + 22; await g.say('callum', 'I\u2019ll be on every line. If someone sounds like nobody, I\u2019ll say.'); } },
+  word: { name: 'Put the word out', min: 2, text: 'For a while everybody hears you, wherever they are.', why: g => g.s.t < g.s.wide ? 'Everybody can hear you already' : '',
+    async run(g) { g.s.wide = g.s.t + 22; await g.say('callum', 'I\u2019ve put my phone on speaker and rung everyone else\u2019s, so we can all hear each other the whole time.'); g.fearAll(-4); } },
+  again: { name: 'Say that again', min: 3, text: 'Callum repeats one thing you\u2019ve lost. If he\u2019s frightened, he gets it wrong.', why: g => g.s.flags.again ? 'Once a chapter' : '',
+    async run(g) {
+      const s = g.s, lost = s.said.filter(l => l.facts.length && l.facts.some(f => !g.noted(f) && FACTS[f].q)).slice(-3); if (!lost.length) { await g.say('callum', 'You\u2019ve got it all written down. Honestly. All of it.'); return; }
+      s.flags.again = true; const l = lost[0], f = l.facts.find(f => !g.noted(f));
+      const wrong = g.unit('callum').fear > 45, t = wrong ? g.F(f).wrong[0] : g.F(f).a;
+      await g.say('callum', `${PEOPLE[l.who]?.first || 'They'} said. Hang on. ${FACT_AS_SAID[f] ? FACT_AS_SAID[f].replace('{a}', `[[${t}]]`) : `[[${t}]]`}. I think.`, { quiet: true });
+    } },
+  dead: { name: 'Dead air', min: 3, text: 'Every line goes silent. The Relief has no voice for a while.', why: g => noPhones(g),
+    async run(g) { g.s.dead = g.s.t + 14; g.io.fx('deadair'); await g.say('callum', '\u2026', { style: 'phone' }); if (Object.values(g.s.iso).some(t => t > g.s.t)) { g.s.combos.blackout = true; g.s.relief.held = g.s.t + 18; } g.s.relief.next += 3; } },
+};
+const FACT_AS_SAID = { 1: 'In the morning it\u2019s {a}', 2: 'Roads at Eastmere, {a}', 6: 'Stairs, {a}', 9: 'The one that failed was {a}', 10: 'People off, {a}', 17: 'On road seven, {a}', 22: 'Control room lights, breaker {a}', 27: 'Sixteen\u2019s on {a}', 24: 'Doors in the kitchen, {a}' };
+const CHANGE = {
+  24: ['Has the kitchen always had two doors?', 'How many doors has the kitchen got? Two? Has it?'],
+  6: ['There\u2019s fifteen stairs on the plan. I thought someone said a different number.', 'How many stairs? Fifteen. That\u2019s not what I count.'],
+  2: ['The depot\u2019s got thirteen roads on my screen. Was it always thirteen?', 'Thirteen roads? Who builds a thirteenth road?'],
+  22: ['The panel drawing says breaker nine for in here. I don\u2019t know if that\u2019s new.', 'Breaker nine? Is it nine?'],
+  17: ['Road seven\u2019s empty. It looks like it\u2019s been empty for years.', 'Who was on road seven? Nobody. Was it nobody?'],
+  27: ['Sixteen\u2019s showing on road five. Is that right?', 'Sixteen\u2019s on five? Who moved it?'],
+  1: ['It says John Pellow for the morning. Do we know a John?', 'Who\u2019s John Pellow? Have I got a John Pellow?'],
+  10: ['It says thirty-nine people got off. One\u2019s gone from the count.', 'Thirty-nine? Who\u2019s missing?'],
+  9: ['It\u2019s got twelve down as the failure now.', 'Twelve failed? Did it?'],
+  11: ['It says half five for the points now. Was it half five?', 'Half five for the points? Who said half five?'],
+  12: ['Ellen\u2019s down to finish at quarter past two. That can\u2019t be right, can it?', 'Quarter past two? Is Ellen allowed quarter past two? No.'],
+  16: ['It says it asked for road four. I thought it was\u2026 no. It says four.', 'Road four? Did it ask for road four?'],
+  31: ['The points are showing secured again.', 'Are the points not released? I thought they were released.'],
+  35: ['Sixteen\u2019s down as released at 05:21. Is that what he told us?', 'Released at 05:21? Was it?'],
+};
+async function changed(g, who, all) {
+  const s = g.s, list = s.altered.filter(f => !g.noted(f) && CHANGE[f] && !(s.shown ||= []).includes(f)), n = list.slice(0, all ? 3 : 1);
+  if (!n.length) { await g.say(who, who === 'callum' ? 'Nothing\u2019s changed. I don\u2019t think. I\u2019ve looked twice.' : 'Has anything changed? Not that I can see.'); return; }
+  for (const f of n) { s.shown.push(f); await g.say(who, CHANGE[f][who === 'callum' ? 0 : 1], { quiet: true }); }
+  g.conf(1);
+}
+const STEADY = {
+  graham: ['Graham. Give me a unit number. Any unit number.', 'Graham. March, remember. You\u2019ve got till March and I need you till six.'],
+  priya: ['Priya. Look at me. Who\u2019s in this room? Count them.', 'Priya. How many stairs? Fourteen. You counted. You always count.'],
+  callum: ['Callum. In your own words. Not the announcement ones.', 'Callum. Tell me about Tannoy. What\u2019s she doing right now?'],
+};
+const CALM = { graham: 'Twenty-one. Bad compressor. Right. Back with you.', priya: 'You, me, them. That\u2019s who\u2019s here. That\u2019s all who\u2019s here. All right.', callum: 'Asleep on the boiler, probably. Sorry. I\u2019m all right.' };

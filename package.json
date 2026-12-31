@@ -1,0 +1,15 @@
+{
+  "name": "night-turn",
+  "version": "1.0.0",
+  "description": "A psychological horror game set over one night in a train operations control room.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node tools/play.mjs",
+    "bots": "node tools/bot.mjs 40",
+    "endings": "node tools/endings.mjs 24"
+  },
+  "devDependencies": {
+    "playwright-core": "*"
+  }
+}

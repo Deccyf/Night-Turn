@@ -1,0 +1,138 @@
+import { Game, clock } from '../game/js/core/game.js';
+import { FACTS } from '../game/js/content/facts.js';
+import { PEOPLE } from '../game/js/content/people.js';
+import { SPOTS, dist, path } from '../game/js/core/map.js';
+import { chapter1 } from '../game/js/content/ch1.js';
+import { chapter2 } from '../game/js/content/ch2.js';
+import { chapter3 } from '../game/js/content/ch3.js';
+import { chapter4 } from '../game/js/content/ch4.js';
+import { chapter5 } from '../game/js/content/ch5.js';
+import { chapter6 } from '../game/js/content/ch6.js';
+import { has, read } from '../game/js/core/notes.js';
+import { heads, book } from '../game/js/content/gate.js';
+import { theGate } from '../game/js/content/n2a.js';
+import { goodReasons } from '../game/js/content/n2b.js';
+import { oneMore } from '../game/js/content/n2c.js';
+import { signingOut } from '../game/js/content/n2d.js';
+export const NIGHT2 = [theGate, goodReasons, oneMore, signingOut];
+// How the three players behave at the gate.
+export function atGate(b, o, g) {
+  const s = g.s, k = b.kind, has = id => o.options.some(x => x.id === id), p = (c, n) => k === 'careful' ? c : n, F = b.force?.[o.id]; if (F && has(F)) return F; if (k === 'guess') return null;
+  if (/^count/.test(o.id)) { const n = String(g._heads ?? heads(g)); return o.id === 'count_false' ? null : b.rnd() < p(.86, .55) && has(n) ? n : null; }
+  if (['kit', 'hanne', 'lisle', 'joel', 'echo', 'robin', 'eleven', 'bea', 'joan1', 'joan2', 'self'].includes(o.id)) {
+    const m = (b.g ||= {})[o.id + s.t] || (b.g[o.id] ||= {}), bad = ['echo', 'joan1', 'self'].includes(o.id);
+    if (has('look') && b.rnd() < p(.85, .4)) { m.look = 1; return 'look'; } if (has('check') && b.rnd() < p(.55, .2)) { m.check = 1; return 'check'; }
+    const a = o.options.find(x => /^ask_/.test(x.id)); if (a && b.rnd() < p(.5, .35)) return a.id; if (bad) return b.rnd() < (m.look ? p(.96, .85) : p(.8, .6)) ? 'away' : has('down') && b.rnd() < .5 ? 'down' : 'up'; return has('down') && b.rnd() < .35 ? 'down' : b.rnd() < p(.92, .8) ? 'up' : 'away';
+  }
+  if (o.id === 'double') return has('look') && b.rnd() < p(.8, .5) ? 'look' : b.rnd() < p(.9, .6) ? 'gate' : 'desk';
+  if (/^out_/.test(o.id)) { const e = book(g).find(e => 'out_' + e.n === o.id), r = e.false ? 'never' : e.gone ? 'gone' : 'here'; return b.rnd() < p(.88, .6) ? r : null; }
+  if (/^with_/.test(o.id)) { const l = o.options.filter(x => !['alone', 'you'].includes(x.id)); return l.length && b.rnd() < p(.93, .7) ? l[Math.floor(b.rnd() * l.length)].id : null; }
+  return { flood: 'bus', bus: 'taxi', shut: b.rnd() < .7 ? o.options[Math.floor(b.rnd() * Math.min(3, o.options.length))].id : 'leave', catt3: b.rnd() < p(.85, .5) ? 'asked' : 'car', twelve: b.rnd() < p(.85, .5) ? 'stop' : 'let', robin2: 'read', list: b.rnd() < p(.85, .5) ? 'six' : 'hang', blank: b.rnd() < .3 ? 'name' : 'leave', self2: 'book', iwent: 'shoes', slice: 'share', mud: 'light', ring2: 'else', ring_again: 'up', met: 'play' }[o.id];
+}
+
+export class Bot {
+  constructor(kind, seed, log) { this.kind = kind; this.r = seed * 7919 + 13; this.log = log; this.sec = 0; this.mem = {}; this.count = {}; }
+  rnd() { this.r = (this.r * 1103515245 + 12345) & 0x7fffffff; return this.r / 0x7fffffff; }
+  out(...a) { if (this.log) console.log(...a); }
+  sync() {} caption(t) { this.out('   [' + t + ']'); } hint() {} fx(n) { this.out('   *' + n); } music() {}
+  async wait(ms) { this.sec += ms / 1000; } async map() { this.sec += 1; } async card(c) { this.sec += 3.5; this.out('\n=== ' + c.time + ' ' + c.title); }
+  async leave() {} async clock(a, b, g) { this.sec += 0.35; } async walk() { this.sec += 1; } async first() { this.sec += 2; } async finale() { this.sec += 6; }
+  async tooFar(u) { this.sec += 0.8; this.c('tooFar'); } async line(k) { this.sec += 2; this.c(k); } async relief(k, x, g) { this.sec += 2; if (k === 'rub' && this.kind === 'careful' && g.s.book.length < 30 && this.rnd() < 0.55) { this.sec += 10; g.write(x === 'you' ? g.s.name + ' signed on 21:52' : { graham: 'Graham Tull retires in March', priya: 'Priya Raman counts stairs', callum: 'Callum Reeve cat Tannoy' }[x]); } this.c('r_' + k); this.out('   ~relief ' + k + ' ' + (typeof x === 'object' ? JSON.stringify(x) : x) + ' ' + clock(g.s.t)); }
+  c(k) { this.count[k] = (this.count[k] || 0) + 1; }
+  async say(o, g) {
+    const t = o.text.replace(/\[\[|\]\]/g, ''), w = t.split(/\s+/).length; this.sec += (o.ms || 0) / 1000 + 0.6 + w / 210 * 60;
+    this.out(`${clock(g.s.t)} ${o.who || '(nobody)'}${o.style ? '/' + o.style : ''}: ${t || '( blank )'}`);
+    for (const f of o.facts || []) {
+      if (this.rnd() < 0.62) this.mem[f] = 1;
+      const want = this.kind === 'careful' && (FACTS[f].big || this.rnd() < 0.7) && !g.noted(f);
+      if (want) { this.sec += 12; const txt = f === 29 ? g.s.name + ' signed on 21:52' : f === 30 ? t : f === 26 ? t : f === 25 ? 'old rota 2011 tarrow' : f === 28 ? 'Graham desk, Priya kitchen, Callum corridor' : g.F(f).text; const n = g.write(txt); if (n && !n.ink) { console.log('NOTE DID NOT COUNT', f, txt); process.exitCode = 1; } }
+    }
+  }
+  async book() { this.sec += 6; }
+  async write(kind, prompt, g) { if (kind === 'line') { this.sec += 10; return 'Keith Tarrow'; } this.sec += 14; this.out('   ## ' + prompt); const ok = this.rnd() < (this.kind === 'careful' ? 0.99 : this.kind === 'none' ? 0.6 : 0.4); return !ok ? 'me' : kind === 'back' ? { graham: 'Graham Tull retires in March', priya: 'Priya Raman counts stairs', callum: 'Callum Reeve cat Tannoy' }[g.s.flags.lost.at(-1)] : kind === 'self' ? g.s.name + ' signed on 21:52' : 'Keith Tarrow 14 March 2011'; }
+  async pickNote(g) { this.sec += 5; const f = g.s.book.findIndex(n => n.forged && !n.struck); return f >= 0 ? f : g.s.book.findIndex(n => n.ink && !n.struck); }
+  async ending(o) { this.sec += 8; this.end = o.id; this.out('\n=== ' + o.title + ' ==='); }
+  async choose(o, g) {
+    const big = o.kind === 'big', opts = o.options; let id;
+    this.sec += o.options.reduce((n, x) => n + x.text.split(/\s+/).length, (o.prompt || '').split(/\s+/).length) / 210 * 60 + (this.kind === 'guess' ? 2 : big ? 11 : 4);
+    const prefer = { door: 'run', z: 'hold', zhold: 'hold', false: 'repeat', pickup: 'up', priyas: 'repeat', breaker: 'lights', callum: 'talk', home: 'five', tell: 'true', echo: 'ignore', repeat1: 'repeat', panel: '6', maureen: 'ask', stairs: 'count', last: 'tom', wake: 'yes', argue: 'both', shortly: 'real', ashing: 'talk', log: 'both', ellen: 'rest', kphone: 'answer', tom: 'bed', screen: 'tell', drawer: 'open', ask19: 'repeat', seven: 'hold', vanish: 'ring', logz: 'log', graham: 'alone', again: 'up', berth: 'repeat', pass: 'book', oncall: 'notes', back: 'ok', back6: 'ok', names: 'both', missing: 'tell', chair: 'no', strike: 'no', promise: 'go', false5: 'repeat', pickup5: 'up', first: 'run', thanks: 'names', director1: 'own', director2: 'vouch', director3: 'back', stair: 'name', wave: 'light', mug: 'make', cab: 'told', over: this.kind === 'careful' ? (this.rnd() < (g.noted(32) ? .9 : .75) ? g.s.flags.variant : g.s.flags.variant === 'door' ? 'phone' : 'door') : this.rnd() < .5 ? 'door' : 'phone' }[o.id]; if (o.id === 'over' && this.kind === 'careful' && opts.some(x => x.id === 'name') && this.rnd() < 0.5) { this.sec += 6; return { id: 'name', ms: 9000 }; }
+    if (g.s.night === 2) { let r = atGate(this, o, g); if (r && !opts.some(x => x.id === r)) r = null; if (r) { this.out(`   ? ${o.prompt}  -> ${opts.find(x => x.id === r).text}`); return { id: r, ms: 7000 }; } }
+    { const b = opts.find(x => x.notyours); if (b) { if (this.rnd() < { careful: .06, none: .22, guess: .35 }[this.kind]) return { id: b.id, ms: 3000 }; o = { ...o, options: opts.filter(x => !x.notyours) }; return this.choose(o, g); } }
+    if (this.kind === 'careful' && o.id === 'believe') { this.sec += 6; const l = g.s.said.slice(-8).find(l => /ourteen/.test(l.text))?.who; if (this.rnd() < .7 && l && l !== 'priya') return { id: l, ms: 9000 }; }
+    if (this.kind === 'careful' && ['repeat', 'repeatwhat'].includes(o.id)) { this.sec += 8; if (this.rnd() < .85) return { id: o.id === 'repeat' ? 'no' : 'yes', ms: 9000 }; }
+    if (this.kind === 'careful' && o.id === 'lean') { this.sec += 8; const h = Object.entries(g.s.hab).sort((a, b) => b[1] - a[1])[0][0]; if (this.rnd() < .6 && opts.some(x => x.id === h)) return { id: h, ms: 9000 }; }
+    const F = this.force; if (F?.[o.id]) { const v = { real: g.s.flags.variant, fake: g.s.flags.variant === 'door' ? 'phone' : 'door' }[F[o.id]] || F[o.id]; if (opts.some(x => x.id === v)) return { id: v, ms: 8000 }; }
+    if (this.kind === 'guess') id = opts[Math.floor(this.rnd() * opts.length)].id;
+    else if (o.id === 'panel' && g.s.lights.control && opts.some(x => x.id === '4')) id = '4';
+    else if (this.kind === 'none') id = this.rnd() < 0.6 && opts.find(x => x.id === prefer) ? prefer : opts[Math.floor(this.rnd() * opts.length)].id;
+    else id = opts.find(x => x.id === prefer && this.rnd() < 0.85) ? prefer : opts[Math.floor(this.rnd() * opts.length)].id;
+    this.out(`   ? ${o.prompt}  -> ${opts.find(x => x.id === id).text}`);
+    return { id, ms: this.kind === 'guess' ? 1500 : 6000 + this.rnd() * 9000 };
+  }
+  async truth(p) { this.sec += 7; const u = { callum: 'cat called tannoy' }[p]; return this.kind === 'careful' || this.rnd() < 0.5 ? u : 'he is nice'; }
+  async rota(u, g) { this.sec += 10; this.c('rota'); const ok = this.force?.rota === 0 ? 0 : this.kind === 'careful' ? 0.98 : this.kind === 'none' ? 0.5 : 0.15; return this.rnd() < ok ? { graham: 'Graham Tull retires in March', priya: 'Priya Raman counts stairs', callum: 'Callum Reeve cat Tannoy' }[u.id] : 'someone who was nice'; }
+  async handover(o, g) { this.sec += 14; this.c('asked'); const p = g.noted(o.id) ? 0.95 : this.kind === 'guess' ? 0.3 : this.mem[o.id] ? 0.8 : 0.3, ok = this.rnd() < p; this.out(`   ## ${o.q}? ${ok ? 'right' : 'wrong'}`); return ok ? g.F(o.id).a : o.options.find(x => x !== g.F(o.id).a); }
+  async pickPlace(l, g) { this.sec += 2; if (g?.s.chapter >= 5) { const f = g.s.flags; if (!f.points && (g.s.chapter === 6 || g.s.t >= 389)) return 'wendy'; if (!f.ready) return 'dez'; } return (l.find(x => x.id === 'wendy') || l[0]).id; } async pickPerson(l) { this.sec += 2; return l[0]; } async pickRoom(l) { this.sec += 2; return l[0]; }
+  async learn(u, l) { this.sec += 7; return l[Math.floor(this.rnd() * l.length)].id; }
+  near(o, u, to, g) { const gr = g.grid(), d = p => path(gr, p, to)?.length ?? 99; const b = o.reach.map(t => [d([t.x, t.z]), t]).sort((a, c) => a[0] - c[0])[0]; return b && b[0] < d(u.pos) ? { type: 'move', to: [b[1].x, b[1].z] } : null; }
+  async turn(u, o, g) {
+    this.sec += this.kind === 'guess' ? 4 : 6.5; if (o.canMove && o.canAct) this.c('turns');
+    const can = id => { const a = o.abilities.find(a => a.id === id); return o.canAct && a && !a.why; }, act = id => ({ type: 'act', id }), s = g.s, room = g.roomOf(u);
+    let cmd;
+    if (this.kind === 'guess') { const k = this.rnd(); if (o.canMove && o.reach.length && k < 0.35) { const t = o.reach[Math.floor(this.rnd() * o.reach.length)]; cmd = { type: 'move', to: [t.x, t.z] }; } else { const l = o.abilities.filter(a => !a.why); cmd = o.canAct && l.length ? act(l[Math.floor(this.rnd() * l.length)].id) : { type: 'end' }; } }
+    else {
+      const fade = Object.values(s.units).find(x => x.active && x.fading); if (u.id === 'you' && fade && !this.tried?.[s.t]) { (this.tried ||= {})[s.t] = 1; return { type: 'rota', who: fade.id }; }
+      if (s.night === 2 && can('showout') && s.visitors.some(v => v.false) && this.rnd() < (this.kind === 'careful' ? .8 : .4)) return act('showout');
+      if (s.chapter === 1) {
+        if (u.id === 'graham') cmd = can('diagnose') ? act('diagnose') : o.canMove && room !== 'control' ? this.near(o, u, SPOTS.fleet, g) : null;
+        else if (u.id === 'you') cmd = s.flags.diag && can('makecall') ? act('makecall') : (s.flags.door || !s.flags.held) && can('ring') ? act('ring') : null;
+        else if (u.id === 'callum') cmd = !s.flags.announced && can('announce') ? act('announce') : null;
+      } else if (this.force?.nosy && s.chapter >= 4 && u.id === 'you' && (!s.seen.includes(25) || s.chapter >= 5 && !s.seen.includes(34))) {
+        const to = !s.seen.includes(25) ? 'equip' : 'roof'; cmd = room === to && can('walkround') ? act('walkround') : o.canMove && room !== to ? this.near(o, u, SPOTS[to === 'equip' ? 'panel' : to], g) : null; this.trail = (this.trail || '') + ` ${s.chapter}:${s.t}:${room}>${cmd ? cmd.type || cmd.id || JSON.stringify(cmd).slice(0, 40) : 'none'}`;
+      } else if (s.chapter === 2) {
+        const f = s.flags;
+        if (u.id === 'graham') cmd = can('talk') ? act('talk') : can('diagnose') ? act('diagnose') : null;
+        else if (u.id === 'you') cmd = can('makecall') && (f.diag2 || this.rnd() < .4) ? act('makecall') : can('ring') && this.rnd() < .25 ? act('ring') : null;
+        else if (u.id === 'priya') cmd = can('cover') ? act('cover') : can('taxi') ? act('taxi') : null;
+        else cmd = can('screens') && this.rnd() < .3 ? act('screens') : can('announce') && this.rnd() < .4 ? act('announce') : null;
+      } else if (s.chapter === 3) {
+        if (u.id === 'graham') cmd = can('diagnose') && this.rnd() < .6 ? act('diagnose') : null;
+        else if (u.id === 'you') cmd = can('ring') && this.rnd() < .5 ? act('ring') : can('makecall') ? act('makecall') : can('walkround') && this.rnd() < .3 ? act('walkround') : null;
+        else if (u.id === 'callum') cmd = can('screens') && this.rnd() < .5 ? act('screens') : can('listen') ? act('listen') : null;
+        else cmd = can('rollcall') && this.rnd() < .3 ? act('rollcall') : null;
+      } else if (s.chapter === 5 && u.id === 'you' && can('ring') && (!s.flags.ready && !s.timers.some(t => t.label === '016 ready') || !s.flags.points && s.t >= 389)) cmd = act('ring');
+      else if (s.chapter === 5 && u.id === 'you' && this.kind === 'careful' && !s.flags.sheet && s.seen.includes(33) && s.t < 385 && s.relief.room === 'roof' === false && o.canMove && this.rnd() < .5) cmd = this.near(o, u, SPOTS.roof, g);
+      else if (s.chapter === 5 && u.id === 'priya' && can('cover')) cmd = act('cover');
+      else if (s.chapter === 5 && u.id === 'graham' && can('panels')) cmd = act('panels');
+      else if (s.chapter === 5 && u.id === 'graham' && !g.lit('control') && o.canMove && room !== 'equip') cmd = this.near(o, u, SPOTS.panel, g);
+      else if (s.chapter === 6) cmd = u.id === 'you' && can('ring') && (!s.flags.points || !s.flags.ready) ? act('ring') : u.id === 'priya' && can('cover') ? act('cover') : null;
+      else {
+        const home = o.canMove && room !== 'control' ? this.near(o, u, SPOTS[u.id === 'you' ? 'duty' : PEOPLE[u.id].spot], g) : null;
+        if (u.id === 'graham') { if (!s.lights.control || !s.phones) cmd = can('panels') ? act('panels') : o.canMove && room !== 'equip' ? this.near(o, u, SPOTS.panel, g) : can('diagnose') && this.rnd() < 0.3 ? act('diagnose') : null; else cmd = home || (can('swap') && s.line.hold < s.t + 12 ? act('swap') : can('old') ? act('old') : null); }
+        else if (u.id === 'you') cmd = home || (can('ring') && s.line.hold < s.t + 10 ? act('ring') : can('challenge') && ['corridor', 'control'].includes(s.relief.room) ? act('challenge') : can('steady') ? act('steady') : g.team().some(x => x.fear > 55) && can('makecall') ? act('makecall') : null);
+        else if (u.id === 'priya') cmd = home || (can('taxi') && s.line.hold < s.t + 18 ? act('taxi') : can('rollcall') && this.rnd() < 0.5 ? act('rollcall') : null);
+        else cmd = home || (can('announce') && g.team().some(x => x.fear > 50) ? act('announce') : can('listen') && this.rnd() < 0.5 ? act('listen') : can('screens') && this.rnd() < 0.5 ? act('screens') : null);
+      }
+    }
+    cmd ||= { type: 'end' }; this.out(`   > ${clock(s.t)} ${u.id} ${cmd.type} ${cmd.id || cmd.to || ''}`); return cmd;
+  }
+}
+const CH = [[1, chapter1], [2, chapter2], [3, chapter3], [4, chapter4], [5, chapter5], [6, chapter6]];
+export async function play(kind, seed, log, diff = 'normal', force = null) {
+  const io = Object.assign(new Bot(kind, seed, log), { force }), g = new Game(io, { seed, difficulty: diff, name: 'Sam Carter' }), T = {}, W = {}, C = {};
+  for (const [n, f] of CH) { if (g.s.over) break; const a = io.sec, w = g.stats.words; const json = g.save(); JSON.parse(json); await f(g); T[n] = io.sec - a; W[n] = g.stats.words - w; C[n] = [g.level, Math.round(g.s.conf)]; }
+  return { kind, seed, T, W, C, total: io.sec, words: g.stats.words, st: g.stats, over: io.end, at: g.s.chapter, notes: g.useful() + '/' + g.s.seen.length, useful: g.useful(), tier: g.tier(), lv: g.level, count: io.count, lost: g.s.flags.lost || [], first: g.s.flags.first, ch: g.s.choices, g };
+}
+if (process.argv[1].endsWith('bot.mjs')) {
+  const [, , mode, seed, kind, diff] = process.argv;
+  if (mode === 'one') { const r = await play(kind || 'careful', +seed || 1, true, diff); delete r.g; console.log(JSON.stringify(r, null, 1)); }
+  else {
+    const N = +mode || 100, avg = (a, f) => (a.reduce((n, x) => n + f(x), 0) / a.length);
+    for (const d of ['easy', 'normal', 'hard']) for (const k of ['careful', 'none', 'guess']) {
+      const R = []; for (let i = 1; i <= N; i++) { try { R.push(await play(k, i, false, d)); } catch (e) { process.exitCode = 1; const m = e.stack.split('\n').slice(0, 4).join('\n'); (globalThis.seen ||= new Set()); if (!seen.has(m)) { seen.add(m); console.log('CRASH', d, k, i, m); } } }
+      const m = x => x.toFixed(1), E = {}; for (const r of R) E[r.over] = (E[r.over] || 0) + 1;
+      const got = n => R.filter(r => r.T[n]), t = n => { const q = got(n); return q.length ? m(avg(q, r => r.T[n]) / 60) : '-'; };
+      console.log(`${d.padEnd(6)} ${k.padEnd(8)} TOTAL ${m(avg(R.filter(r => r.at === 6), r => r.total) / 60)}m  ch ${[1, 2, 3, 4, 5, 6].map(t).join(' ')}  words ${Math.round(avg(R, r => r.words))}  got to ch5 ${Math.round(100 * got(5).length / R.length)}% ch6 ${Math.round(100 * got(6).length / R.length)}%  useful ${m(avg(R, r => r.useful))} desk ${m(avg(R, r => r.st.desk || 0))} lost ${m(avg(R, r => r.lost.length))} big ${m(avg(R, r => r.st.big))} small ${m(avg(R, r => r.st.small))} turns ${m(avg(R, r => r.st.turns))}\n        ${Object.entries(E).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + Math.round(v * 100 / R.length) + '%').join(', ')}`);
+    }
+  }
+}

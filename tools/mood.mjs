@@ -1,0 +1,16 @@
+// Jump straight to set-pieces and photograph them.
+import { chromium } from 'playwright-core'; import { serve } from './serve.mjs';
+const port = 8900 + Math.floor(Math.random() * 90), srv = await serve(port), [, , W = 1280, H = 720, only] = process.argv;
+const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: +W, height: +H } }); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && !/404/.test(m.text()) && errs.push(m.text().slice(0, 400))); p.on('response', r => r.status() >= 400 && errs.push(r.status() + r.url().slice(-40)));
+await p.addInitScript(() => localStorage.setItem('nightturn.settings', JSON.stringify({ instant: 1, volume: 0 }))); await p.goto(`http://localhost:${port}/`); await p.waitForFunction(() => window.__nt && document.querySelector('#menu nav'), null, { timeout: 60000 });
+const run = async (n, f, wait = 1800) => { if (only && !n.includes(only)) return; await p.evaluate(f); await p.waitForTimeout(wait); await p.screenshot({ path: `shots/m-${n}.png` }); console.log(n, errs.splice(0)); };
+await p.evaluate(async () => { const { Game } = await import('/js/core/game.js'), ui = __nt.ui; document.getElementById('menu').hidden = true; ui.titleOn = false; document.body.classList.remove('title'); const g = window.G = new Game(ui, { seed: 3, name: 'Sam Carter' }); g.s.chapter = 1; g.s.t = 40; ui.sync(g); });
+await run('ch1', () => { __nt.scene.focus([19, 7], 20); __nt.scene.ttilt = .72; G.say('graham', 'Seven. Same door as Tuesday. Bag comes out, door shuts, light says it hasn\u2019t.', {}); }, 2600);
+await run('rot', () => { __nt.scene.rotTo(1, 9); __nt.ui.grime(1); }, 1800);
+await run('emergency', () => { document.getElementById('bubble').hidden = true; const s = G.s; s.chapter = 4; s.t = 285; s.power = 'emergency'; s.torch = 'you'; s.units.priya.pos = [12, 10]; s.units.callum.pos = [9, 7]; s.units.callum.fear = 88; s.relief.on = true; s.relief.room = 'corridor'; G.sync?.(); __nt.ui.sync(G); __nt.scene.rotTo(.45, 9); __nt.scene.focus([13, 7], 24); }, 3500);
+await run('phone', () => { G.say('wendy', 'Saltry panel. Five Zulu One Nine is asking for a road again. Do you want it held, or do you want it let in?', { style: 'phone' }); }, 2500);
+await run('dark', () => { document.getElementById('bubble').hidden = true; const s = G.s; s.power = 'off'; s.relief.room = 'control'; __nt.ui.sync(G); __nt.scene.rotTo(.9, 9); __nt.scene.focus([18, 7], 17); __nt.scene.pip = true; }, 4200);
+await run('first', () => { __nt.scene.pip = false; __nt.scene.relief.position.copy(__nt.scene.at([19, 7], 1.12)); __nt.scene.firstPerson(true); const b = document.getElementById('bubble'); b.className = 'relief'; b.hidden = false; document.getElementById('text').textContent = 'WHERE _S S__TEEN'; }, 4500);
+await run('other', () => { document.getElementById('bubble').hidden = true; __nt.scene.firstPerson(false); G.s.relief.room = 'stairs'; __nt.ui.sync(G); __nt.scene.tyaw = 2.6; __nt.scene.ttilt = .42; __nt.scene.focus([15, 7], 24); }, 4500);
+await b.close(); srv.close();
