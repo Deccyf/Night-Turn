@@ -46,7 +46,7 @@ export async function endings(g, id) {
     await g.say('keith', 'That is correct.', { quiet: true }); await g.pass(at('06:00')); s.dawn = 1; io.sync(g);
     await io.leave('keith', g); s.visitors = []; io.sync(g); await io.wait(600);
     if (s.units.priya.active) await g.say('priya', 'Twelve, thirteen, fourteen. That\u2019s right. Is that right? That\u2019s right.'); else await g.say('you', 'Twelve. Thirteen. Fourteen.');
-    await io.map('line', g, 2); s.line.trains = [{ id: '5Z19', unit: '019', at: 2, to: 5, state: 'run', lit: true }]; if (f.gone004) s.line.roads[7] = '004'; io.sync(g); await g.say('wendy', 'Saltry panel. Five Zulu One Nine has passed my signal with all its lights on. It was not in my book, so I have put it in.', P); await io.map('room', g);
+    await io.map('line', g, 2, { full: true }); s.line.trains = [{ id: '5Z19', unit: '019', at: 2, to: 5, state: 'run', lit: true }]; if (f.gone004) s.line.roads[7] = '004'; io.sync(g); await g.say('wendy', 'Saltry panel. Five Zulu One Nine has passed my signal with all its lights on. It was not in my book, so I have put it in.', P); await io.map('room', g);
     io.fx('doorsteps'); await g.comeIn('joan'); await g.say('joan', 'Morning. Who was that on the stairs? He held the door for me.');
     return io.ending(card(g, id), g);
   }
@@ -81,7 +81,7 @@ const on = (g, id) => g.s.units[id].active;
 // What became of the old unit, and of the train on road seven.
 async function coda(g) {
   const s = g.s, io = g.io, f = s.flags, loose = f.first === '019' || (f.seven === 'give' && !g.noted(17));
-  await io.map('line', g, 2); s.line.trains = s.line.trains.filter(t => t.unit !== '019');
+  await io.map('line', g, 2, { full: true }); s.line.trains = s.line.trains.filter(t => t.unit !== '019');
   if (loose) { s.line.roads[7] = '019'; io.sync(g); await io.wait(900); await g.say('dez', 'Who\u2019s put that on road seven, boss? It\u2019s got no number on it, and one of the seats is warm.', P); }
   else if (g.noted(17)) { s.line.roads[7] = '004'; s.line.taken = s.line.taken.filter(u => u !== '004'); io.sync(g); await io.wait(900); await g.say('dez', f.gone004 || s.line.taken.length ? 'Unit four\u2019s on road seven, boss. There\u2019s half a pasty on the step. I don\u2019t remember buying a pasty.' : 'Unit four\u2019s still on road seven, boss, and there\u2019s nothing at the junction now. There isn\u2019t even the gap in the rain.', P); }
   else { io.sync(g); await io.wait(900); await g.say('dez', 'It\u2019s quiet on road seven, boss. It always is. I don\u2019t know why I keep looking at it.', P); }

@@ -15,6 +15,8 @@ import { DayUI } from './day.js';
 import { NightUI } from './nights.js';
 import { CoachUI } from './coach.js';
 import { AwakeUI } from './awake.js';
+import { InsetUI } from './inset.js';
+import { TimeUI } from './pass.js';
 
 const $ = id => document.getElementById(id), sleep = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,7 +26,7 @@ const FILLER = ['at', 'on', 'the', 'is', 'and'];
 export class UI {
   constructor(scene, sound, set) {
     this.sc = scene; this.snd = sound; this.set = set; this.scope = null; this.scopes = []; this.busy = 0; this.g = null; this.bookOpen = false;
-    this.sc.onStep = id => { const f = this.sc.people.get(id), g = f?.g.position; this.snd.from(g && [g.x + 12.5, g.z + 6.5], () => this.snd.step(0.07)); }; this.snd.ears = p => this.sc.hear(p); this.sc.onMap = m => this.lookedAway(m); this.sc.onPass = p => { if (this.titleOn || this.sc.map !== 'room') return; this.snd.passing(p.lit ? 1 : 0.7, 210 / p.v); }; $('ccbtn').onclick = () => this.cctv(); this.sc.covered = () => this.titleOn || !$('card').hidden && !$('card').classList.contains('out') || !!$('day') && !$('day').classList.contains('out'); this.last = performance.now(); this.g_ = 0; this.run = 0;
+    this.sc.onStep = id => { const f = this.sc.people.get(id), g = f?.g.position; this.snd.from(g && [g.x + 12.5, g.z + 6.5], () => this.snd.step(0.07)); }; this.snd.ears = p => this.sc.hear(p); this.sc.onMap = m => this.lookedAway(m); this.sc.onPass = p => { if (this.titleOn || this.sc.map !== 'room') return; this.snd.passing(p.lit ? 1 : 0.7, 210 / p.v); }; $('ccbtn').onclick = () => this.cctv(); this.sc.covered = () => this.titleOn || !$('card').hidden && !$('card').classList.contains('out') && !$('card').classList.contains('soft') || !!$('day') && !$('day').classList.contains('out'); this.last = performance.now(); this.g_ = 0; this.run = 0;
     $('bookbtn').onclick = () => this.toggleBook(); $('mapbtn').onclick = () => this.toggleMap(); $('elsewhere').onclick = () => this.toggleMap(); $('setbtn').onclick = () => this.settings();
     $('rl').onclick = () => this.sc.rotate(Math.PI / 4); $('rr').onclick = () => this.sc.rotate(-Math.PI / 4); $('bookclose').onclick = () => this.closeBook();
     $('noteform').onsubmit = e => { e.preventDefault(); this.submitNote(); };
@@ -65,7 +67,7 @@ export class UI {
 
   // ---------- state on screen ----------
   sync(g) {
-    if (g.dead) return; this.g = g; this.mug(g); const late = g.s.chapter >= 4 && g.s.power !== 'main'; if (late !== !!this.isNight) this.night(late); this.sc.sync(g); $('clock').textContent = g.s.flags.clock || clock(g.s.t); document.body.dataset.level = g.level; document.body.dataset.power = g.s.power;
+    if (g.dead) return; this.noteTime(g); this.g = g; this.mug(g); const late = g.s.chapter >= 4 && g.s.power !== 'main'; if (late !== !!this.isNight) this.night(late); this.sc.sync(g); $('clock').textContent = g.s.flags.clock || clock(g.s.t); document.body.dataset.level = g.level; document.body.dataset.power = g.s.power;
     $('todo').classList.toggle('board', !!this.onBoard(g)); if (this.onBoard(g)) { $('todo').innerHTML = this.boardHtml(g); $('todo').hidden = false; } else $('todo').innerHTML = g.s.todo.map(t => `<li class="${t.done ? 'done' : ''} ${t.k || ''}">${esc(t.text)}</li>`).join(''); if (!this.onBoard(g)) $('todo').hidden = !g.s.todo.length;
     $('goal').textContent = g.s.goal || ''; $('goal').hidden = !g.s.goal || !!g.s.flags.early;
     this.order(g); this.drawTeam(g); this.drawBook(); if (g.s.chapter >= 4 && !['none'].includes(this.snd.want)) this.mood(g);
@@ -147,15 +149,14 @@ export class UI {
     }[id]; if (!H || (this.hinted ||= {})[id]) return; this.hinted[id] = 1; $('hint').innerHTML = `<b>${H[0]}</b><span>${H[1]}</span><i>${pad ? '' : 'Click to close'}</i>`; $('hint').hidden = false; clearTimeout(this._h); this._h = setTimeout(() => this.hideHint(), 14000);
   }
   hideHint() { $('hint').hidden = true; }
-  async card(c, g) {
-    this.snd.scene('none'); $('card').innerHTML = `<div><time>${c.time}</time><h2>${esc(c.title)}</h2>${c.sub ? `<p>${esc(c.sub)}</p>` : ''}${c.n && g && !g.s.over ? '<small>Saved</small>' : ''}</div>`; $('card').hidden = false; $('card').classList.remove('out'); this.sc.show('room'); this.sc.settle(); this.sc.focus([18, 7], 25);
-    await this.wait(c.sub ? 4200 : 2600, true); $('card').classList.add('out'); await sleep(700); $('card').hidden = true;
-  }
   wait(ms, skip) { return new Promise(r => { const t = setTimeout(done, ms); const self = this; function done() { clearTimeout(t); if (self.waitPress === done) self.waitPress = null; r(); } if (skip) this.waitPress = done; }); }
   music(n) { this.snd.scene(n); }
-  async map(m, g, st) { if (this.sc.map === m) { if (m === 'line' && st != null) this.sc.focusStation(st, 26); return; } this.sc.show(m); if (m === 'line' && st != null) this.sc.focusStation(st, 26); this.mapLabel(); await sleep(420); }
+  // The story wants you to see The Line, or the room again. Unless it's a big moment (`full`), or you were already looking at it, The Line comes up in the corner and you stay where you are.
+  async map(m, g, st, o) {
+    if (m === 'line' && this.sc.map === 'room' && !o?.full && !this.sc.fp) return this.showLine(st ?? 2); this.hideLine(m === 'line' ? 0 : 900);
+    if (this.sc.map === m) { if (m === 'line' && st != null) this.sc.focusStation(st, 26); return; } this.sc.show(m); if (m === 'line' && st != null) this.sc.focusStation(st, 26); this.mapLabel(); await sleep(420); }
   mapLabel() { if (this.g) this.drawTeam(this.g); $('ccbtn').hidden = this.sc.map !== 'room'; $('mapbtn').querySelector('span').textContent = this.sc.map === 'room' ? 'The Line' : 'The Room'; document.body.dataset.map = this.sc.map; }
-  toggleMap() { if (this.sc.fp || !$('card').hidden || this.titleOn) return; if (this.tiles) this.endTiles(null); this.sc.show(this.sc.map === 'room' ? 'line' : 'room'); this.chose = this.sc.map === 'line'; if (this.sc.map === 'line') this.sc.focusStation(2, 32); this.mapLabel(); this.snd.click(); }
+  toggleMap() { if (this.sc.fp || !$('card').hidden || this.titleOn) return; this.hideLine(0); if (this.tiles) this.endTiles(null); this.sc.show(this.sc.map === 'room' ? 'line' : 'room'); this.chose = this.sc.map === 'line'; if (this.sc.map === 'line') this.sc.focusStation(2, 32); this.mapLabel(); this.snd.click(); }
 
   // ---------- speech bubbles ----------
   say(o, g) {
@@ -214,8 +215,8 @@ export class UI {
   }
   spot(r) { return SPOTS[{ roof: 'reliefRoof', stairs: 'reliefStairs', corridor: 'reliefCorridor', control: 'reliefControl', kitchen: 'reliefKitchen', equip: 'reliefEquip', desk: 'reliefDesk' }[r]] || SPOTS.reliefControl; }
   laid(k) { if ((this.g?.s.lock?.[k] || 0) <= (this.g?.s.t ?? 0)) return false; this.snd.tick?.(); this.caption('you put that down till ten to five', 'soft'); return true; }
-  cctv() { if (this.titleOn || !this.g) return; if (!this.sc.pip) { if (this.laid('cctv')) return; habit(this.g, 'cctv', 2); } this.sc.pip = !this.sc.pip; this.snd.click(); this.pipBox(); if (this.sc.pip && this.g.s.power === 'off' && !this.seenCC) { this.seenCC = 1; this.caption('the camera sees in the dark', 'soft'); } }
-  pipBox() { const b = $('pip'), on = this.sc.pip && this.sc.map === 'room' && !this.bookOpen; if (b.hidden === !on || b.hidden !== !on) b.hidden = !on; if (!on) return; const W = this.sc.w, pw = this.pipK() * W; b.style.width = pw + 'px'; b.style.height = pw * 9 / 16 + 'px'; $('pipname').textContent = this.sc.ccName || ''; $('piptime').textContent = $('clock').textContent; }
+  cctv() { if (this.titleOn || !this.g) return; if (!this.sc.pip) { if (this.laid('cctv')) return; habit(this.g, 'cctv', 2); } this.sc.pip = !this.sc.pip; this.snd.click(); this.pipBox(); this.hideLine(0); if (this.sc.pip && this.g.s.power === 'off' && !this.seenCC) { this.seenCC = 1; this.caption('the camera sees in the dark', 'soft'); } }
+  pipBox() { const b = $('pip'), on = (this.sc.pip || this.sc.inset) && this.sc.map === 'room' && !this.bookOpen; b.classList.toggle('ln', !!this.sc.inset); if (b.hidden === !on || b.hidden !== !on) b.hidden = !on; if (!on) return; const W = this.sc.w, pw = this.pipK() * W; b.style.width = pw + 'px'; b.style.height = pw * 9 / 16 + 'px'; { const r = b.getBoundingClientRect(), e = b.clientLeft; this.sc.pipAt = [(r.left + e) / innerWidth, 1 - (r.bottom - e) / innerHeight, (r.width - 2 * e) / innerWidth, (r.height - 2 * e) / innerHeight]; } $('pipname').textContent = this.sc.inset ? this.insetName() : this.sc.ccName || ''; $('piptime').textContent = $('clock').textContent; }
   // The clock forgets itself and tells you what time it really is.
   async realTime(ms = 2600) { const c = $('clock'), d = new Date(), was = c.textContent; c.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); c.classList.add('real'); await sleep(ms); c.classList.remove('real'); c.textContent = this.g ? clock(this.g.s.t) : was; }
   async notYours() { this.titleOn = true; this.snd.scene('none'); $('card').innerHTML = '<div><time>05:59</time></div>'; $('card').hidden = false; $('card').classList.remove('out'); await sleep(2600); this.snd.steps(6, 0.2, 0.7); await sleep(4600); $('card').innerHTML = '<div><time>05:59</time><p>Not yet.</p></div>'; await sleep(2400); $('card').hidden = true; }
@@ -283,7 +284,6 @@ export class UI {
   endTiles(t) { this.tiles = null; this.sc.clearReach(); $('pick').hidden = true; const f = this.tileDone; this.tileDone = null; f?.(t); }
   async walk(u, p) { if (this.sc.map !== 'room') return; this.sc.focus(p[p.length - 1]); let there = false; await Promise.race([this.sc.walk(u.id, p).then(() => { there = true; }), sleep(4000 + p.length * 1500)]); if (!there) console.warn('gave up waiting for a walk', u.id, p.length, this.sc.woozy); } // the night never waits for ever for somebody to cross a room
   async tooFar(u) { this.sc.active(u.id); this.caption(`${PEOPLE[u.id].first} is too far away to hear you`); if (this.sc.map === 'room') this.sc.focus(u.pos); await sleep(750); }
-  async clock(a, b) { const n = Math.min(12, Math.ceil(b - a)); for (let i = 1; i <= n; i++) { $('clock').textContent = clock(a + (b - a) * i / n); await sleep(b - a > 15 ? 60 : 26); } const tr = this.g?.woozy; if (tr && Math.random() < tr * 0.12) { $('clock').textContent = clock(b - 1); await sleep(700); $('clock').textContent = clock(b); } }
   async leave(id, g) { const v = g.s.visitors.find(v => v.id === id); if (!v) return; const p = M.path(g.grid(), v.pos, M.SPOTS.landing); const run = this.run, shut = () => { if (this.run !== run || this.titleOn) return; this.snd.door(); this.caption('the stairwell door, closing'); }; if (!p) return shut(); const w = this.sc.walk(id, p, { down: true }); w.then(shut); await Promise.race([w, sleep(2300)]); } // they're still walking when you carry on
   // Somebody coming up the stairs and walking in, and somebody going back down them.
   async enter(id, p) {
@@ -377,7 +377,7 @@ export class UI {
   }
   // It has been reading over your shoulder.
   async readNotes() {}
-  async line(k, x, g) { if (k === 'zmoves') { this.sc.show('line'); this.mapLabel(); this.sc.focusStation(2, 24); this.caption('5Z19 is moving', 'dark'); this.snd.tone(60, 1.6, 0.16, 'sawtooth', 0, 48); await sleep(1500); } }
+  async line(k, x, g) { if (k === 'zmoves') { await this.map('line', g, 2); this.caption('5Z19 is moving', 'dark'); this.snd.tone(60, 1.6, 0.16, 'sawtooth', 0, 48); await sleep(1500); } }
   async first(on, g) { this.sc.firstPerson(!!on); this.sc.active(null); await sleep(on ? 1700 : 900); }
   async finale(o, g) {
     const sc = this.sc; if (o.knew) { this.caption('a chair turns'); this.snd.burst(300, 0.6, 0.08, 0, 'lowpass'); const c = sc.chairs.crew; for (let i = 0; i <= 50; i++) { c.rotation.y = i / 50 * Math.PI * 0.8; await sleep(34); } await sleep(900); return; }
@@ -411,4 +411,4 @@ export class UI {
   }
   end(html) { this.titleOn = true; return new Promise(res => { const m = $('menu'); m.innerHTML = `<div class="endcard">${html}<button class="main">Back to the start</button></div>`; m.hidden = false; document.body.classList.add('title'); this.push(m, m.querySelector('.main')); m.querySelector('.main').onclick = () => { m.hidden = true; this.pop(m); res(); }; }); }
 }
-Object.assign(UI.prototype, GateUI, DayUI, NightUI, CoachUI, AwakeUI, SettingsUI);
+Object.assign(UI.prototype, GateUI, DayUI, NightUI, CoachUI, AwakeUI, SettingsUI, InsetUI, TimeUI);

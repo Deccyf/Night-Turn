@@ -35,7 +35,7 @@ export async function searched(g, room) { if ((g.s.night || 1) > 1) return false
 export function numbers(g) { if ((g.s.night || 1) > 1) return [];
   const s = g.s, f = s.flags, io = g.io, S = f.secrets || {}, out = [];
   if ([3, 5].includes(s.chapter) && g.noted(15) && g.noted(19) && !S.cab && s.line.trains.some(t => t.unit === '019')) out.push({ id: 'cab', name: '368 019, driver\u2019s cab', run: async g => {
-    found(g, 'cab'); await io.map('line', g, 2); await io.wait(1500); await g.say('z19', '', { style: 'radio', ms: 2200, quiet: true });
+    found(g, 'cab'); await io.map('line', g, 2, { full: true }); await io.wait(1500); await g.say('z19', '', { style: 'radio', ms: 2200, quiet: true });
     const r = await g.decide({ id: 'cab', kind: 'big', pure: true, prompt: 'Somebody\u2019s picked up. They\u2019re not saying anything.', options: [{ id: 'told', s: 'You were scrapped in 2011. Nobody told you. I\u2019m sorry.' }, { id: 'road', s: 'What do you want?' }, { id: 'hang', s: 'Hang up.' }] });
     if (r === 'told') { await io.wait(1200); await g.say('z19', 'Five Zulu One Nine. Standing by.', { style: 'radio', quiet: true }); s.line.hold = Math.max(s.line.hold === 1e9 ? 0 : s.line.hold, s.t) + 90; g.cancel('5Z19 moves'); g.armZ(); g.conf(8); f.toldZ = true; }
     else if (r === 'road') { await g.say('z19', 'Road seven.', { style: 'radio', quiet: true }); g.conf(-3); }

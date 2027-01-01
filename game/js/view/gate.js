@@ -30,9 +30,9 @@ export const GateScene = {
 
 export const GateUI = {
   // Somebody at the button: the camera cuts to them.
-  async gate(v, g) { this.gatePip ??= [this.sc.pip, this.sc.ccHold]; if (this.sc.map !== 'room') { this.sc.show('room'); this.mapLabel(); } this.sc.pip = true; this.sc.ccHold = 4; this.sc.gateSync(g.s); this.pipBox(); document.body.classList.add('atgate'); await sleep(500); },
+  async gate(v, g) { this.hideLine(0); this.gatePip ??= [this.sc.pip, this.sc.ccHold]; if (this.sc.map !== 'room') { this.sc.show('room'); this.mapLabel(); } this.sc.pip = true; this.sc.ccHold = 4; this.sc.gateSync(g.s); this.pipBox(); document.body.classList.add('atgate'); await sleep(500); },
   // The gate gets a bigger picture than the other cameras.
-  pipK() { const W = this.sc.w; return this.sc.ccHold === 4 ? Math.min(0.46, 600 / W) : Math.min(0.42, 420 / W); },
+  pipK() { const W = this.sc.w; return this.sc.inset ? Math.min(0.42, 460 / W) : this.sc.ccHold === 4 ? Math.min(0.46, 600 / W) : Math.min(0.42, 420 / W); },
   async gateEnd(r, g) { if (r === 'up') { this.sc.gateWant = 1; await sleep(700); setTimeout(() => { if (!this.g?.s.flags.gateLoose) this.sc.gateWant = 0; }, 2200); } const p = this.gatePip; this.gatePip = null; setTimeout(() => { if (this.gatePip) return; this.sc.pip = p?.[0] || false; this.sc.ccHold = p?.[1] ?? null; document.body.classList.remove('atgate'); this.pipBox(); }, r === 'up' ? 500 : 900); },
   // Out in the yard yourself.
   async yard(on, g) { this.sc.inYard = on; document.body.classList.toggle('yard', on); this.gatePip = null; this.sc.pip = false; this.sc.ccHold = null; this.pipBox(); this.sc.gateSync(g.s); if (on) { this.sc.rotTo(0, 9); this.sc.focus([4.6, 17.4], 11.5); this.sc.tyaw = -0.62; this.sc.ttilt = 0.36; if (['four', 'dry'].includes(g.s.over)) { this.sc.focus([6, 17], 15); this.sc.ttilt = 0.66; } } else { this.sc.focus([19, 8], 22); this.sc.ttilt = 0.72; } await sleep(on ? 900 : 300); },

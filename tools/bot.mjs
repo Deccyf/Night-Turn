@@ -1,4 +1,4 @@
-import { Game, clock } from '../game/js/core/game.js';
+import { runFor } from '../game/js/view/pass.js'; import { Game, clock } from '../game/js/core/game.js';
 import { FACTS } from '../game/js/content/facts.js';
 import { PEOPLE } from '../game/js/content/people.js';
 import { SPOTS, dist, path } from '../game/js/core/map.js';
@@ -57,8 +57,8 @@ export class Bot {
   rnd() { this.r = (this.r * 1103515245 + 12345) & 0x7fffffff; return this.r / 0x7fffffff; }
   out(...a) { if (this.log) console.log(...a); }
   sync() {} caption(t) { this.out('   [' + t + ']'); } hint() {} fx(n) { this.out('   *' + n); } music() {}
-  async wait(ms) { this.sec += ms / 1000; } async map() { this.sec += 1; } async card(c) { this.sec += 3.5; this.out('\n=== ' + c.time + ' ' + c.title); }
-  async leave() {} async clock(a, b, g) { this.sec += 0.35; } async walk() { this.sec += 1; } async first() { this.sec += 2; } async finale() { this.sec += 6; }
+  async wait(ms) { this.sec += ms / 1000; } async map() { this.sec += 1; } async card(c) { this.sec += c.sub || !c.n ? 4.9 : 3.9; this.out('\n=== ' + c.time + ' ' + c.title); }
+  async leave() {} async clock(a, b, g) { this.sec += b - a < 6 ? 0.35 : runFor(b - a) / 1000 + 0.1; } async walk() { this.sec += 1; } async first() { this.sec += 2; } async finale() { this.sec += 6; }
   async tooFar(u) { this.sec += 0.8; this.c('tooFar'); } async line(k) { this.sec += 2; this.c(k); } async relief(k, x, g) { this.sec += 2; if (k === 'rub' && this.kind === 'careful' && g.s.book.length < 30 && this.rnd() < 0.55) { this.sec += 10; g.write(x === 'you' ? g.s.name + ' signed on 21:52' : { graham: 'Graham Tull retires in March', priya: 'Priya Raman counts stairs', callum: 'Callum Reeve cat Tannoy' }[x]); } this.c('r_' + k); this.out('   ~relief ' + k + ' ' + (typeof x === 'object' ? JSON.stringify(x) : x) + ' ' + clock(g.s.t)); }
   c(k) { this.count[k] = (this.count[k] || 0) + 1; }
   async say(o, g) {

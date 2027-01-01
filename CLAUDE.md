@@ -77,6 +77,9 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | `view/coach.js` | The yellow box that teaches the early turn, and leaving it part way |
 | `view/awake.js` | The mug, the focus that drifts, slow hands, eyelids, and the email window |
 | `view/nights.js` | The unbooked train, the board, the storm, the platform that isn't on the map, and the three old notebooks |
+| `view/inset.js` | The Line as a small picture in the corner, while you stay in the room |
+| `view/pass.js` | Time going by: the clock running on between chapters, and people getting up to stretch their legs |
+| `content/quiet.js` | The one-line captions that go past in the quiet bits |
 | `view/ui.js` | Bubbles, notebook, choices, turn panel |
 | `view/settings.js` | Settings and controls: the pages, every option and what it does, and getting about it with arrows or a controller |
 | `view/controls.js` | The drawn keyboard, mouse and controller, and the list of what each key does |
@@ -97,7 +100,11 @@ Useful to know:
 - `s.flags` holds what the player has decided. Read a fact with `g.F(id)`, never `FACTS[id]`, because three of them depend on earlier choices.
 - **Nobody real ever jumps.** Set somebody's position with `g.place()` and, if you can see them, the picture walks them there by itself (`stroll()` in `view/scene.js`). It only cuts when the screen's covered (a title card, the bedroom, The Line, the yard), for somebody who isn't real, or if you pass `cut` as the last argument. The two Priyas use that, because seeing which way she went would give it away.
 - Whoever makes the coffee carries it back on a tray and hands one to everybody at their desk (`round()` in `content/awake.js`).
-- The screen object is built from seven files that share one set of names. Run `node tools/names.mjs` after adding anything to `view/`: two things with the same name break each other without saying so, and it's happened twice.
+- The screen object is built from nine files that share one set of names. Run `node tools/names.mjs` after adding anything to `view/`: two things with the same name break each other without saying so, and it's happened twice.
+- **The game doesn't pull you out of the room to show you The Line.** `io.map('line', g, station)` puts it in the corner. `{ full: true }` still fills the screen, and it's only for the last scene of a night. Tab always shows the whole thing.
+- **Time runs on, it doesn't cut.** Only the first card of a night (the one with a `sub`) has a page to itself. After that, `io.card()` runs the clock on over the room while people walk back to their desks. A jump of 8 minutes or more on a calm night has somebody get up and wander about (`potter()`). That's only the picture: as far as the rules go, they never left.
+- `g.chat(['priya', 'callum'], [['priya', 'What she says.'], ['callum', 'His answer.', '~']])` is a bit of conversation. None of it happens unless everybody in the first list is still about, and `'~'` is a short reaction that goes by itself. It returns whether it happened.
+- Night Four has threads that pay off later: the card (`f.card`), Graham's advice (`f.advice`) and the cake (`f.cakeTest`). Keep both ends if you change one.
 - Real people come and go by the stairs: `g.comeIn(id, spot)` brings a visitor up and walks them in, and `io.leave()` walks them out. Never just put a real person in a room. The ones who aren't real are just there, and that's one way you can tell.
 - Two lines in the notebook count as one fact between them if they were written together (`linesFor()` in `core/game.js`). Ask `g.noted(id)` or `g.linesFor(id)`, and don't search the notebook yourself.
 - With the notebook open and nothing typed in it, Space still moves the conversation on.
@@ -132,6 +139,8 @@ node tools/earlyweb.mjs 1280 720              # plays the early turn in the real
 node tools/lesson.mjs                         # the notebook lesson in the early turn, played by somebody who writes it on two lines and presses Space at Ellen
 node tools/early.mjs                          # the early turn's words, and what Maureen says about it
 node tools/goalshot.mjs                       # photographs the line under the clock
+node tools/insetshot.mjs 1280 720             # photographs The Line in the corner, and checks it goes away again
+node tools/timeshot.mjs                       # photographs the clock running on between chapters, and makes sure nobody jumps
 node tools/voicecheck.mjs                     # your answers are said out loud, and "Carry on by themselves" works
 node tools/doubt.mjs word first               # plays Word for Word in the real page and photographs it. Also: rang, days, all. "last" instead of "first" picks the other answers
 node tools/tray.mjs                          # makes a coffee in the real page, photographs the tray, and complains if anybody real ever jumps. QUICK=1 skips the coffee

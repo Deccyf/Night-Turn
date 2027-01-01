@@ -33,7 +33,7 @@ export const NightScene = {
   },
   nightsFrame() {
     if (this.map === 'room') this.brolly(this.g?.s);
-    const s = this.g?.s, tr = s?.line.trouble || [], t = this.t; if (this.map !== 'line') return; if (!this.alarms) this.buildNights(); this.alarms.forEach((a, i) => { const on = tr[i] != null; a.visible = on; if (on) { a.position.set(sx(tr[i]) + 0.2, 1.35, 0.4); a.scale.setScalar(1.1 + (this.opts.flash ? 0.1 : Math.sin(t * 5 + i) * 0.45)); } }); this.haltG.visible = !!s?.line.halt;
+    const s = this.g?.s, tr = s?.line.trouble || [], t = this.t; if (this.map !== 'line' && !this.inset) return; if (!this.alarms) this.buildNights(); this.alarms.forEach((a, i) => { const on = tr[i] != null; a.visible = on; if (on) { a.position.set(sx(tr[i]) + 0.2, 1.35, 0.4); a.scale.setScalar(1.1 + (this.opts.flash ? 0.1 : Math.sin(t * 5 + i) * 0.45)); } }); this.haltG.visible = !!s?.line.halt;
   },
   // A flash outside. Everything's lit for an instant, and then it isn't.
   bolt() { if (this.opts.flash) return; this.boltT = 0.42; },

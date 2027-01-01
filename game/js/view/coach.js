@@ -24,6 +24,7 @@ export const CoachUI = {
   turned() { return Math.abs(this.sc.tyaw - this.turned0) > 0.5; }, where() { return this.sc.map; }, camera() { return !!this.sc.pip; },
   // Leaving part way: put everything on the screen away. Whatever was waiting for an answer never gets one.
   clearAll() {
+    this.hideLine(0);
     this.run++; for (const k of ['bubble', 'choose', 'panel', 'hint', 'book', 'coach', 'order', 'card', 'mail', 'todo', 'team', 'pick', 'pausecard', 'elsewhere']) { const e = $(k); if (e) e.hidden = true; } $('day')?.remove(); $('page')?.remove(); $('caption').textContent = ''; { const l = $('lids'); if (l) l.className = ''; } if (this.napping) this.snd.volume(this.set.volume);
     const sc = this.sc; if (this.stormy) this.nightFx('stormout'); this.night(false); sc.firstPerson(false); sc.clearReach(); sc.active(null); sc.inYard = false; sc.gateWant = 0; sc.ccHold = null; sc.ccMe = false; sc.ccStare = 0; sc.flick = null; sc.shake = 0; sc.fx.crunch = 0; sc.rotTo(0, 9); sc.ttilt = 0.74; document.body.classList.remove('yard', 'atgate', 'cc');
     this.napping = this.lagging = this.fp = false; this.falsePaused = this.gatePip = this.tileDone = null; this.oldN = 0; this.tiles = null; this.scopes = []; this.waitPress = null; this.onCancel = null; this.bookOpen = false; this.bookDone = null; this.teach = false; this.now = null; this.sc.pip = false; this.pipBox(); this.g = null;

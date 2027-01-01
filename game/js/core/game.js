@@ -1,4 +1,5 @@
 // NIGHT TURN: the rules. No drawing in here, so it can be played by a person or by an automatic tester.
+import { quietLine } from '../content/quiet.js';
 import * as M from './map.js';
 import * as N from './notes.js';
 import { FACTS } from '../content/facts.js';
@@ -111,7 +112,8 @@ export class Game {
   drift(n) { const out = []; for (let i = 0; i < n; i++) { const id = this.decay(true); if (id) out.push(id); } return out; }
   // One line appears in the notebook that you never wrote. Its time gives it away: you hadn't signed on yet.
   forge(text, t) { const b = this.s.book; b.splice(Math.max(0, b.length - 2), 0, { text, t, struck: false, ink: true, forged: true }); this.io.sync(this); return true; }
-  clearHooks() { for (const k of ['canDiagnose', 'diagnose', 'canTalk', 'talkThrough', 'canCover', 'findCover', 'places', 'search', 'breaker', 'openIssue', 'onArrive', 'falseCall', 'canTaxi', 'sendTaxi', 'canSwap', 'swapUnits', 'screensNow', 'announceNow', 'speech']) this[k] = null; this.places = () => []; }
+  clearHooks() { for (const u of Object.values(this.s.units)) u.lured = null; // a new chapter, so anybody who'd been led off is back
+    for (const k of ['canDiagnose', 'diagnose', 'canTalk', 'talkThrough', 'canCover', 'findCover', 'places', 'search', 'breaker', 'openIssue', 'onArrive', 'falseCall', 'canTaxi', 'sendTaxi', 'canSwap', 'swapUnits', 'screensNow', 'announceNow', 'speech']) this[k] = null; this.places = () => []; }
   fact(id, right, wrong) { return this.isAltered(id) ? (wrong ?? FACTS[id].alt) : right; }
   write(text) {
     text = String(text).trim().slice(0, 90); if (!text || this.s.book.length >= 30) return false;
@@ -161,6 +163,8 @@ export class Game {
   here(id) { const u = this.unit(id); return !!u && u.active && !u.outside && !u.lured; } // somebody who's about, and could chip in
   you_(s, u, k, o) { return this.say('you', { s, u: u ?? s, k: k ?? u ?? s }, o); }
 
+  // A bit of conversation: [who, what they say, how]. '~' is a short reaction that goes by itself. None of it happens unless everybody in `who` is still about to say their bit.
+  async chat(who, lines) { if (this.s.over || !who.every(id => this.here(id) && !this.unit(id).fading)) return false; for (const [id, t, o] of lines) await this.say(id, t, o === '~' ? { auto: 'quip' } : o); return true; }
   // options: [{id, s, u, k, needs:'bold'|'calm', facts:[], lie, own, contra:factId, run}]
   async decide(d) {
     if (d.kind === 'big') await wakeUp(this);
@@ -260,7 +264,7 @@ export class Game {
     if (s.relief.on) for (let i = 0, t = s.relief.next; i < 3; i++, t += this.reliefGap()) out.push({ kind: 'blank', t });
     return out.sort((a, b) => a.t - b.t).slice(0, n);
   }
-  async pass(t) { if (t > this.s.t) { const from = this.s.t; this.s.t = t; await this.io.clock(from, t, this); await tire(this); } }
+  async pass(t) { if (t > this.s.t) { const from = this.s.t, s = this.s; s.t = t; if (t - from >= 11 && this.rnd() < 0.7 && s.power === 'main' && !s.relief.on && !s.phantoms.length && !s.flags.early && !s.visitors.some(v => v.false) && !this.team().some(u => u.fear > 50)) this.io.caption(this.vary('goby', quietLine(this))); await this.io.clock(from, t, this); await tire(this); } }
   get woozy() { return woozy(this); }
   stop() { this.phaseOn = false; }
   // quiet: when nothing's going on, the clock goes straight to whatever happens next, and only you get a turn first.
