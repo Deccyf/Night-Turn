@@ -29,11 +29,27 @@ function cup(g) { const s = g.s, n = s.cups = (s.cups || 0) + 1, all = CUP[Math.
 // Give up on a kettle that's already on: whoever went comes back.
 const spill = g => { const b = g.s.brew, u = b && g.unit(b.by); g.s.brew = null; if (!u) return; if (u.job === 'coffee') u.job = null; if (u.active && !u.fading && g.roomOf(u) === 'kitchen') g.place(b.by, HOME[b.by]); };
 const away = u => !u.active || u.outside || u.fading || u.lured;
+// Back from the kitchen with a tray: one for everybody who's about, and home last.
+async function round(g, u) {
+  const s = g.s, io = g.io, to = Object.keys(HOME).map(id => g.unit(id)).filter(x => x && x !== u && x.active && !x.fading && !x.outside && g.roomOf(x) === 'control'), grid = g.grid(); io.tray?.(u.id, [...to.map(x => x.id), u.id]);
+  while (to.length) {
+    const taken = new Set([...Object.values(s.units).filter(x => x.active && x !== u).map(x => x.pos.join()), ...s.visitors.map(v => v.pos.join())]), ways = [];
+    for (const x of to) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1]]) { const q = [x.pos[0] + dx, x.pos[1] + dz]; if (!grid.get(q.join())?.walk || taken.has(q.join())) continue; const p = M.path(grid, u.pos, q, g.blocker(u)); if (p) ways.push([p.length, x, p]); }
+    if (!ways.length) break; const [, x, p] = ways.sort((a, b) => a[0] - b[0])[0]; if (p.length > 1) await g.walk(u, p); u.face = [x.pos[0] - u.pos[0], x.pos[1] - u.pos[1]]; io.sync(g); io.handMug?.(u.id, x.id); to.splice(to.indexOf(x), 1); await io.wait(420);
+    if (x.id === 'you') await g.say(u.id, g.vary('cup' + u.id, HERE[u.id]));
+  }
+  await g.walkTo(u.id, HOME[u.id]); u.face = [0, -1]; io.handMug?.(u.id, u.id); io.tray?.(u.id); io.sync(g);
+}
+// Too far gone to wait for a turn: somebody goes now, and everybody can see them go.
+async function fetchNow(g, u, mins) {
+  const p = M.path(g.grid(), u.pos, M.SPOTS.kitchen, g.blocker(u)); if (p?.length > 1) await g.walk(u, p); g.io.fx('kettle'); await g.pass(g.s.t + mins); if (g.s.over || u.id !== 'you' && away(u)) return; if (g.roomOf(u) === 'kitchen') await round(g, u);
+}
 async function poured(g) {
   const s = g.s, b = s.brew, u = g.unit(b.by); s.brew = null; if (!u) return; if (u.job === 'coffee') u.job = null;
   if (b.by !== 'you' && away(u)) { g.io.caption('nobody\u2019s come back with your coffee', 'dark'); return; }
-  if (g.roomOf(u) === 'kitchen') { if (g.phaseOn) await g.walkTo(b.by, HOME[b.by]); else g.place(b.by, HOME[b.by]); }
-  cup(g); if (b.by !== 'you' && g.phaseOn) await g.say(b.by, g.vary('cup' + b.by, HERE[b.by]));
+  // In the middle of something else, they just come back with it. Otherwise, everybody gets one.
+  if (g.roomOf(u) === 'kitchen') { if (g.phaseOn || s.flags.early) await round(g, u); else { g.io.tray?.(b.by, ['you', ...(b.by === 'you' ? [] : [b.by])], true); g.place(b.by, HOME[b.by]); } }
+  cup(g);
 }
 const HERE = {
   graham: ['There\u2019s your coffee. Don\u2019t ask what\u2019s in it.', 'Black coffee. We\u2019re out of milk again.', 'One coffee. I had to wash the mug. I had to find it first.'],
@@ -72,7 +88,7 @@ export async function wakeUp(g) {
   const s = g.s, io = g.io; for (let i = 0; i < 3 && !safe(g) && energy(g) < SPENT; i++) {
     io.fx('swim'); const dark = ['off', 'emergency'].includes(s.power), run = g.team().filter(u => !u.lured && !u.fading && !u.outside && !g.frozen(u) && u.trust >= 22).sort((a, b) => b.trust - a.trust)[0]; g.stats.spent = (g.stats.spent || 0) + 1;
     const { id } = await io.choose({ id: 'awake', kind: 'big', prompt: 'You\u2019ve read it three times, and it won\u2019t go in. You can\u2019t decide anything like this.', options: [...(drawer(g).length ? [{ id: 'food', text: 'Eat whatever\u2019s in the drawer.' }] : []), ...(!dark && run ? [{ id: 'ask', text: `${PEOPLE[run.id].first}. Coffee. Please.` }] : []), dark ? { id: 'tap', text: 'Go and put your head under the cold tap.' } : { id: 'self', text: 'Hold everything. Go and put the kettle on.' }] }, g);
-    if (id === 'food') { bite(g); await g.pass(s.t + 1); } else if (id === 'ask') { spill(g); await g.pass(s.t + 7); g.trust(run.id, -1); cup(g); } else if (id === 'tap') { await g.pass(s.t + 4); top(g, 15); io.fx('tap'); } else { spill(g); await g.pass(s.t + (s.flags.kettle === 'bin' ? 13 : 9)); cup(g); }
+    if (id === 'food') { bite(g); await g.pass(s.t + 1); } else if (id === 'ask') { spill(g); await fetchNow(g, run, 7); g.trust(run.id, -1); cup(g); } else if (id === 'tap') { await g.pass(s.t + 4); top(g, 15); io.fx('tap'); } else { spill(g); await fetchNow(g, g.you, s.flags.kettle === 'bin' ? 13 : 9); cup(g); }
   }
 }
 // Dropping off. You don't notice it happening. You notice the clock.

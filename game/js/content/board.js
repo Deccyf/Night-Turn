@@ -39,7 +39,8 @@ export async function takeOn(g, u) {
 const ROOMSPOT = { equip: [8, 10], kitchen: [12, 10], corridor: [10, 7], stairs: [3, 6] };
 function finishLater(g, i, u, m) {
   i.timer = g.after(m, '', async g => {
-    if (i.state !== 'on') return; if (i.end > g.s.t + 0.5) return finishLater(g, i, u, i.end - g.s.t); u.job = null;
+    if (i.state !== 'on') return; if (!u.active) { u.job = null; i.state = 'open'; i.who = null; i.at = g.s.t + 9; i.dueT = g.after(9, '', async g => { if (i.state === 'open') await worse(g, i); }); show(g); return; } // they've gone, so it's going spare again
+    if (i.end > g.s.t + 0.5) return finishLater(g, i, u, i.end - g.s.t); u.job = null;
     if (i.false) { i.state = 'old'; show(g); g.s.flags.wasted = (g.s.flags.wasted || 0) + 1; await i.ok?.(g, u); g.conf(-5); g.fear(u, 14); } else { i.state = 'done'; g.s.flags.cleared = (g.s.flags.cleared || 0) + 1; show(g); await i.ok?.(g, u); g.conf(2.5); g.trust(u, 1.5); }
     if (i.room && u.active && u.id !== 'you') { u.ready = Math.max(u.ready, g.s.t + 1); await g.walkTo(u.id, HOME[u.id]); }
   });

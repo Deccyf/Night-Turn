@@ -24,7 +24,7 @@ const FILLER = ['at', 'on', 'the', 'is', 'and'];
 export class UI {
   constructor(scene, sound, set) {
     this.sc = scene; this.snd = sound; this.set = set; this.scope = null; this.scopes = []; this.busy = 0; this.g = null; this.bookOpen = false;
-    this.sc.onStep = id => { const f = this.sc.people.get(id), g = f?.g.position; this.snd.from(g && [g.x + 12.5, g.z + 6.5], () => this.snd.step(0.07)); }; this.snd.ears = p => this.sc.hear(p); this.sc.onMap = m => this.lookedAway(m); this.sc.onPass = p => { if (this.titleOn || this.sc.map !== 'room') return; this.snd.passing(p.lit ? 1 : 0.7, 210 / p.v); }; $('ccbtn').onclick = () => this.cctv(); this.last = performance.now(); this.g_ = 0; this.run = 0;
+    this.sc.onStep = id => { const f = this.sc.people.get(id), g = f?.g.position; this.snd.from(g && [g.x + 12.5, g.z + 6.5], () => this.snd.step(0.07)); }; this.snd.ears = p => this.sc.hear(p); this.sc.onMap = m => this.lookedAway(m); this.sc.onPass = p => { if (this.titleOn || this.sc.map !== 'room') return; this.snd.passing(p.lit ? 1 : 0.7, 210 / p.v); }; $('ccbtn').onclick = () => this.cctv(); this.sc.covered = () => this.titleOn || !$('card').hidden && !$('card').classList.contains('out') || !!$('day') && !$('day').classList.contains('out'); this.last = performance.now(); this.g_ = 0; this.run = 0;
     $('bookbtn').onclick = () => this.toggleBook(); $('mapbtn').onclick = () => this.toggleMap(); $('elsewhere').onclick = () => this.toggleMap(); $('setbtn').onclick = () => this.settings();
     $('rl').onclick = () => this.sc.rotate(Math.PI / 4); $('rr').onclick = () => this.sc.rotate(-Math.PI / 4); $('bookclose').onclick = () => this.closeBook();
     $('noteform').onsubmit = e => { e.preventDefault(); this.submitNote(); };
@@ -147,7 +147,7 @@ export class UI {
   }
   hideHint() { $('hint').hidden = true; }
   async card(c, g) {
-    this.snd.scene('none'); $('card').innerHTML = `<div><time>${c.time}</time><h2>${esc(c.title)}</h2>${c.sub ? `<p>${esc(c.sub)}</p>` : ''}${c.n && g && !g.s.over ? '<small>Saved</small>' : ''}</div>`; $('card').hidden = false; $('card').classList.remove('out'); this.sc.show('room'); this.sc.focus([18, 7], 25);
+    this.snd.scene('none'); $('card').innerHTML = `<div><time>${c.time}</time><h2>${esc(c.title)}</h2>${c.sub ? `<p>${esc(c.sub)}</p>` : ''}${c.n && g && !g.s.over ? '<small>Saved</small>' : ''}</div>`; $('card').hidden = false; $('card').classList.remove('out'); this.sc.show('room'); this.sc.settle(); this.sc.focus([18, 7], 25);
     await this.wait(c.sub ? 4200 : 2600, true); $('card').classList.add('out'); await sleep(700); $('card').hidden = true;
   }
   wait(ms, skip) { return new Promise(r => { const t = setTimeout(done, ms); const self = this; function done() { clearTimeout(t); if (self.waitPress === done) self.waitPress = null; r(); } if (skip) this.waitPress = done; }); }
@@ -287,6 +287,9 @@ export class UI {
     if (p.length > 8) setTimeout(() => look(end), 2000); await Promise.race([w, sleep(4000 + p.length * 1500)]);
   }
   async climb(id) { if (this.sc.map === 'room') this.sc.focus([6, 6]); await Promise.race([this.sc.walk(id, [[3, 6]], { up: true }), sleep(9000)]); }
+  cut() { this.sc.cutNow = true; }
+  tray(id, who, till) { this.sc.tray(id, who, till); if (who?.length) for (let i = 0; i < 3; i++) this.snd.burst(2600 + i * 420, 0.03, 0.03, i * 0.13); }
+  handMug(from, to) { this.sc.mug(from, to); this.snd.burst(1900, 0.04, 0.06); this.snd.burst(3100, 0.03, 0.03, 0.05); }
   goDown(id) { this.sc.walk(id, [[3, 6]], { down: true }); }
 
   // ---------- the notebook ----------

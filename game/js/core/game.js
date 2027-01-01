@@ -67,7 +67,8 @@ export class Game {
   trustAll(d) { for (const u of this.team()) this.trust(u, d); }
   fearAll(d) { for (const u of this.team()) this.fear(u, d); }
   frozen(u) { return u.id !== 'you' && u.fear >= 80; }
-  place(id, spot, face) { const u = this.unit(id); u.pos = [...(typeof spot === 'string' ? M.SPOTS[spot] : spot)]; if (face) u.face = face; this.io.sync(this); }
+  // They walk there if you're watching. `cut` is for when nobody's supposed to see how they got there.
+  place(id, spot, face, cut) { const u = this.unit(id); if (cut) this.io.cut?.(); u.pos = [...(typeof spot === 'string' ? M.SPOTS[spot] : spot)]; if (face) u.face = face; this.io.sync(this); }
 
   // ---------- confidence: never shown as a number ----------
   get level() { const c = this.s.conf + this.s.bluff; return c >= 64 ? 'steady' : c >= 36 ? 'unsure' : 'shaken'; }
@@ -133,7 +134,7 @@ export class Game {
     this.heard(o.facts); this.refreshInk();
     const plain = text.replace(/\[\[|\]\]/g, '') + (o.finish || '');
     this.stats.words += plain.split(/\s+/).length;
-    if (TEAM.includes(who) && !this.unit(who).active && !this.unit(who).outside && !o.wrong && !o.quiet && (!o.style || o.style === 'speech')) { this.io.ghost?.(who, plain); return; } // somebody who's gone never answers
+    if (TEAM.includes(who) && !this.unit(who).active && !this.unit(who).outside && !o.wrong && !o.quiet && (!o.style || o.style === 'speech')) { if (this.s.night !== 3 || !this.s.board?.length) { this.io.ghost?.(who, plain); return; } who = [...this.team()].sort((a, b) => b.trust - a.trust)[0]?.id || 'you'; } // somebody who's gone never answers
     if (who !== 'relief' && !o.quiet && !o.odd) this.s.said.push({ who, text: plain, style: o.style || 'speech', facts: o.facts || [] });
     await this.io.say({ who, text, ...o }, this);
     if (o.fear) this.fear(who, o.fear);

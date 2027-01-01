@@ -224,9 +224,9 @@ async function twoPriyas(g) {
   const s = g.s, io = g.io, f = s.flags, P = s.units.priya;
   const old = s.said.find(l => l.who === 'priya' && /stairs up/.test(l.text))?.text || 'Is it raining? Course it is.';
   if (P.active && !P.fading) {
-    if (g.roomOf(P) === 'control') { await g.say('priya', 'I\u2019m getting the mugs in. Is that stupid? I\u2019m doing it anyway.'); }
+    if (g.roomOf(P) === 'control') { await g.say('priya', 'I\u2019m getting the mugs in. Is that stupid? I\u2019m doing it anyway.'); await g.walkTo('priya', [12, 7]); } // and then it's too dark to see which way she went
     const real = s.relief.room === 'corridor' ? 'kitchen' : g.rnd() < 0.5 ? 'kitchen' : 'corridor', fake = real === 'kitchen' ? 'corridor' : 'kitchen';
-    g.place('priya', real === 'kitchen' ? 'kitchen' : 'corridor'); const pos = { kitchen: [13, 11], corridor: [11, 6] };
+    g.place('priya', real === 'kitchen' ? 'kitchen' : 'corridor', null, true); const pos = { kitchen: [13, 11], corridor: [11, 6] };
     const order = g.rnd() < 0.5;
     const A = () => g.say('priya', 'Can you open the door? Is it locked? Why\u2019s it locked? There\u2019s somebody out here with me.', { at: P.pos, mood: 'scared', noFace: true });
     const B = () => g.say('priya', old, { at: pos[fake], quiet: true, noFace: true, wrong: true, swap: g.isAltered(6) ? ['fourteen', 'fifteen'] : null });

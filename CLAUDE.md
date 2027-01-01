@@ -92,6 +92,9 @@ Useful to know:
 - Use `g.vary('name', [...])` for anything that can be said more than once in a night, not `g.pick`.
 - `s.dawn` runs from 0 to 1 and blends in the sunrise lighting.
 - `s.flags` holds what the player has decided. Read a fact with `g.F(id)`, never `FACTS[id]`, because three of them depend on earlier choices.
+- **Nobody real ever jumps.** Set somebody's position with `g.place()` and, if you can see them, the picture walks them there by itself (`stroll()` in `view/scene.js`). It only cuts when the screen's covered (a title card, the bedroom, The Line, the yard), for somebody who isn't real, or if you pass `cut` as the last argument. The two Priyas use that, because seeing which way she went would give it away.
+- Whoever makes the coffee carries it back on a tray and hands one to everybody at their desk (`round()` in `content/awake.js`).
+- The screen object is built from seven files that share one set of names. Run `node tools/names.mjs` after adding anything to `view/`: two things with the same name break each other without saying so, and it's happened twice.
 - Real people come and go by the stairs: `g.comeIn(id, spot)` brings a visitor up and walks them in, and `io.leave()` walks them out. Never just put a real person in a room. The ones who aren't real are just there, and that's one way you can tell.
 - Two lines in the notebook count as one fact between them if they were written together (`linesFor()` in `core/game.js`). Ask `g.noted(id)` or `g.linesFor(id)`, and don't search the notebook yourself.
 - With the notebook open and nothing typed in it, Space still moves the conversation on.
@@ -118,6 +121,8 @@ node tools/earlyweb.mjs 1280 720              # plays the early turn in the real
 node tools/lesson.mjs                         # the notebook lesson in the early turn, played by somebody who writes it on two lines and presses Space at Ellen
 node tools/early.mjs                          # the early turn's words, and what Maureen says about it
 node tools/doubt.mjs word first               # plays Word for Word in the real page and photographs it. Also: rang, days, all. "last" instead of "first" picks the other answers
+node tools/tray.mjs                          # makes a coffee in the real page, photographs the tray, and complains if anybody real ever jumps. QUICK=1 skips the coffee
+node tools/names.mjs                         # finds two things on the screen object with the same name
 node tools/leave.mjs                          # leaves nights at awkward moments, and makes sure nothing from them turns up later
 node tools/stuck.mjs                          # a question can always be answered, whichever screen you were on when it was asked
 node tools/backweb.mjs                        # every page on the menu has a way back, and starting a night asks before it loses your place
