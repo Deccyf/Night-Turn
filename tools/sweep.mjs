@@ -10,9 +10,9 @@ class Sweep extends Bot {
   constructor(kind, seed, said) { super(kind, seed, false); this.all = said; this.here = new Map(); this.trace = []; }
   sync(g) { const s = g.s; for (const u of Object.values(s.units)) if (u.active) { const t = tileAt(g.grid(), ...u.pos); if (!t) flag('stood nowhere', `${u.id} ${u.pos}`); } for (const t of s.todo) if (t.text) text(t.text, 'todo'); for (const k of ['trust', 'fear']) for (const u of Object.values(s.units)) if (!(u[k] >= 0 && u[k] <= 100)) flag('out of range', u.id + ' ' + k + ' ' + u[k]); }
   caption(t) { text(t, 'caption'); this.trace.push('[' + t + ']'); }
-  async card(c, g) { this.sec += 3; text(c.title, 'card'); if (at(c.time) > ((g.s.t % 1440) + 1440) % 1440 + 0.5 && !g.s.over) flag('card is later than the clock', c.time + ' ' + clock(g.s.t)); where = `night ${g.s.night || 1} ${c.time}`; if (process.env.GONE && g.s.night > 1 && g.s.chapter === 5 && !g.s.over && g.team().length > 1) { const u = g.team()[Math.floor(this.rnd() * g.team().length)]; u.active = false; u.left = true; g.s.flags.leftId = u.id; } }
+  async card(c, g) { this.sec += 3; text(c.title, 'card'); if (c.n && !c.sub && c.n !== 1 && !g.s.over && g.s.t < (this.tt ?? -99) - 0.5) flag('a new chapter went back in time', `${c.title}: ${clock(this.tt)} to ${clock(g.s.t)}`); this.tt = g.s.t; if (at(c.time) > ((g.s.t % 1440) + 1440) % 1440 + 0.5 && !g.s.over) flag('card is later than the clock', c.time + ' ' + clock(g.s.t)); where = `night ${g.s.night || 1} ${c.time}`; if (process.env.GONE && g.s.night > 1 && g.s.chapter === 5 && !g.s.over && g.team().length > 1) { const u = g.team()[Math.floor(this.rnd() * g.team().length)]; u.active = false; u.left = true; g.s.flags.leftId = u.id; } }
   ghost(who, t) { flag('gone but talking', `${who}: ${t.slice(0, 90)}`); }
-  async clock(a, b, g) { if (b < a) flag('clock went back', clock(a) + ' ' + clock(b)); }
+  async clock(a, b, g) { this.tt = b; if (b < a) flag('clock went back', clock(a) + ' ' + clock(b)); }
   async walk(u, p, g) { for (const q of p) if (!tileAt(g.grid(), ...q)?.walk) flag('walked through something', `${u.id} ${q}`); }
   async day(o) { if (o.off) return; if (o.text != null) text(o.text, 'day'); if (o.options) return this.least('day' + o.time, o.options); }
   async mail(m) { if (m) { text(m.text.replace(/[\u0001\u0002]/g, ''), 'mail'); } }

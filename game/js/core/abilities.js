@@ -53,7 +53,7 @@ export const ABILITIES = {
       await g.say(id, back, {});
     } },
   walkround: { name: 'Walk round', min: 4, text: 'Search the room you\u2019re in, properly.', why: () => '',
-    async run(g, u) { if (u.id === 'you' && await searched(g, g.roomOf(u))) return; await g.search?.(u, g.roomOf(u)); } },
+    async run(g, u) { if (u.id === 'you' && await searched(g, g.roomOf(u))) return; g.looking = true; await g.search?.(u, g.roomOf(u)); g.looking = false; } },
   challenge: { name: 'Challenge', min: 3, text: 'Tell it you know what it is. Sends The Relief back a room.', why: g => !g.bold ? 'You don\u2019t sound sure enough' : g.s.t < (g.s.challenged || 0) ? 'It won\u2019t fall for that again yet' : g.s.relief.on && g.s.relief.room !== 'roof' ? '' : 'Nobody to challenge',
     async run(g) {
       await g.say('you', g.vary('challenge', ['You’re not on my rota. Go back.', 'This desk’s taken. Go back the way you came.', 'I know what you’re waiting for, and it isn’t me. Go back.']));
@@ -104,7 +104,7 @@ export const ABILITIES = {
   rollcall: { name: 'Roll call', min: 3, text: 'Check where everyone really is, and who\u2019s starting to go.', why: g => '',
     async run(g) {
       const s = g.s, who = roll(g, [g.you, ...g.team()]);
-      const extra = s.relief.on && s.relief.room !== 'roof' ? g.vary('onemore', [n => ` And who\u2019s that in ${n}? That\u2019s one more than I\u2019ve got.`, n => ` Then who\u2019s that in ${n}? I haven\u2019t got anybody in ${n}.`, n => ` And there\u2019s somebody in ${n}, and it isn\u2019t any of us.`])(ROOM[s.relief.room]) : '';
+      const extra = s.relief.on && s.relief.room !== 'roof' ? (g.inRoom(s.relief.room).length ? g.vary('onemorehere', [n => ` No, hang on. That\u2019s one too many, in ${n}.`, n => ` And then there\u2019s one more, in ${n}, and I don\u2019t know who that is.`]) : g.vary('onemore', [n => ` And who\u2019s that in ${n}? That\u2019s one more than I\u2019ve got.`, n => ` Then who\u2019s that in ${n}? I haven\u2019t got anybody in ${n}.`, n => ` And there\u2019s somebody in ${n}, and it isn\u2019t any of us.`]))(ROOM[s.relief.room]) : '';
       await g.say('priya', `${g.vary('count', ['Who\u2019ve I got?', 'Right, I\u2019m counting everybody.', 'Let me see who\u2019s here.'])} ${who}.${extra}`); s.phantoms = [];
       if (extra) g.io.fx('mark', s.relief.room);
       if (s.t < (s.screens || 0)) { s.combos.headcount = true; await changed(g, 'priya', true); }
@@ -118,7 +118,7 @@ export const ABILITIES = {
   taxi: { name: 'Taxi', min: 3, text: 'Send somebody across The Line. Lands about three turns later.', why: g => g.canTaxi ? g.canTaxi() : g.s.flags.tom ? 'Tom\u2019s already out there' : g.s.timers.some(t => t.label === 'Taxi') ? 'There\u2019s one on its way' : g.s.chapter === 4 ? '' : 'Nobody needs moving yet',
     async run(g) {
       if (g.sendTaxi) return g.sendTaxi();
-      await g.say('priya', 'Who\u2019s awake near Saltry Junction? Tom is, if I ring his mobile. I\u2019ve got one bar. Go on. Go on.');
+      await g.say('priya', 'Tom\u2019ll be awake. He\u2019s always awake. I\u2019ll try his mobile. I\u2019ve got one bar. Go on. Go on.');
       g.after(9, 'Taxi', async g => { await g.say('priya', 'Tom\u2019s there now. He\u2019s standing at the junction with a lamp, and he says it won\u2019t come past while he\u2019s looking at it.'); g.s.flags.tom = true; g.holdZ(22); g.conf(2); }, { who: 'priya' });
     } },
   cover: { name: 'Find cover', min: 3, text: 'Get a driver for a train. Lands about three turns later.', why: g => g.canCover?.() ?? 'Every train has a driver',
@@ -170,7 +170,7 @@ const CHANGE = {
 };
 async function changed(g, who, all) {
   const s = g.s, list = s.altered.filter(f => !g.noted(f) && CHANGE[f] && !(s.shown ||= []).includes(f)), n = list.slice(0, all ? 3 : 1);
-  if (!n.length) { await g.say(who, g.vary('same' + who, who === 'callum' ? ['I don\u2019t think that anything\u2019s changed. I\u2019ve looked twice.', 'No, it all matches. I\u2019d tell you if it didn\u2019t.', 'It’s all the same as it was. I’m nearly sure it is.'] : ['Nothing\u2019s changed, not that I can see.', 'I\u2019ve had a look, and there\u2019s nothing different.', 'It\u2019s the same as it was before. I don\u2019t like it, but it\u2019s the same.'])); return; }
+  if (!n.length) { await g.say(who, g.vary('same' + who, who === 'callum' ? ['Nothing\u2019s changed. I\u2019ve looked twice. Well, three times.', 'No, it all matches. I\u2019d tell you if it didn\u2019t.', 'It\u2019s all the same. I\u2019m nearly sure it\u2019s all the same.'] : ['Nothing\u2019s changed. Not that I can see, anyway.', 'I\u2019ve had a look, and nothing\u2019s moved.', 'It\u2019s the same as it was before. I don\u2019t like it, but it\u2019s the same.'])); return; }
   for (const f of n) { s.shown.push(f); await g.say(who, CHANGE[f][who === 'callum' ? 0 : 1], { quiet: true }); }
   g.conf(1);
 }
@@ -182,15 +182,15 @@ const OBLIGE = {
 // What somebody says when you've spoken to the whole room. The second list is for when you sounded as bad as they feel.
 const HEARD = {
   graham: [['Right you are.', 'That\u2019ll do for me.', 'Heard. Carry on, then.'], ['You want to sit down for a minute.', 'I\u2019d feel better if you\u2019d sounded surer than that.']],
-  priya: [['All right. I can do that.', 'Say that again in an hour, will you? I\u2019ll need it again in an hour.', 'All right, all right. I\u2019m with you.'], ['Are you all right? You don\u2019t sound all right.', 'That didn\u2019t help, you know. I wish that it had helped.']],
+  priya: [['All right. I can do that.', 'Say that again in an hour, will you? I\u2019ll need it again in an hour.', 'All right, all right. I\u2019m with you.'], ['Are you all right? You don\u2019t sound all right.', 'That didn\u2019t help, you know. I wanted it to.']],
   callum: [['Okay. That helps, actually.', 'Okay. Thank you. I needed somebody to say something.', 'Okay. I\u2019m all right if you\u2019re all right.'], ['Sorry, but you\u2019re scaring me a bit.', 'Are you okay? You\u2019ve gone a funny colour.']],
 };
 // What you say to steady somebody, and what they say back. The second list is for when you've written down something they told you.
 const STEADY = {
   graham: [[['Graham. Give me a unit number. Any unit number.', 'Unit twenty-one. It\u2019s got a bad compressor. Right. I\u2019m back with you.'], ['Graham. What\u2019s the worst one in the fleet?', 'Unit seven. It\u2019s always unit seven. Right. I\u2019m all right now.'], ['Graham. Hands flat on the desk. Breathe out.', 'I am breathing. I was doing it before you said.']],
     [['Graham. March, remember. You\u2019ve got till March, and I need you till six.', 'Six o\u2019clock, and then March. I can do six o\u2019clock.'], ['Graham. Who\u2019s going to look after your lists, if you don\u2019t?', 'Nobody is. That\u2019s the trouble. Right. I\u2019m back with you.']]],
-  priya: [[['Priya. Look at me. Who\u2019s in this room? Count them.', 'There\u2019s you, and there\u2019s me, and there\u2019s them. And that\u2019s everybody who\u2019s here. All right.'], ['Priya. Who\u2019s driving the first train?', 'Whoever I can find. And I always do find somebody, don\u2019t I? I do. All right.'], ['Priya. Put your feet on the floor. Can you feel the floor?', 'Yes. Yes, I can, and it\u2019s freezing. Thank you.']],
-    [['Priya. How many stairs? Fourteen. You counted. You always count.', 'There are. There\u2019s always fourteen. All right.'], ['Priya. Who holds this place together?', 'I do. It\u2019d fall over without me, wouldn\u2019t it? It would. All right.']]],
+  priya: [[['Priya. Look at me. Who\u2019s in this room? Count them.', 'There\u2019s you, there\u2019s me, and there\u2019s them. That\u2019s it. That\u2019s everybody. All right.'], ['Priya. Who\u2019s driving the first train?', 'Whoever I can find. I always find somebody. All right. I\u2019m all right.'], ['Priya. Put your feet on the floor. Can you feel the floor?', 'Yes. Yes, I can, and it\u2019s freezing. Thank you.']],
+    [['Priya. How many stairs? Fourteen. You counted. You always count.', 'There are. There\u2019s always fourteen. All right.'], ['Priya. Who holds this place together?', 'I do. Obviously I do. All right.']]],
   callum: [[['Callum. In your own words. Not the announcement ones.', 'I\u2019m scared. That\u2019s it. That\u2019s the whole announcement. Sorry. I\u2019m all right now.'], ['Callum. What did you have for your tea?', 'Beans on toast. I burnt the toast. Sorry. I\u2019m all right now.'], ['Callum. Look at me, and not at the door.', 'Okay. I\u2019m looking at you. That\u2019s a bit better.']],
     [['Callum. Tell me about Tannoy. What\u2019s she doing right now?', 'She\u2019ll be asleep on the boiler, probably. Sorry. I\u2019m all right now.'], ['Callum. Who feeds Tannoy when you\u2019re on nights?', 'Next door does, and then she pretends that nobody\u2019s fed her. Sorry. I\u2019m all right now.']]],
 };

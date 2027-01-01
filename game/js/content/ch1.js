@@ -40,7 +40,7 @@ export async function chapter1(g) {
   const first = await g.decide({ id: 'tea', prompt: 'The kettle\u2019s just boiled. Who gets the first cup?', options: ['graham', 'priya', 'callum'].map(id => ({ id, s: { graham: 'Graham, at the fleet desk', priya: 'Priya, on crew', callum: 'Callum, on information' }[id], run: g => { g.trust(id, 9); s.flags.tea = id; } })) });
   for (const id of [first, ...['graham', 'priya', 'callum'].filter(x => x !== first)]) await intro[id](id === first);
   await g.decide({ id: 'seat', prompt: 'Your chair turns two ways.', options: [
-    { id: 'door', s: 'Face the door', run: () => { s.units.you.face = [-1, 0]; } }, { id: 'wall', s: 'Face the wall screens', run: () => { s.units.you.face = [0, -1]; } }] });
+    { id: 'door', s: 'Face the door', run: async g => { s.units.you.face = [-1, 0]; io.sync(g); await g.say('callum', 'Are we expecting somebody?', { auto: 'quip' }); } }, { id: 'wall', s: 'Face the wall screens', run: async g => { s.units.you.face = [0, -1]; io.sync(g); await g.say('graham', 'That\u2019s how Maureen has it.', { auto: 'quip' }); } }] });
 
   // 22:31 the door
   await g.pass(at('22:31'));

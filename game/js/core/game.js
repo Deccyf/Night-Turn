@@ -112,7 +112,7 @@ export class Game {
   drift(n) { const out = []; for (let i = 0; i < n; i++) { const id = this.decay(true); if (id) out.push(id); } return out; }
   // One line appears in the notebook that you never wrote. Its time gives it away: you hadn't signed on yet.
   forge(text, t) { const b = this.s.book; b.splice(Math.max(0, b.length - 2), 0, { text, t, struck: false, ink: true, forged: true }); this.io.sync(this); return true; }
-  clearHooks() { for (const u of Object.values(this.s.units)) u.lured = null; // a new chapter, so anybody who'd been led off is back
+  clearHooks() { for (const u of Object.values(this.s.units)) { u.lured = null; u.stuck = 0; } // a new chapter, so anybody who'd been led off is back
     for (const k of ['canDiagnose', 'diagnose', 'canTalk', 'talkThrough', 'canCover', 'findCover', 'places', 'search', 'breaker', 'openIssue', 'onArrive', 'falseCall', 'canTaxi', 'sendTaxi', 'canSwap', 'swapUnits', 'screensNow', 'announceNow', 'speech']) this[k] = null; this.places = () => []; }
   fact(id, right, wrong) { return this.isAltered(id) ? (wrong ?? FACTS[id].alt) : right; }
   write(text) {
@@ -146,6 +146,7 @@ export class Game {
     if (typeof text === 'object') text = text[{ steady: 's', unsure: 'u', shaken: 'k' }[this.level]] ?? text.s;
     text = text.replaceAll('{you}', this.first).replaceAll('{full}', this.s.name);
     this.heard(o.facts); this.refreshInk();
+    if (this.looking && who === 'you' && typeof text === 'string' && !o.facts?.length && this.s.said.some(l => l.who === 'you' && l.text === text)) text = this.vary('looked', ['Nothing I haven\u2019t already seen.', 'It\u2019s the same as the last time I looked.', 'There\u2019s nothing new in here.', 'I\u2019ve already looked in here. I keep looking in here.']);
     if (this.rung) { if (who === this.rung && STILL[who] && !o.wrong && !o.quiet && !o.facts?.length && text.length > 24 && this.s.said.some(l => l.who === who && l.text === text)) text = this.vary('still' + who, STILL[who]); if (who !== 'you') this.rung = null; }
     const plain = text.replace(/\[\[|\]\]/g, '') + (o.finish || '');
     if (who === 'you' && !o.wrong && this.said_ === plain) { this.said_ = null; return; } this.said_ = null;
@@ -163,6 +164,8 @@ export class Game {
   here(id) { const u = this.unit(id); return !!u && u.active && !u.outside && !u.lured; } // somebody who's about, and could chip in
   you_(s, u, k, o) { return this.say('you', { s, u: u ?? s, k: k ?? u ?? s }, o); }
 
+  // One line, from whoever's about to say it. The first one listed who's here gets it.
+  async one(lines, o) { if (this.s.over) return null; const id = Object.keys(lines).find(id => this.here(id) && !this.unit(id).fading); if (id) await this.say(id, lines[id], o === '~' ? { auto: 'quip' } : o); return id; }
   // A bit of conversation: [who, what they say, how]. '~' is a short reaction that goes by itself. None of it happens unless everybody in `who` is still about to say their bit.
   async chat(who, lines) { if (this.s.over || !who.every(id => this.here(id) && !this.unit(id).fading)) return false; for (const [id, t, o] of lines) await this.say(id, t, o === '~' ? { auto: 'quip' } : o); return true; }
   // options: [{id, s, u, k, needs:'bold'|'calm', facts:[], lie, own, contra:factId, run}]
@@ -268,12 +271,15 @@ export class Game {
   get woozy() { return woozy(this); }
   stop() { this.phaseOn = false; }
   // quiet: when nothing's going on, the clock goes straight to whatever happens next, and only you get a turn first.
-  async phase({ until = 1e9, done, quiet, roam } = {}) { // roam: you've somewhere to walk to, so time only jumps if you finish your turn without doing anything
+  async phase({ until = 1e9, done, quiet, roam, last } = {}) {
+    // roam: you've somewhere to walk to, so time only jumps if you finish your turn without doing anything
+    // last: it's all over bar the turns you were promised to save somebody, so nobody else gets one and the clock hardly moves
     this.phaseOn = true;
     for (const u of Object.values(this.s.units)) u.ready = Math.max(u.ready, this.s.t);
     let guard = 0;
     while (this.phaseOn && guard++ < 600) {
       if (done?.(this)) break;
+      if (last) { for (const u of Object.values(this.s.units)) u.ready = u.id === 'you' ? Math.min(u.ready, this.s.t + 3) : 1e9; }
       if (directorDue(this)) { await director(this); this.io.sync(this); if (s_over(this)) break; continue; }
       const n = this.nextUp(); if (!n || n.t >= until) { await this.pass(until === 1e9 ? this.s.t : until); break; }
       if (this.s.night === 3 && n.kind === 'unit' && !this.s.board.some(i => i.state === 'open') && !(n.ref.id === 'you' && breather(this))) { await this.aside(Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t))); n.ref.ready = Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t)) + 0.5; continue; } // nothing on the board: straight on to whatever's next
@@ -298,7 +304,7 @@ export class Game {
     if (u.id === 'you') { await this.beforeYou(); await nap(this); if (!await strange(this) && !await oddity(this)) await mail(this); }
     if (!this.phaseOn && s.over) return;
     if (this.frozen(u)) {
-      await this.say(u.id, this.vary('frozen' + u.id, LINES.frozen[u.id]), { mood: 'scared' });
+      u.stuck = (u.stuck || 0) + 1; if (u.stuck <= 3 || u.stuck % 3 === 0) await this.say(u.id, this.vary('frozen' + u.id, LINES.frozen[u.id]), { mood: 'scared' });
       u.fear -= 6; u.ready = s.t + 8; return;
     }
     if (u.lured) { const r = await this.lureTurn(u); if (r) return; }
@@ -525,28 +531,28 @@ export const RSPOT = { roof: 'reliefRoof', stairs: 'reliefStairs', corridor: 're
 
 export const LINES = {
   frozen: {
-    graham: ['Not moving. Not till it moves.', 'Got the fleet list in front of me. Can’t read a word of it.', 'Legs won’t do it. Give me a minute.', 'Something’s behind me. Don’t tell me what.'],
-    priya: ['Where are my feet? They\u2019re there. Why aren\u2019t they going?', 'Who’s that? Who is that? No. Nobody. It’s nobody.', 'Can I move? No. Have I tried? I have tried.', 'Is it looking at me? Don’t tell me. Is it?'],
+    graham: ['I\u2019m not moving. Not till it does.', 'I\u2019ve got the fleet list in front of me, and I can\u2019t read a word of it.', 'My legs won\u2019t have it. Give us a minute.', 'There\u2019s something behind me. Don\u2019t tell me what.'],
+    priya: ['My feet won\u2019t go. I\u2019m telling them to, and they won\u2019t go.', 'Who\u2019s that? No. It\u2019s nobody. Say it\u2019s nobody.', 'I can\u2019t get up. I have tried. Don\u2019t look at me like that.', 'Is it looking at me? Don’t tell me. Is it?'],
     callum: ['We are sorry to announce. We are sorry to announce. We are sorry to announce.', 'Please stand clear. Please stand clear of the doors.', 'I’m sorry. I can’t. My hands won’t do anything.', 'This is a staff announcement. I’d like to go home. This is a staff announcement.'],
   },
   refuse: {
-    graham: ['No. Had enough of being told.', 'Ask someone else.', 'Not this time.', 'You do it.'],
-    priya: ['Why me? Because you\u2019ve run out of people who believe you. No.', 'Would you do it? No. So, no.', 'Are you asking, or telling? Either way, no.'],
+    graham: ['No. I\u2019ve had enough of being told.', 'Ask somebody else.', 'Not this time.', 'You do it.'],
+    priya: ['You\u2019re only asking me because nobody else believes you. No.', 'You wouldn\u2019t do it, so why should I?', 'Are you asking, or telling? Either way, no.'],
     callum: ['I\u2019d rather not, if that\u2019s all right. Not after last time.', 'Sorry. I don’t think I want to.', 'Could somebody else do it? Could you?'],
   },
   lure: {
-    graham: ['Somebody in the kitchen. Asking for fleet.', 'That\u2019s Maureen\u2019s voice.'],
-    priya: ['Was that my name? That was my name. Who\u2019s in the kitchen?', 'Did Ellen come up? Why\u2019s Ellen in the kitchen?'],
-    callum: ['Did you call me? Someone called me. From the kitchen.', 'Is that the tannoy? No, it\u2019s off. So who\u2019s that?'],
+    graham: ['There\u2019s somebody in the kitchen, asking for fleet. That\u2019s me. I\u2019d better go.', 'That\u2019s Maureen. What\u2019s Maureen doing in the kitchen?'],
+    priya: ['Somebody just said my name. Who\u2019s in the kitchen?', 'Did Ellen come up? I can hear Ellen in the kitchen.'],
+    callum: ['Did you call me? Someone called me. From the kitchen.', 'Is that the tannoy, in the kitchen? I turned the tannoy off.'],
   },
   stay: {
-    graham: ['Going nowhere. Said so.', 'Heard it. Not going.'],
-    priya: ['Am I going to look? No. I’m staying where you can see me.', 'Is somebody calling me? Yes. Am I answering? No.'],
+    graham: ['It can shout all it likes. I\u2019m stopping here.', 'I heard it. I\u2019m not going.'],
+    priya: ['I\u2019m not going to look. I\u2019m staying where you can see me.', 'Somebody\u2019s calling me, and they can carry on calling.'],
     callum: ['I’m not going. I want to, but I’m not.', 'It said my name again. I’m staying here.'],
   },
   forget: {
-    graham: 'Who\u2019s {x}? Always been three of us.',
-    priya: '{x}? Who\u2019s {x}? Is that a driver? I haven\u2019t got a {x}.',
+    graham: 'Who\u2019s {x}? There\u2019s only ever been the three of us.',
+    priya: '{x}? Is that a driver? I haven\u2019t got a {x}.',
     callum: 'Sorry, who? I don\u2019t think we\u2019ve had a {x}. Not since I started.',
   },
 };

@@ -4,7 +4,7 @@ const P = { style: 'phone' };
 
 export async function chapter2(g) {
   const s = g.s, io = g.io, f = s.flags, T = id => s.todo.find(t => t.id === id), done = id => { const t = T(id); if (t) t.done = true; io.sync(g); };
-  s.chapter = 2; s.t = at('23:33'); s.power = 'main'; s.timers = []; s.visitors = []; s.phantoms = []; g.clearHooks();
+  s.chapter = 2; s.t = Math.max(at('23:33'), s.t); s.power = 'main'; s.timers = []; s.visitors = []; s.phantoms = []; g.clearHooks();
   g.place('you', 'duty'); g.place('graham', 'fleet', [0, -1]); g.place('priya', 'crew', [0, -1]); g.place('callum', 'info', [0, -1]);
   for (const u of Object.values(s.units)) { u.ready = 0; u.fear = Math.min(u.fear, 20); }
   s.line.trains = [{ id: '2P97', unit: '011', at: 4.4, to: 3, state: 'run' }, { id: '2M94', unit: '020', at: 0, to: 0, state: 'off' }]; s.todo = [];
@@ -58,7 +58,7 @@ export async function chapter2(g) {
         f.woke = true; await g.say('gordon', 'Garrod. What time is it? No, don\u2019t tell me. One, what\u2019s broken? Two, who\u2019s hurt? And three, why am I awake?', { ...P, mood: 'cold' });
         await g.you_('The points at Saltry, nobody, and because you\u2019d want to know.', 'It\u2019s the points at Saltry. Nobody\u2019s hurt. I just thought you\u2019d want to know?', 'It\u2019s the points at Saltry. I\u2019m sorry. I\u2019m really sorry to wake you.');
         await g.say('gordon', 'I do want to know. I don\u2019t have to like it. Put it in the log, because if it\u2019s not in the log, it didn\u2019t happen.', P); } },
-      { id: 'no', s: 'Let him sleep.', run: () => { f.woke = false; } }] });
+      { id: 'no', s: 'Let him sleep.', run: async g => { f.woke = false; await g.say('graham', 'I would. He\u2019s bad enough when he\u2019s awake.', { auto: 'quip' }); } }] });
   }, { wait: () => !f.ashingDone, by: at('00:20') });
   if (f.last === 'hold') g.when('00:06', '', async g => {
     if (!f.covering) { g.trust('priya', -6); g.conf(-4); await g.say('priya', 'Nobody\u2019s asked me to ring Ruth Amey, so I\u2019ve rung her anyway. You\u2019re welcome.', { mood: 'cold' }); }
@@ -94,8 +94,8 @@ export async function chapter2(g) {
     { id: 'answer', s: 'Go and answer it.', u: 'I\u2019ll get it.', run: async g => {
       f.kphone = 'answer'; await io.map('room', g); await g.walkTo('you', [13, 11]); io.fx('click');
       await g.say(null, '', { ...P, ms: 2600, nobody: true, quiet: true }); await g.you_('Control. Who\u2019s this?', 'Hello? Control. Who\u2019s this?', 'Hello? Who\u2019s there?');
-      await g.say(null, '', { ...P, ms: 1500, nobody: true, quiet: true }); await g.say(null, s.said[s.said.length - 1].text, { ...P, nobody: true, quiet: true }); io.fx('click'); g.conf(-1); await g.walkTo('you', 'duty'); s.units.you.face = [0, -1]; } },
-    { id: 'leave', s: 'Let it ring.', run: async g => { f.kphone = 'leave'; g.fearAll(7); io.caption('fourteen rings, then nothing', 'dark'); await io.wait(1500); } }] });
+      await g.say(null, '', { ...P, ms: 1500, nobody: true, quiet: true }); await g.say(null, s.said[s.said.length - 1].text, { ...P, nobody: true, quiet: true }); io.fx('click'); g.conf(-1); await g.walkTo('you', 'duty'); s.units.you.face = [0, -1]; await g.say('priya', 'Who was it?', { auto: 'quip' }); await g.you_('Me, I think.', 'Me? I think it was me.', 'It was me. It was my voice.'); } },
+    { id: 'leave', s: 'Let it ring.', run: async g => { f.kphone = 'leave'; g.fearAll(7); io.caption('fourteen rings, then nothing', 'dark'); await io.wait(1500); await g.say('priya', 'Did it just stop? Or did somebody pick it up?', { mood: 'unsure' }); } }] });
   io.music('calm'); await g.pass(at('00:45'));
   await g.say('priya', 'That\u2019s Tom finished for the night. Not that he\u2019d ever say so. Shall I get him a taxi home, or a bed at the depot?');
   await g.decide({ id: 'tom', prompt: 'It\u2019s late, and the morning isn\u2019t far off.', options: [

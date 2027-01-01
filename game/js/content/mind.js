@@ -62,7 +62,7 @@ export async function nightRepeats(g) {
   if (good) { await g.say('maureen', '', { ...M, ms: 2200 }); s.altered = s.altered.filter(x => x !== id); g.conf(6); f.repeat = 'caught'; }
   else { f.repeat = 'let'; for (const n of g.linesFor(id)) { n.struck = n.rubbed = true; f.rubbedBy = id; } if (!s.altered.includes(id)) s.altered.push(id); if (id === 2) s.line.roads[13] = '019'; g.conf(-5); }
   io.fx('repeatend', good); f.clock = null; s.visitors = []; s.power = keep.power; s.emOut = keep.em; s.relief.on = keep.relief; s.relief.next = Math.max(s.relief.next, s.t + (good ? 7 : 2)); io.sync(g); io.music('night'); await io.wait(900);
-  const u = g.team().find(u => !g.frozen(u) && !u.fading); if (u) await g.say(u.id, { graham: 'Who are you talking to?', priya: 'Who was that? Who are you talking to?', callum: 'Sorry, but who were you talking to?' }[u.id], { mood: 'scared' });
+  const u = g.team().find(u => !g.frozen(u) && !u.fading); if (u) { await g.say(u.id, { graham: 'Who are you talking to?', priya: 'Who was that? Who are you talking to?', callum: 'Sorry, but who were you talking to?' }[u.id], { mood: 'scared' }); await g.say('you', { s: 'Maureen.', u: 'Maureen. She was just here.', k: 'Maureen. Didn\u2019t you see her? She was right here.' }); await g.say(u.id, { graham: 'Maureen went home at ten past ten.', priya: 'Maureen\u2019s been in bed for hours.', callum: 'Maureen\u2019s not on, though. She went home.' }[u.id]); }
   if (f.rubbedBy) { io.caption('something in your notebook is missing', 'dark'); await io.wait(1200); }
 }
 
@@ -78,6 +78,9 @@ export async function itLearns(g) {
   const r = await g.decide({ id: 'lean', kind: 'big', prompt: 'What have you leaned on tonight? Whatever it is, put it down till ten to five.', options: [
     { id: 'book', s: 'The notebook.', run: g => lock('book', '04:50') }, { id: 'phone', s: 'The phones.', run: g => lock('phone', '04:50') }, { id: 'cctv', s: 'The cameras.', run: g => lock('cctv', '04:50') }, { id: 'people', s: 'The three of them.', u: 'Them. I keep asking them.', if: g => g.team().length > 0, run: g => lock('people', '04:50') },
     { id: 'none', s: 'I\u2019m not putting anything down.', needs: 'bold', run: g => g.conf(2) }] });
+  if (r === 'none') await g.one({ graham: 'Suit yourself.', priya: 'Of course you\u2019re not.', callum: 'Okay. Is that brave? I think that\u2019s brave.' }, '~');
+  else if (r === 'people') await g.one({ graham: 'I\u2019ll try not to take it personally.', priya: 'Us? You\u2019re putting us down? Charming.', callum: 'Oh. Okay. We\u2019ll just be over here, then.' }, '~');
+  else await g.one({ callum: 'I\u2019ll tell you off if I see you reach for it.', priya: 'Then sit on your hands, if you have to.', graham: 'Leave it be, then. It\u2019s only till ten to five.' }, '~');
   f.lean = r; g.when('04:34', '', g => comesFor(g, it, r === it)); io.sync(g);
 }
 async function comesFor(g, it, safe) {

@@ -7,7 +7,7 @@ const P = { style: 'phone' };
 
 export async function chapter6(g) {
   const s = g.s, io = g.io, f = s.flags, on = id => s.units[id].active, some = () => g.team()[0];
-  s.chapter = 6; s.t = at('05:12'); s.power = 'main'; s.lights = {}; s.emOut = {}; s.iso = {}; s.timers = []; s.visitors = []; s.phantoms = []; s.todo = []; s.phones = true; s.torch = null; g.clearHooks(); f.roof = true; s.dawn = 0.25;
+  s.chapter = 6; s.t = Math.max(at('05:12'), s.t); s.power = 'main'; s.lights = {}; s.emOut = {}; s.iso = {}; s.timers = []; s.visitors = []; s.phantoms = []; s.todo = []; s.phones = true; s.torch = null; g.clearHooks(); f.roof = true; s.dawn = 0.25;
   for (const u of Object.values(s.units)) { u.ready = 0; u.fear = Math.min(u.fear, 22); u.lured = null; if (u.active && u.id !== 'you') g.place(u.id, PEOPLE[u.id].spot, [0, -1]); }
   g.place('you', 'duty'); s.units.you.face = [0, -1]; s.relief.on = false; g.drift(1); s.line.trains = f.seven === 'give' && !g.noted(17) ? [] : [{ id: '5Z19', unit: '019', at: 2, to: 2, state: 'held' }];
   io.sync(g); await io.card({ time: '05:12', title: 'First train', n: 6 }, g); await g.goal('Get the first train away'); io.music('hum');
@@ -19,23 +19,28 @@ export async function chapter6(g) {
   else { await g.say('wendy', 'Saltry panel. I am expecting your first train, Control. I should like it to be on time.', P); }
   await io.map('room', g);
   s.todo = [...(f.points ? [] : [{ id: 'points', text: 'Get the points released' }]), ...(f.ready ? [] : [{ id: 'six', text: 'Get 016 ready' }]), ...(f.driver ? [] : [{ id: 'drv', text: 'Find a driver' }])];
-  if (some()) await g.say(some().id, { graham: 'There\u2019s three quarters of an hour to go, and then it\u2019s somebody else\u2019s railway.', priya: 'It\u2019s very quiet, isn\u2019t it? Nobody say it\u2019s quiet.', callum: 'I\u2019ve written a good morning announcement. It just says good morning. I\u2019m quite proud of it.' }[some().id]);
+  if (some()?.id === 'graham') await g.say('graham', 'There\u2019s three quarters of an hour to go, and then it\u2019s somebody else\u2019s railway.');
+  if (await g.chat(['callum'], [['callum', 'I\u2019ve written a good morning announcement. I\u2019ve been working on it all night.']])) {
+    await g.chat(['priya'], [['priya', 'Go on, then. Let\u2019s hear it.', '~']]); await g.say('callum', 'Good morning.', { style: 'tannoy' });
+    await g.one({ graham: 'It\u2019s a bit long.', priya: 'Was that it? I loved it.' }, '~');
+  } else if (some()?.id === 'priya') await g.say('priya', 'It\u2019s very quiet, isn\u2019t it? Nobody say it\u2019s quiet.');
 
   // It isn't gone. It has a turn at one minute to six, and it's waiting for it.
   s.relief.on = true; s.relief.room = 'roof'; s.relief.held = 1e8; s.relief.next = at('05:59'); hooks(g);
   if (s.todo.length) await g.phase({ until: at('05:36'), done: () => f.points && f.ready && f.driver });
   s.timers = []; if (s.over) return nextTurn(g);
+  if (f.toast && s.t < at('05:30')) { await g.pass(Math.max(s.t, at('05:26'))); if (await g.chat(['graham', 'priya'], [['graham', 'Did anybody ever have that toast?'], ['priya', 'It\u2019s still in the toaster. It\u2019s been in there since half past two.'], ['graham', 'Go on, then.', '~']])) await g.chat(['callum'], [['callum', 'Don\u2019t eat that, Graham.', '~']]); else await g.chat(['graham', 'callum'], [['graham', 'Did anybody ever have that toast?'], ['callum', 'It\u2019s still in the toaster. It\u2019s been in there since half past two.'], ['graham', 'Go on, then.', '~'], ['callum', 'Don\u2019t eat that, Graham.', '~']]); }
   await g.pass(Math.max(s.t, at('05:38'))); s.dawn = 0.45; io.sync(g);
 
   // ---- the first train ----
   io.fx('ringout'); const drv = f.driver || 'K. Tarrow', who = on('callum') ? 'callum' : some()?.id;
-  if (who) await g.say(who, who === 'callum' ? `The screen says that unit sixteen\u2019s ready, and it\u2019s got the driver down as ${drv}. But I\u2019ve rung Dez, and Dez isn\u2019t picking up.` : who === 'priya' ? `The screen says unit sixteen\u2019s ready, and it\u2019s got ${drv} down to drive it. So why isn\u2019t Dez answering?` : `The screen says unit sixteen\u2019s ready, and ${drv}\u2019s down to drive it. Dez isn\u2019t answering, though.`, { facts: f.driver ? [36] : [] });
+  if (who) await g.say(who, who === 'callum' ? `It says unit sixteen\u2019s ready, and it\u2019s got ${drv} down to drive it. Only, I\u2019ve rung Dez to check, and he\u2019s not picking up.` : who === 'priya' ? `The screen says unit sixteen\u2019s ready, and it\u2019s got ${drv} down to drive it. So why isn\u2019t Dez answering?` : `The screen says unit sixteen\u2019s ready, and ${drv}\u2019s down to drive it. Dez isn\u2019t answering, though.`, { facts: f.driver ? [36] : [] });
   else await g.say('you', `The screen says unit sixteen\u2019s ready, with ${drv} down to drive it, and Dez isn\u2019t answering.`, { facts: f.driver ? [36] : [] });
   await g.decide({ id: 'first', kind: 'big', prompt: 'The 05:48 is the first train of the day.', options: [
     { id: 'run', s: 'Run it. On time.', u: 'I think we run it.', k: 'Run it. Just run it.', facts: [35, 36, 27, 31], run: async g => {
       f.first = real() ? 'ok' : '019'; await io.map('line', g, 2);
-      if (real()) { s.line.roads[3] = null; s.line.trains = [...s.line.trains, { id: '2M02', unit: '016', at: 1, to: 0, state: 'run' }]; io.sync(g); await g.say('wendy', 'Saltry panel. Two Mike Zero Two has passed me with its lights on and somebody waving. I waved back.', P); g.conf(6); }
-      else { s.line.trains = [{ id: '2M02', unit: '019', at: 1, to: 0, state: 'run' }]; io.sync(g); io.fx('zsignal'); await g.say('wendy', 'Saltry panel. Something has passed me with its doors open and nobody in it. I have it down as your first train.', P); g.setback(12, 'first'); g.fearAll(12); }
+      if (real()) { s.line.roads[3] = null; s.line.trains = [...s.line.trains, { id: '2M02', unit: '016', at: 1, to: 0, state: 'run' }]; io.sync(g); await g.say('wendy', 'Saltry panel. Two Mike Zero Two has passed me with its lights on and somebody waving. I waved back.', P); g.conf(6); await g.one({ priya: 'Somebody waved? Nobody ever waves at us.', graham: 'On time, and all. Somebody write that down.', callum: 'It\u2019s on time. It\u2019s really on time. I\u2019ll have to check how you spell it.' }, '~'); }
+      else { s.line.trains = [{ id: '2M02', unit: '019', at: 1, to: 0, state: 'run' }]; io.sync(g); io.fx('zsignal'); await g.say('wendy', 'Saltry panel. Something has passed me with its doors open and nobody in it. I have it down as your first train.', P); g.setback(12, 'first'); g.fearAll(12); await g.one({ callum: 'Nobody in it? But I can see it on the screen. It says it\u2019s got a driver.', priya: 'Nobody in it? Then who did I ring?', graham: 'That\u2019s not sixteen. That was never sixteen.' }, { mood: 'scared' }); }
       await io.map('room', g); } },
     { id: 'hold', s: 'Hold it. Nothing moves until somebody\u2019s seen it.', u: 'Can we hold it until somebody\u2019s actually looked at it?', facts: [2, 3, 19], run: async g => {
       await io.map('line', g, 2); await g.pass(at('05:47'));
@@ -50,8 +55,8 @@ export async function chapter6(g) {
   if (g.team().length || f.lost?.length) await g.decide({ id: 'thanks', prompt: 'Ten minutes. The desk\u2019s a mess.', options: [
     { id: 'names', s: 'Thank them. By name.', run: async g => {
       const here = g.team().map(u => PEOPLE[u.id].full), gone = (f.lost || []).filter(id => g.noted(30) || g.protectedPerson(id)).map(id => PEOPLE[id].full);
-      f.thanked = true; f.rememberedLost = gone.length > 0; await g.say('you', `${here.join('. ')}${here.length ? '. Thank you.' : ''}${gone.length ? ` And ${gone.join(', and ')}, who ${gone.length > 1 ? 'aren\u2019t' : 'isn\u2019t'} here.` : ''}`.trim()); for (const u of g.team()) g.trust(u, 6); g.conf(3); } },
-    { id: 'desk', s: 'Clear the desk.', run: g => { f.thanked = false; } }] });
+      f.thanked = true; f.rememberedLost = gone.length > 0; await g.say('you', `${here.join('. ')}${here.length ? '. Thank you.' : ''}${gone.length ? ` And ${gone.join(', and ')}, who ${gone.length > 1 ? 'aren\u2019t' : 'isn\u2019t'} here.` : ''}`.trim()); for (const u of g.team()) g.trust(u, 6); g.conf(3); await g.chat(['graham'], [['graham', 'Steady on.', '~']]); await g.one({ callum: 'You\u2019re welcome. I didn\u2019t do much. I said sorry a lot.', priya: 'Are you all right? You\u2019re being nice.' }, '~'); } },
+    { id: 'desk', s: 'Clear the desk.', run: g => { f.thanked = false; return g.one({ priya: 'Leave the mugs. I\u2019ll do the mugs.', callum: 'I\u2019ll take the mugs. You\u2019ve got enough to carry.', graham: 'Leave that pen. That\u2019s my pen.' }, '~'); } }] });
 
   // ---- two people come to take over ----
   f.variant ??= g.rnd() < 0.5 ? 'phone' : 'door'; await two(g);

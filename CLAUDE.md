@@ -104,6 +104,11 @@ Useful to know:
 - **The game doesn't pull you out of the room to show you The Line.** `io.map('line', g, station)` puts it in the corner. `{ full: true }` still fills the screen, and it's only for the last scene of a night. Tab always shows the whole thing.
 - **Time runs on, it doesn't cut.** Only the first card of a night (the one with a `sub`) has a page to itself. After that, `io.card()` runs the clock on over the room while people walk back to their desks. A jump of 8 minutes or more on a calm night has somebody get up and wander about (`potter()`). That's only the picture: as far as the rules go, they never left.
 - `g.chat(['priya', 'callum'], [['priya', 'What she says.'], ['callum', 'His answer.', '~']])` is a bit of conversation. None of it happens unless everybody in the first list is still about, and `'~'` is a short reaction that goes by itself. It returns whether it happened.
+- `g.one({ priya: '...', callum: '...' }, '~')` is one line from whoever's about: the first one listed who's still here says it. Use it to answer a choice when you can't be sure who's left.
+- Night One has the toast (`f.toast`): Priya puts it on just before the lights go, and somebody remembers it at 05:26.
+- `g.phase({ last: true })` is for the turns you're promised to save somebody once the time's run out. Only you get a turn, and the clock hardly moves. Without it the night used to run on past the start of the next chapter.
+- Somebody too scared to move says so three times a chapter, and after that they mostly don't (`u.stuck`). Searching the same place twice with nothing new to find gives you a different line (`g.looking`).
+- Priya doesn't ask herself a question and then answer it. It was in nearly everything she said, and it got tiring.
 - Night Four has threads that pay off later: the card (`f.card`), Graham's advice (`f.advice`) and the cake (`f.cakeTest`). Keep both ends if you change one.
 - Real people come and go by the stairs: `g.comeIn(id, spot)` brings a visitor up and walks them in, and `io.leave()` walks them out. Never just put a real person in a room. The ones who aren't real are just there, and that's one way you can tell.
 - Two lines in the notebook count as one fact between them if they were written together (`linesFor()` in `core/game.js`). Ask `g.noted(id)` or `g.linesFor(id)`, and don't search the notebook yourself.
