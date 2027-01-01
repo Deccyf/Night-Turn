@@ -2,7 +2,7 @@
 import { at } from '../core/game.js';
 import { nextTurn } from './endings.js';
 import { TEAM } from './people.js';
-import { G, gate, say, signIn, comeUp, goOut, sendDown, whoDown, count, book, said, roam } from './gate.js';
+import { G, gate, signIn, comeUp, goOut, guestTo, sendDown, whoDown, count, roam, upHere } from './gate.js';
 import { hush } from './n2a.js';
 const P = { style: 'phone' }, HOME = { graham: 'fleet', priya: 'crew', callum: 'info' };
 
@@ -36,8 +36,8 @@ async function lisle(g) {
     away: { s: 'I think you\u2019ve got the wrong building.', u: 'I\u2019m sorry. I think you\u2019ve got the wrong building.' } });
   if (r === 'away') { await g.say('lisle', 'Then I\u2019ll do it from here. It\u2019s only a matter of listening.', G); f.piano = 'flat'; g.io.caption('a tuning fork, at the gate. then nothing. then the same note, from inside the building', 'dark'); g.io.fx('piano', 1); g.fearAll(8); return; }
   const e = await comeUp(g, { id: 'lisle', name: 'Ambrose Lisle', key: 'lisle', first: 'Mr Lisle' }, { spot: [8, 10], mins: 12 });
-  g.after(5, '', async g => { g.io.caption('one note, behind the wall. then the same note, a little higher', 'dark'); g.io.fx('piano', 0); if (!e.alone) await g.say(e.with, { you: 'He\u2019s got his ear against the plaster. He\u2019s smiling.', graham: 'He\u2019s got his ear to the wall. It\u2019s answering him.', priya: 'Is he playing it? He\u2019s not touching anything. Then who\u2019s playing it?', callum: 'He\u2019s just stood there with his eyes shut. He hums, and it hums back.' }[e.with], { mood: 'unsure' }); });
-  g.after(12, '', async g => { f.piano = 'tuned'; await g.say('lisle', 'There. She was very flat. Somebody\u2019s been playing her, you know. Quite recently. Quite hard.'); if (e.alone) { await g.say('lisle', 'I\u2019m afraid I lost my way coming back. A gentleman took my arm. His hand was like a tap. He asked me who was on tonight, and I said I was sure I didn\u2019t know.'); g.fearAll(9); s.relief.told = true; }
+  g.after(5, '', async g => { if (!upHere(g, 'lisle')) return; g.io.caption('one note, behind the wall. then the same note, a little higher', 'dark'); g.io.fx('piano', 0); if (!e.alone) await g.say(e.with, { you: 'He\u2019s got his ear against the plaster. He\u2019s smiling.', graham: 'He\u2019s got his ear to the wall. It\u2019s answering him.', priya: 'Is he playing it? He\u2019s not touching anything. Then who\u2019s playing it?', callum: 'He\u2019s just stood there with his eyes shut. He hums, and it hums back.' }[e.with], { mood: 'unsure' }); });
+  g.after(12, '', async g => { if (!upHere(g, 'lisle')) { f.piano = 'flat'; return; } f.piano = 'tuned'; await g.say('lisle', 'There. She was very flat. Somebody\u2019s been playing her, you know. Quite recently. Quite hard.'); if (e.alone) { await g.say('lisle', 'I\u2019m afraid I lost my way coming back. A gentleman took my arm. His hand was like a tap. He asked me who was on tonight, and I said I was sure I didn\u2019t know.'); g.fearAll(9); s.relief.told = true; }
     await g.say('lisle', 'Same night next year, then. Will it be you? It\u2019s usually somebody else.'); await goOut(g, 'lisle'); });
 }
 
@@ -53,7 +53,7 @@ async function joel(g) {
   f.rabbit = 'home'; const thanks = async g => { await g.say('joel', 'He says thank you. He says to thank the other one as well.', r === 'down' ? G : {}); await g.say('joel', 'The one with no coat on.', r === 'down' ? G : {}); g.fearAll(7); };
   if (r === 'down') { const who = await whoDown(g); if (who) { await sendDown(g, who, 7); g.after(5, '', async g => { await thanks(g); g.trust(who, 3); await g.walkTo(who, HOME[who]); }); } return; }
   await comeUp(g, { id: 'joel', name: 'Joel Adair', key: 'joel' }, { spot: [22, 6], mins: 5 });
-  g.after(5, '', async g => { await thanks(g); g.trust('callum', 5); await goOut(g, 'joel'); });
+  g.after(5, '', async g => { if (!upHere(g, 'joel')) return; await thanks(g); g.trust('callum', 5); await goOut(g, 'joel'); });
 }
 
 // ---------- somebody who's been here before ----------
@@ -83,13 +83,13 @@ async function robin(g) {
 // ---------- eleven people ----------
 async function eleven(g) {
   const s = g.s, f = s.flags;
-  const r = await gate(g, { id: 'dunmore', name: 'Pat Dunmore, and ten others', first: 'Pat', key: 'eleven', many: 11, kind: 'big', prompt: 'There\u2019s a crowd at the gate. One of them\u2019s got a cello.', hello: [{ text: 'Right. There\u2019s [[eleven]] of us. We\u2019ve [[walked]] from [[Vennor Road]]. Your bus never came.', facts: [215] }, 'I\u2019ve a man here with a cello, and a lady who\u2019s eighty-one.'],
+  const r = await gate(g, { id: 'dunmore', name: 'Pat Dunmore, and ten others', first: 'Pat', key: 'eleven', many: 11, kind: 'big', prompt: 'There\u2019s a crowd at the gate. One of them\u2019s got a cello.', hello: [{ text: 'Right. There\u2019s [[eleven]] of us. We’ve [[walked]] from [[Vennor Road]]. ' + (f.flood === 'slow' ? 'Your train’s still sat in the water.' : 'Your bus never came.'), facts: [215] }, 'I\u2019ve a man here with a cello, and a lady who\u2019s eighty-one.'],
     asks: [{ id: 'hurt', s: 'Is anybody hurt?', reply: ['We\u2019re wet and we\u2019re cross. That\u2019s better than wet and quiet. We had one who was quiet. I\u2019ve lost track of which one it was.'] }, { id: 'want', s: 'What do you need?', reply: ['A floor. A kettle. Somebody to say sorry and mean it.'] }],
     look: { by: 'callum', lines: ['I can count them. Eleven. No. Hang on, they keep moving. Twelve. No. Eleven.'] },
     down: { s: 'Stay in the shelter by the gate. We\u2019ll get you taxis.', u: 'There\u2019s a shelter by the gate. Can you wait there, and we\u2019ll get you taxis?' }, up: { s: 'Come up, all of you. Bring the cello.', u: 'You\u2019d better all come up.' }, away: { s: 'I can\u2019t have eleven people in here.', u: 'I\u2019m so sorry. I can\u2019t have eleven people in here.' } });
   if (r === 'away') { await g.say('dunmore', 'No. I don\u2019t suppose you can. I\u2019ll want your name.', { ...G, mood: 'cold' }); await g.say('priya', 'She\u2019s eighty-one. Did you hear that part? Were you listening to that part?', { mood: 'cold' }); g.trustAll(-11); g.setback(6, 'eleven'); f.eleven = 'out'; return; }
   if (r === 'down') { f.eleven = 'taxi'; const u = g.unit('priya'); if (u.active) { u.ready = s.t + 9; await g.say('priya', 'Taxis for eleven, and a cello. Does a cello need a seat? It does. Twelve, then.'); } g.trustAll(2); return; }
-  f.eleven = 'in'; const e = signIn(g, 'dunmore', 'Pat Dunmore, and ten others', { guest: true, many: 11 }); s.visitors.push({ id: 'dunmore', pos: [3, 6], face: [1, 0], guest: true }); g.io.sync(g); g.io.fx('crowd'); { const { guestTo } = await import('./gate.js'); await guestTo(g, 'dunmore', [11, 7]); }
+  f.eleven = 'in'; const e = signIn(g, 'dunmore', 'Pat Dunmore, and ten others', { guest: true, many: 11 }); s.visitors.push({ id: 'dunmore', pos: [3, 6], face: [1, 0], guest: true }); g.io.sync(g); g.io.fx('crowd'); await guestTo(g, 'dunmore', [11, 7]);
   await g.say('dunmore', 'We\u2019ll sit along the corridor. Don\u2019t mind us. Is there really a pizza?'); g.trustAll(4); g.fearAll(-6); f.crowd = true; e.with = 'crowd';
 }
 
@@ -111,5 +111,5 @@ async function bea(g) {
   if (r === 'away') { if (s.gate.bea.checked) { await g.say('bea', 'I will. I\u2019ll go home. Thank you for looking. Nobody ever looks.', G); g.trust('priya', 6); } else { await g.say('bea', 'Then who rang him?', G); await g.say('priya', 'She walked here in slippers. Would it have killed us to look?', { mood: 'cold' }); g.trust('priya', -12); g.conf(-4); } return; }
   if (r === 'down') { await sendDown(g, 'priya', 10); g.trust('priya', 6); g.after(9, '', async g => { await g.walkTo('priya', 'crew'); await g.say('priya', 'Is she all right? She\u2019s sat in my car with the heater on. [[Tom]]\u2019s at [[Pell Street]], [[asleep]]. Who rang him? He says you did.', { facts: [216] }); }); return; }
   const e = await comeUp(g, { id: 'bea', name: 'Bea Vane', key: 'bea' }, { spot: [12, 10], mins: 8 });
-  g.after(8, '', async g => { await g.say('bea', 'I\u2019ve washed your mugs. I hope that\u2019s all right. There was one I couldn\u2019t shift. It\u2019s got a name on the bottom, but it\u2019s been scratched out.'); if (!s.gate.bea.checked) await g.say('priya', '[[Tom]]\u2019s at [[Pell Street]]. He\u2019s [[asleep]]. Somebody rang him and told him to come in. He says it was you.', { facts: [216], mood: 'unsure' }); await g.say('bea', 'I\u2019ll go and get him. He can be asleep at home.'); g.trust('priya', 5); g.fearAll(-5); await goOut(g, 'bea'); });
+  g.after(8, '', async g => { if (!upHere(g, 'bea')) return; await g.say('bea', 'I\u2019ve washed your mugs. I hope that\u2019s all right. There was one I couldn\u2019t shift. It\u2019s got a name on the bottom, but it\u2019s been scratched out.'); if (!s.gate.bea.checked) await g.say('priya', '[[Tom]]\u2019s at [[Pell Street]]. He\u2019s [[asleep]]. Somebody rang him and told him to come in. He says it was you.', { facts: [216], mood: 'unsure' }); await g.say('bea', 'I\u2019ll go and get him. He can be asleep at home.'); g.trust('priya', 5); g.fearAll(-5); await goOut(g, 'bea'); });
 }

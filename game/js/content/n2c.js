@@ -4,7 +4,7 @@ import { nextTurn } from './endings.js';
 import * as M from '../core/map.js';
 import { PEOPLE, TEAM } from './people.js';
 import { ROOM } from '../core/abilities.js';
-import { G, gate, say, signIn, goOut, count, book, said, roam, falseIn } from './gate.js';
+import { G, signIn, goOut, count, book, said, roam, falseIn, upHere } from './gate.js';
 import { hush } from './n2a.js';
 const P = { style: 'phone' }, HOME = { graham: 'fleet', priya: 'crew', callum: 'info' };
 const PLANT = { graham: 'Been here the whole time.', priya: 'Where would I go? I\u2019ve been sat here.', callum: 'I\u2019m here. I\u2019m fine. I\u2019m just here.' }; // said out loud, word for word, at supper
@@ -14,13 +14,13 @@ export async function oneMore(g) {
   g.place('you', 'duty'); for (const id of TEAM) if (s.units[id].active) { g.place(id, HOME[id], [0, -1]); s.units[id].ready = 0; s.units[id].busy = 0; } s.units.you.ready = 0;
   s.power = 'half'; s.emOut = { stairs: true, equip: true }; s.lights = {}; s.flick = {}; s.line.trains = []; io.sync(g);
   await io.card({ time: '02:36', title: 'One more than you\u2019ve got', n: 9, night: 2 }, g); io.fx('lightsout'); io.music('night');
-  await g.say(s.units.graham.active ? 'graham' : g.team()[0].id, 'Half the power\u2019s gone, and the gate\u2019s on that half. No [[power]], no lock. The [[gate]] [[fails open]]. I said so when they fitted it.', { facts: [217] });
+  await g.say(s.units.graham.active ? 'graham' : g.team()[0]?.id || 'you', 'Half the power\u2019s gone, and the gate\u2019s on that half. No [[power]], no lock. The [[gate]] [[fails open]]. I said so when they fitted it.', { facts: [217] });
   if (f.crowd) await g.say('dunmore', 'Is it meant to do that? Only, we\u2019ve got the eighty-one-year-old doing a sing-song.');
-  if (f.robin === 'in') { await g.say('robin', 'Is this when I\u2019m needed?'); await g.say('priya', 'No. Is it? No.'); }
+  if (f.robin === 'in') { await g.say('robin', 'Is this when I\u2019m needed?'); await g.say('priya', 'Needed for what? No. Not yet.'); }
   const X = await shutGate(g); if (s.over) return nextTurn(g);
   s.todo = [{ id: 'gate', text: 'Get everybody back in the room' }, { id: 'light', text: 'Keep the lights on' }]; if (X === 'leave') s.todo.shift(); io.sync(g);
 
-  g.breaker = async (u, mins) => { const dark = ['control', 'corridor', 'kitchen', 'stairs', 'equip'].filter(k => s.emOut[k] || s.power === 'emergency' && !s.lights[k]); const k = dark.length > 1 ? await io.pickRoom(dark, 'Which room gets its light back?', g) : dark[0]; if (!k) return false; await g.say(u.id, { graham: 'Got it. Give me a minute.', you: 'It\u2019s one of these. It\u2019s this one. It\u2019s this one.' }[u.id] || 'Is it this one? It\u2019s this one.'); g.after(mins, 'Breaker', async g => { s.emOut[k] = false; s.lights[k] = false; s.flick[k] = 0; io.fx('mainsback'); io.sync(g); io.caption(`the light comes back on in ${ROOM[k]}`, 'soft'); g.fearAll(-5); }); };
+  g.breaker = async (u, mins) => { const dark = ['control', 'corridor', 'kitchen', 'stairs', 'equip'].filter(k => s.emOut[k] || s.power === 'emergency' && !s.lights[k]); const k = dark.length > 1 ? await io.pickRoom(dark, 'Which room gets its light back?', g) : dark[0]; if (!k) return false; await g.say(u.id, { graham: g.vary('gotit', ['Got it. Give me a minute.', 'I see which one it is. Hold on.', 'That one again. Right.']), you: 'It\u2019s one of these. It\u2019s this one. It\u2019s this one.' }[u.id] || 'Is it this one? It\u2019s this one.'); g.after(mins, 'Breaker', async g => { s.emOut[k] = false; s.lights[k] = false; s.flick[k] = 0; io.fx('mainsback'); io.sync(g); io.caption(`the light comes back on in ${ROOM[k]}`, 'soft'); g.fearAll(-5); }); };
   g.falseCall = () => ring(g); g.speech = n => [{ s: 'Everyone we signed in, we sign out. That\u2019s all tonight is. It\u2019s a list.', u: 'It\u2019s just a list. We get to the bottom of the list, and then it\u2019s morning.', k: 'Who\u2019s on the list? Read me the list.' }, { s: 'If it\u2019s wet, it\u2019s real. If it\u2019s dry, it isn\u2019t ours.', u: 'Look for wet shoes. I mean it. Look at their shoes.', k: 'Is anyone wet? Is anyone in here wet?' }][Math.min(n - 1, 1)];
 
   if (X && X !== 'leave' && X !== 'you') g.when('02:49', '', g => double(g, X));
@@ -110,12 +110,12 @@ async function cattAgain(g) {
   const s = g.s, f = s.flags, io = g.io; if (!s.phones) return; io.fx('ring', 'desk'); const l = s.said.find(x => x.who === 'catt' && /at this moment/.test(x.text))?.text || 'How many people are in the building at this moment? Not roughly.';
   await g.say('catt', l, { ...P, wrong: true, quiet: true });
   await g.decide({ id: 'catt3', kind: 'big', prompt: 'It\u2019s Mr Catt. On the desk phone.', options: [
-    { id: 'tell', s: 'Hang on, I\u2019ll count.', u: 'Um. Hang on. I\u2019ll count.', run: async g => { f.toldCount = true; await count(g, 'count_false', 'How many?'); await g.say('catt', 'That\u2019s what I make it.', { ...P, wrong: true, quiet: true }); s.relief.next = s.t + 1; g.fearAll(8); g.conf(-5); } },
+    { id: 'tell', s: 'Hang on, I\u2019ll count.', u: 'Um. Hang on. I\u2019ll count.', run: async g => { f.toldCount = true; await count(g, 'count_false', 'How many?'); await g.say('catt', s.said.some(l => l.who === 'catt' && /That’s what I make it/.test(l.text)) ? 'That’s what I make it.' : 'I make it something else.', { ...P, wrong: true, quiet: true }); s.relief.next = s.t + 1; g.fearAll(8); g.conf(-5); } },
     { id: 'asked', s: 'You\u2019ve already asked me that. Word for word.', u: 'You asked me that already. You used the same words.', needs: 'calm', facts: [211], run: async g => { await g.say('catt', '', { ...P, ms: 2400, wrong: true, quiet: true }); g.conf(5); s.relief.next += 6; } },
     { id: 'car', s: 'Flash your headlights.', u: 'Could you flash your headlights for me?', run: async g => { io.caption('outside, a car flashes its headlights. twice', 'soft'); await io.wait(700); io.caption('on the phone, nobody has moved', 'dark'); await io.wait(900); await g.say('you', 'Then who\u2019s this?'); g.conf(3); s.relief.next += 3; } }] });
 }
 async function ring(g) {
-  const s = g.s, io = g.io; io.fx('ring', 'desk'); const who = g.pick(['maureen', 'wendy', 'kit', 'hanne'].filter(w => s.said.some(l => l.who === w))) || 'wendy', l = said(g, x => x.who === who);
+  const s = g.s, io = g.io; io.fx('ring', 'desk'); const who = g.pick(['maureen', 'wendy', 'kit', 'hanne'].filter(w => s.said.some(l => l.who === w && l.text.length > 8 && l.text.length < 74))) || 'maureen', l = said(g, x => x.who === who);
   await g.say(who, l, { ...P, wrong: true, quiet: true });
   await g.decide({ id: 'ring2', prompt: `It sounds like ${PEOPLE[who].first}.`, options: [
     { id: 'else', s: 'Say something else.', u: 'Could you say something else?', needs: 'calm', run: async g => { await g.say(who, l, { ...P, wrong: true, quiet: true }); g.conf(3); s.relief.next += 3; } }, { id: 'hang', s: 'Put it down.', run: g => { g.conf(-1); } }, { id: 'yes', s: 'Yes. Go on.', run: async g => { g.decay(); g.conf(-4); g.fearAll(6); io.caption('it listens to you. you can hear it writing', 'dark'); s.relief.next = Math.max(s.t + 1, s.relief.next - 3); } }] });
@@ -132,7 +132,7 @@ async function busHere(g) {
 
 // ---------- the one who writes things down ----------
 async function robinNotes(g) {
-  const s = g.s, f = s.flags; await g.say('robin', 'I\u2019ve been writing it down as it happens. I\u2019m meant to. Would you like to see?');
+  const s = g.s, f = s.flags; if (!upHere(g, 'robin')) return; await g.say('robin', 'I\u2019ve been writing it down as it happens. I\u2019m meant to. Would you like to see?');
   await g.decide({ id: 'robin2', prompt: 'It\u2019s very neat handwriting.', options: [
     { id: 'read', s: 'Show me.', run: async g => { const fixed = s.altered.splice(0, 4).length; g.io.sync(g); g.conf(4); await g.say('robin', fixed ? 'You\u2019d got one or two things turned round. I\u2019ve put them the way they were.' : 'You\u2019d got it all right already. I don\u2019t often see that.'); await g.say('you', { s: 'The last line\u2019s for half past five. It\u2019s ten to four.', u: 'This last line says half past five. It\u2019s only ten to four?', k: 'This hasn\u2019t happened yet. Why have you written this?' }); await g.say('robin', 'Oh. That\u2019s only so I don\u2019t forget. It says, \u201cThe controller goes to look.\u201d'); f.robinRead = true; g.fearAll(4); } },
     { id: 'no', s: 'No. Thank you.', run: async g => { await g.say('robin', 'I\u2019ll leave it on the side.'); g.conf(1); } }] });
@@ -140,7 +140,7 @@ async function robinNotes(g) {
 
 // ---------- somebody reads the book ----------
 async function theList(g) {
-  const s = g.s, f = s.flags, io = g.io; if (!s.phones) return; io.fx('ring', 'desk'); const at_ = { style: 'phone', wrong: true, quiet: true, noFace: true }, names = ['Maureen', ...g.team().map(u => PEOPLE[u.id].full)];
+  const s = g.s, f = s.flags, io = g.io; if (!s.phones) return; io.fx('ring', 'desk'); const at_ = { style: 'phone', wrong: true, quiet: true, noFace: true };
   await g.say('maureen', g.team().map(u => PEOPLE[u.id].full).join('. ') + '.', at_); await g.say('maureen', 'You\u2019re line one.', at_);
   await g.decide({ id: 'list', kind: 'big', prompt: 'It\u2019s reading from the book. It\u2019s got to your name, and it\u2019s waiting for a time.', options: [
     { id: 'six', s: 'Six o\u2019clock. Not before.', u: 'Six o\u2019clock. It says six o\u2019clock.', facts: [201], run: async g => { g.conf(6); s.relief.next += 8; await g.say('maureen', 'It\u2019s underlined twice.', at_); } },

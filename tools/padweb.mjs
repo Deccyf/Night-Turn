@@ -1,0 +1,24 @@
+// Plays the early turn in the real page with nothing but a controller. node tools/padweb.mjs
+import { chromium } from 'playwright-core'; import { serve } from './serve.mjs';
+const port = 8700 + Math.floor(Math.random() * 90); await serve(port); const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: 1280, height: 720 } }), errs = []; p.on('pageerror', e => errs.push(e.message + (e.stack || '').split('\n')[1]));
+await p.addInitScript(() => { window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 110); window.__pad = { id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e)', buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0] }; navigator.getGamepads = () => [window.__pad]; if (!localStorage.getItem('nightturn.name')) { localStorage.setItem('nightturn.name', '"Sam Carter"'); localStorage.setItem('nightturn.settings', JSON.stringify({ instant: 1, volume: 0, quality: 'low' })); } });
+const frames = async n => { const f = await p.evaluate(() => __nt.scene.fr); await p.waitForFunction(x => __nt.scene.fr >= x, f + n, { timeout: 60000, polling: 50 }); }; // this machine can be slow to draw, so hold each button until the game's had a chance to see it
+const press = async (i, n = 1) => { for (let k = 0; k < n; k++) { for (const on of [true, false]) { await p.evaluate(([i, on]) => { __pad.buttons[i].pressed = on; __pad.buttons[i].value = on ? 1 : 0; }, [i, on]); await frames(2); } } }, stick = async (x, y, ms) => { await p.evaluate(a => { __pad.axes = [...a, 0, 0]; }, [x, y]); await p.waitForTimeout(ms); await frames(2); await p.evaluate(() => { __pad.axes = [0, 0, 0, 0]; }); await frames(2); };
+const A = 0, B = 1, X = 2, Y = 3, LB = 4, MENU = 9, UP = 12, DOWN = 13;
+await p.goto(`http://localhost:${port}/`); await p.waitForFunction(() => window.__nt && document.querySelector('#menu nav button'), null, { timeout: 200000 }); await p.waitForTimeout(1000); await press(A);
+let last = '', wrote = 0, menu = 0; const t0 = Date.now();
+while (Date.now() - t0 < 2400000) {
+  const s = await p.evaluate(() => { const $ = i => document.getElementById(i), v = i => $(i) && !$(i).hidden; return { end: !!document.querySelector('.endcard'), coach: v('coach') ? $('coach').firstChild.innerText.replace(/\n/g, ' | ') : '', teach: __nt.ui.teach, bubble: v('bubble') ? $('who').textContent + ': ' + $('text').textContent : '', choose: v('choose') ? [...document.querySelectorAll('#choose .opts button')].map(b => b.innerText) : null, at: document.activeElement?.innerText?.slice(0, 40), panel: v('panel'), tiles: !!__nt.ui.tiles, tokens: __nt.ui.now?.tokens?.length || 0, noted: __nt.g?.noted?.(501) }; });
+  if (s.end) { console.log('FINISHED with a controller', Math.round((Date.now() - t0) / 1000) + 's'); await press(A); await p.waitForTimeout(800); console.log('back on the menu:', await p.evaluate(() => !!document.querySelector('#menu nav button'))); break; }
+  if (s.coach && s.coach !== last) { last = s.coach; console.log('*', s.coach.slice(0, 120)); }
+  if (s.bubble && !menu) { menu = 1; await press(MENU); const o = await p.evaluate(() => __nt.ui.settingsOpen); await press(DOWN, 2); await press(B); console.log('settings open and shut:', o, !(await p.evaluate(() => !!__nt.ui.settingsOpen))); continue; }
+  if (s.teach) { const k = /Looking/.test(s.coach) ? LB : /The Line/.test(s.coach) ? Y : /camera/.test(s.coach) ? 11 : null; if (k != null) await press(k); await p.waitForTimeout(700); continue; }
+  if (s.choose) { await p.waitForTimeout(350); const i = Math.max(0, s.choose.findIndex(t => /seaside|Cold Ashing|umbrella in it|Take the umbrella|end peg/.test(t))); if (i % 2) await stick(0, 1, 150); else await press(DOWN, i); const at = await p.evaluate(() => document.activeElement?.innerText?.replace(/\n/g, ' ').slice(0, 50)); console.log('  >', at); await press(A); }
+  else if (s.tiles) { await stick(1, 0, 700); await stick(0, -1, 500); await press(A); if (await p.evaluate(() => !!__nt.ui.tiles)) await press(B); }
+  else if (s.panel) await press(A);
+  else if (s.bubble && s.tokens && !s.noted && /Ellen/.test(s.bubble) && wrote < 3) { wrote++; await press(X); for (let k = s.tokens; k >= 1; k--) { await press(UP, k); await press(A); } console.log('  notebook says:', await p.evaluate(() => document.getElementById('note').value)); await press(DOWN); await press(A); await p.waitForTimeout(400); console.log('  written down:', await p.evaluate(() => __nt.g.noted(501))); await press(B); }
+  else if (s.bubble) await press(A); else await p.waitForTimeout(300);
+  if (errs.length) { console.log('ERRORS', errs); break; }
+}
+await b.close(); process.exit(errs.length ? 1 : 0);

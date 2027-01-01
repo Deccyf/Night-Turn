@@ -15,19 +15,27 @@ export function read(text) {
   let s = ' ' + String(text).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, '') + ' ';
   const times = new Set(), nums = new Set();
   const addT = (h, m) => { h = +h; m = +m; if (h < 24 && m < 60) times.add(String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0')); };
+  s = s.replace(/\b(\d{1,2})[:.]?(\d{2})\s*(am|pm)\b/g, (_, h, m, p) => { addT(p === 'pm' ? (+h % 12) + 12 : +h % 12, m); return ' '; });
   s = s.replace(/\b(\d{1,2})\s*[:.]\s*(\d{2})\b/g, (_, h, m) => { addT(h, m); return ' '; });
   s = s.replace(/\b(\d{1,2})\s*(am|pm)\b/g, (_, h, p) => { addT(p === 'pm' ? (+h % 12) + 12 : +h % 12, 0); return ' '; });
   s = s.replace(/\b(\d{1,2})\s*o\s*clock\b/g, (_, h) => { addT(h, 0); return ' ' + h + ' '; });
   s = s.replace(/\b368[\s-]?0(\d\d)\b/g, (_, u) => ' ' + u + ' ');
   const words = s.replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
   for (const w of words) {
-    if (/^\d+$/.test(w)) { nums.add(+w); if (w.length === 4) addT(w.slice(0, 2), w.slice(2)); }
+    if (/^\d+$/.test(w)) { nums.add(+w); if (w.length === 4) addT(w.slice(0, 2), w.slice(2)); else if (w.length === 3 && w[0] !== '0') addT(w[0], w.slice(1)); }
     else if (w in WORDS) nums.add(WORDS[w]);
   }
   // spoken digits: "one nine" is 19, "oh oh four" is 4
   for (let i = 0, run = ''; i <= words.length; i++) { const w = words[i], d = w === 'oh' ? 0 : w in WORDS && WORDS[w] < 10 ? WORDS[w] : null; if (d !== null && w !== undefined) run += d; else { if (run.length > 1) nums.add(+run); run = ''; } }
   for (let i = 0; i < words.length - 1; i++) if (WORDS[words[i]] >= 20 && WORDS[words[i + 1]] < 10) nums.add(WORDS[words[i]] + WORDS[words[i + 1]]);
   for (let i = 1; i < words.length; i++) if (words[i] === 'hundred') { const w = words[i - 1], d = /^\d$/.test(w) ? +w : w === 'a' ? 1 : WORDS[w]; if (d > 0 && d < 10) nums.add(d * 100); }
+  // times said out loud: half past four, half four, quarter to six, twenty past five, eight minutes to ten
+  { const num = w => w == null ? null : w === 'midnight' ? 12 : /^\d{1,2}$/.test(w) ? +w : w in WORDS ? WORDS[w] : null, both = (h, m) => { h = ((h % 12) + 12) % 12; addT(h, m); addT(h + 12, m); };
+    words.forEach((w, i) => {
+      if (w === 'half') { const h = num(words[i + 1] === 'past' ? words[i + 2] : words[i + 1]); if (h > 0 && h < 13) both(h, 30); return; }
+      if (w !== 'past' && w !== 'to') return; const h = num(words[i + 1]); if (!(h > 0 && h < 13)) return; let j = i - 1; if (/^min(ute)?s?$/.test(words[j])) j--;
+      let m = words[j] === 'quarter' ? 15 : num(words[j]); if (m == null) return; if (WORDS[words[j - 1]] === 20 && m < 10) m += 20; if (m > 0 && m < 60) w === 'past' ? both(h, m) : both(h - 1, 60 - m);
+    }); }
   return { words, nums, times };
 }
 const hasWord = (n, w) => n.words.some(x => x === w || (w.length >= 5 && lev(x, w) <= (w.length >= 8 ? 2 : 1)) || (w.length >= 4 && x.length > w.length && x.length <= w.length + 2 && x.startsWith(w)));

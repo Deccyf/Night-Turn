@@ -28,6 +28,7 @@ It's planned as four nights in a row, because the owner works four on the bounce
 - At most four jump scares, all behind `opts.scares`. All flashing behind the "Flashing" setting.
 - **The early turn has no horror in it at all.** The owner asked for that. No false people, no clean bubbles, nothing strange. It's never saved as a night, and what you did with it is in `s.early`. Maureen is cross with you on Night One if you skipped it.
 - **Being tired is never a number**, and it's never a trap. The mug shows it, coffee is always possible, a misread word in an email won't keep still, and it can always be read again. Nothing bites in the early turn, after it gets light, or in the last half hour. Blur and lag can be turned off in Settings, and the rest of it still works.
+- **What you see when you're tired is in your head** (`content/tired.js`). Most of it does nothing, and some of it takes a bit more out of you. "Leave it alone" never costs anything. It's never frightening, nobody else mentions it, and it never uses shadows, blinking or wet coats, because those mean something on other nights.
 - **Oddities never matter** (`content/odd.js`): no choices, nothing to write down, no effect on trust, fear or the clock. They're the one thing that isn't real and can say new lines, because nobody is ever asked to tell them apart from anybody.
 - Night One stays under 60 minutes. The others aim for 30 to 45.
 - The look is inspired by modern tactics games, Silent Hill and Crow Country. Take inspiration only: don't copy their characters, music, logos, menus or art.
@@ -41,7 +42,8 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | `core/game.js` | The night: clock (minutes since 22:00, `at('02:36')`), turn order, timers, confidence, fear, trust, fading, forgetting (`decay`, `drift`), saving |
 | `core/abilities.js` | What each person can do on their turn |
 | `core/map.js` | The room grid, walking, doors, the ladder and the roof |
-| `core/notes.js` | Decides whether a note counts as having written a fact down |
+| `core/notes.js` | Decides whether a note counts as having written a fact down. It understands "half past four", "half four" and "twenty past five" as well as 04:30 |
+| `core/record.js` | What one night remembers for the next, and which lines you really heard (so Night Four never asks about one you didn't) |
 | `content/ch1.js` to `ch6.js` | The six chapters. Each exports one async function that takes the game |
 | `content/mind.js` | The four mind games: nobody agrees, the night repeats, it learns you, and the answer that isn't yours |
 | `content/facts.js` | The 36 facts: what's true, what they turn into, and the words that count as noting them |
@@ -55,6 +57,7 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | `content/facts3.js` | Facts for Night Three (301 on) and Night Four (401 on) |
 | `content/early.js` | Your last early turn: how people learn to play. Also Maureen's mood on Night One |
 | `content/awake.js` | Staying awake: the mug, coffee, food, not being able to decide, and dropping off |
+| `content/tired.js` | The daft things you see and think when you're tired: twenty of them, and never more than six in a night |
 | `content/mail.js` | Emails, and what you think they say when you're tired |
 | `content/odd.js` | The train that isn't booked, and the passengers who aren't anything |
 | `content/day.js` | The short days at home between nights |
@@ -71,13 +74,18 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | `view/nights.js` | The unbooked train, the board, the storm, the platform that isn't on the map, and the three old notebooks |
 | `view/ui.js` | Bubbles, notebook, choices, turn panel, settings |
 | `view/controls.js` | The drawn keyboard, mouse and controller |
-| `view/audio.js` | Every sound, made in code |
+| `view/audio.js` | Every sound, made in code, and the piano: three short tunes for the menu, the dawn and the sad bits, written for this game |
 
 Useful to know:
 
 - `s.power` is `main`, `emergency`, `off` or `half` (mains on, but rooms can be switched off through `s.emOut`).
 - `s.chapter` is how far along the night is (it sets the mood and what people can do). `s.night` is which night, and `s.part` is the chapter number the player sees. Night Two is parts 7 to 10, Night Three 11 to 14, Night Four 15 to 18, and each of them runs `s.chapter` 2 to 5.
 - `g.phase({ quiet: true })` skips empty time: the clock goes straight to the next thing that happens.
+- Leaving part way through (Settings, "Leave the night") works by giving each sitting its own `ui.session()`. Once you've left, everything it was waiting for stops for good. Never hand a `Game` the bare `ui`.
+- `g.phase({ roam: true })` only skips empty time if you finish a turn without doing anything. It's for searching a room.
+- There's something to eat in your desk, two things a night (`drawer()` and `FOOD` in `content/awake.js`). "Open your drawer" is always on the list from the last trains on.
+- Somebody who's gone can't talk: `g.say` drops the line, and the sweep complains about it. Give the line to whoever's left (`by()` in `n3b.js`).
+- Use `g.vary('name', [...])` for anything that can be said more than once in a night, not `g.pick`.
 - `s.dawn` runs from 0 to 1 and blends in the sunrise lighting.
 - `s.flags` holds what the player has decided. Read a fact with `g.F(id)`, never `FACTS[id]`, because three of them depend on earlier choices.
 - `g.decide()` is a choice, `g.say()` a bubble, `g.phase()` a stretch of turns, `g.when()` and `g.after()` are timers.
@@ -89,6 +97,9 @@ npm install
 npm start                                     # play at http://localhost:8080
 npm run bots                                  # hundreds of nights by three kinds of player: timings, survival, endings
 npm run endings                               # proves Night One's endings can be reached by playing
+node tools/sweep.mjs 60                       # plays 60 whole weeks trying every answer and action, and complains about anything wrong: people talking who aren't there, blank bubbles, lines The Relief never heard, clocks going backwards. Add "times", "repeats" or "never" for lists to read
+GONE=1 node tools/sweep.mjs 40                # the same, but somebody walks out late on every night
+node tools/tiredshots.mjs 1280 720            # photographs what you see when you're tired, and the drawer. Add names (small,big,train) for just those
 node tools/odds.mjs 100 careful normal        # how nights end, in detail. Also: none, guess; easy, hard
 node tools/night.mjs 3 odds 60 careful        # the same for Nights Two, Three or Four. Or, to read one through: node tools/night.mjs 4 read careful 1
 NOCUP=1 node tools/night.mjs 4 odds 60 careful # the same, for somebody who never has a coffee
@@ -98,6 +109,9 @@ node tools/n2shots.mjs 1280 720               # photographs the gate, the yard, 
 node tools/n3shots.mjs 1280 720               # photographs the board, the old notebooks, and Night Four's last scenes
 node tools/earlyweb.mjs 1280 720              # plays the early turn in the real page by doing what the yellow box says
 node tools/early.mjs                          # the early turn's words, and what Maureen says about it
+node tools/leave.mjs                          # leaves nights at awkward moments, and makes sure nothing from them turns up later
+node tools/padweb.mjs                         # plays the early turn with nothing but a controller
+node tools/pagecheck.mjs                      # opens the page the way GitHub serves it, then again with no internet (needs it served at localhost:8790/Night-Turn/)
 node tools/menu.mjs                           # photographs the menu, the list of nights and the credits
 node tools/mind.mjs                           # plays each mind game in the real page and photographs it
 node tools/tour.mjs 1280 720                  # photographs the roof, sunrise, torch and endings
@@ -107,7 +121,7 @@ node tools/ctl.mjs 1920 1080                  # photographs the controls pages
 
 `playweb.mjs` and the photo tools need Chrome. Set `CHROME` to its path if it isn't at `/usr/bin/google-chrome`. Pictures go in `shots/`.
 
-After changing anything in `core/` or `content/`, run the bots and the endings test. On Normal, a careful player should get out about 8 nights in 10, in under 60 minutes, usually at some cost. A player with no notes can finish, but it should be brutal.
+After changing anything in `core/` or `content/`, run the sweep, the bots and the endings test. On Normal, a careful player should get out about 8 nights in 10, in under 60 minutes, usually at some cost. A player with no notes can finish, but it should be brutal.
 
 ## The web page
 

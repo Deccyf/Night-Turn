@@ -21,11 +21,11 @@ export async function ownThing(g, u) {
   u.ownT = s.t + 9; g.stats.own = (g.stats.own || 0) + 1; const L = OWN[u.id], kinds = [];
   if (s.phones && !f.dismissed && low < 32 && s.t > (f.toldT || 0)) kinds.push('tell', 'tell');
   const can = ['rollcall', 'listen', 'screens', 'panels', 'diagnose', 'announce'].filter(id => g.abilities(u).includes(id) && !g.why(id, u)); if (can.length) kinds.push('act');
-  if (g.roomOf(u) === 'control') kinds.push('away'); if (!kinds.length) { await g.say(u.id, g.pick(L.act), { mood: 'cold' }); u.ready = s.t + 8; return true; }
+  if (g.roomOf(u) === 'control') kinds.push('away'); if (!kinds.length) { await g.say(u.id, g.vary('act' + u.id, L.act), { mood: 'cold' }); u.ready = s.t + 8; return true; }
   const k = g.pick(kinds);
-  if (k === 'tell') { f.told = (f.told || 0) + 1; f.toldBy = u.id; f.toldT = s.t + 24; g.io.caption(`${PEOPLE[u.id].first} is on the phone, back turned to you`, 'dark'); await g.say(u.id, g.pick(L.tell), { mood: 'cold' }); g.conf(-3); }
-  else if (k === 'away') { await g.say(u.id, g.pick(L.away), { mood: 'cold' }); const p = M.path(g.grid(), u.pos, M.SPOTS[HIDE[u.id]], g.blocker(u)); if (p && p.length > 1) await g.walk(u, p.slice(0, 7)); if (!g.lit(g.roomOf(u))) g.fear(u, 10); }
-  else { await g.say(u.id, g.pick(L.act), { mood: 'cold' }); await ABILITIES[g.pick(can)].run(g, u, {}); }
+  if (k === 'tell') { f.told = (f.told || 0) + 1; f.toldBy = u.id; f.toldT = s.t + 24; g.io.caption(`${PEOPLE[u.id].first} is on the phone, back turned to you`, 'dark'); await g.say(u.id, g.vary('tell' + u.id, L.tell), { mood: 'cold' }); g.conf(-3); }
+  else if (k === 'away') { await g.say(u.id, g.vary('away' + u.id, L.away), { mood: 'cold' }); const p = M.path(g.grid(), u.pos, M.SPOTS[HIDE[u.id]], g.blocker(u)); if (p && p.length > 1) await g.walk(u, p.slice(0, 7)); if (!g.lit(g.roomOf(u))) g.fear(u, 10); }
+  else { await g.say(u.id, g.vary('act' + u.id, L.act), { mood: 'cold' }); await ABILITIES[g.pick(can)].run(g, u, {}); }
   u.ready = s.t + 8; return true;
 }
 

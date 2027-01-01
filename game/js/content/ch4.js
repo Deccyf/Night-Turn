@@ -96,7 +96,7 @@ function setup(g) {
       await g.say('you', 'A rota, taped to the back of the rack. 2011. Three names, typed. A fourth in pencil, nearly gone. [[Tarrow]].', { facts: [25] });
       g.conf(3);
     } else if (room === 'kitchen') await g.say('you', g.s.falseDoor ? 'Two doors. I came in by one of them.' : { s: '[[One door]]. I came in by it, and I\u2019m going out by it.', u: '[[One door]] in the [[kitchen]]. Just the one.', k: '[[One door]]. Is it? Yes. [[Kitchen]], one door.' }, { facts: g.s.falseDoor ? [] : [24] });
-    else if (room === 'corridor') await g.say('you', 'The carpet\u2019s wet, but only in the middle. About the size of a person.');
+    else if (room === 'corridor') await g.say('you', 'The floor’s wet, but only in the middle. About the size of a person.');
     else if (room === 'stairs') await stairs(g);
     else await g.say('you', { s: 'Four desks. Four chairs. Whoever\u2019s missing, I\u2019d know.', u: 'Four desks. Four chairs. I keep counting them.', k: 'There\u2019s a chair I don\u2019t recognise.' });
   };
@@ -154,8 +154,8 @@ function events(g) {
     P('callum').fear = 88; await g.say('callum', 'We apologise for the delay to this service. This is due to someone standing in the corridor.', { mood: 'scared' });
     await g.decide({ id: 'callum', kind: 'big', prompt: 'Callum isn\u2019t moving.', options: [
       { id: 'go', s: 'I\u2019m coming to get you.', u: 'Stay there. I\u2019ll come. I\u2019m coming.', run: async g => {
-        await g.walkTo('you', near(g, P('callum'))); g.you.ready = s.t + 9; g.fear('callum', -70); g.trust('callum', 26);
-        await g.say('callum', 'You came. Sorry. You came all the way down here.'); } },
+        const far = g.roomOf(P('callum')) !== 'control'; await g.walkTo('you', near(g, P('callum'))); g.you.ready = s.t + 9; g.fear('callum', -70); g.trust('callum', 26);
+        await g.say('callum', far ? 'You came. Sorry. You came all the way down here.' : 'You came over. Sorry. I thought there was somebody stood behind me.'); } },
       { id: 'priya', s: 'Priya, you\u2019re closest. Bring him in.', u: 'Priya? Could you get him?', if: g => P('priya').active && !g.frozen(P('priya')), run: async g => {
         await g.walkTo('priya', near(g, P('callum'))); g.fear('callum', -45); g.fear('priya', 24); P('priya').ready = s.t + 6;
         await g.say('priya', 'I\u2019ve got him. Who\u2019s that behind him? Is that a coat? Tell me it\u2019s a coat.', { mood: 'scared' }); f.priyaSaw = true; if (s.relief.room !== 'roof') io.fx('mark', s.relief.room); } },

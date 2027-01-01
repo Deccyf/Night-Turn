@@ -1,4 +1,11 @@
 // Every sound is made here in code. Nothing recorded, so nothing to license.
+// ---------- the piano ----------
+// Written for this game, and played by the code below: [seconds, [note, when, how hard], ...]. 60 is middle C.
+const TUNES = {
+  title: [[6.4, [45, 0, .8], [64, 1.6, .7], [72, 3.2, .6]], [6.4, [45, 0, .6], [65, 1.6, .7], [72, 3.2, .6]], [6.4, [41, 0, .8], [64, 1.6, .7], [71, 3.2, .6]], [7.6, [40, 0, .8], [64, 1.6, .6], [68, 3.2, .7]], [6.4, [38, 0, .8], [62, 1.6, .7], [69, 3.2, .6]], [6.4, [45, 0, .7], [60, 1.6, .6], [69, 3.2, .6]], [6.4, [40, 0, .8], [62, 1.6, .6], [68, 3.2, .6]], [9.5, [45, 0, .8], [57, .9, .4], [64, 1.8, .4]]],
+  sorrow: [[4.8, [45, 0, .8], [52, 1.2, .5], [57, 2.4, .5], [72, 0, .9], [71, 2.4, .7], [69, 3.6, .7]], [4.8, [41, 0, .8], [48, 1.2, .5], [57, 2.4, .5], [69, 0, .8], [72, 2.4, .8]], [4.8, [48, 0, .8], [55, 1.2, .5], [64, 2.4, .4], [76, 0, .9], [74, 2.4, .7], [72, 3.6, .7]], [5.2, [40, 0, .8], [47, 1.2, .5], [56, 2.4, .5], [71, 0, .8]], [4.8, [45, 0, .8], [52, 1.2, .5], [60, 2.4, .4], [76, 0, .9], [72, 2.4, .7]], [4.8, [50, 0, .8], [57, 1.2, .5], [65, 2.4, .4], [74, 0, .8], [77, 2.4, .9], [76, 3.6, .7]], [4.8, [40, 0, .8], [47, 1.2, .5], [56, 2.4, .5], [74, 0, .8], [71, 2.4, .7]], [7.6, [45, 0, .8], [52, 1.2, .5], [60, 2.4, .4], [69, 0, .8]]],
+  dawn: [[5.6, [48, 0, .7], [55, 1.4, .5], [64, 2.8, .5], [67, 3.7, .7]], [5.6, [45, 0, .7], [52, 1.4, .5], [60, 2.8, .5], [76, 3.7, .6]], [5.6, [41, 0, .7], [48, 1.4, .5], [57, 2.8, .5], [72, 3.7, .7]], [6.2, [43, 0, .7], [50, 1.4, .5], [60, 2.8, .5], [59, 4.2, .5]], [5.6, [48, 0, .7], [55, 1.4, .5], [64, 2.8, .5], [74, 3.7, .6]], [5.6, [40, 0, .7], [47, 1.4, .5], [55, 2.8, .5], [71, 3.7, .6]], [5.6, [41, 0, .7], [48, 1.4, .5], [57, 2.8, .4], [69, 2.8, .6], [67, 4.2, .6]], [12, [48, 0, .7], [55, 1.4, .4], [64, 2.8, .4]]],
+};
 export class Sound {
   constructor(set) { this.set = set; this.on = false; }
   start() {
@@ -11,6 +18,19 @@ export class Sound {
     this.low = c.createGain(); this.low.gain.value = 0; this.low.connect(this.out); for (const f of [36, 37.3, 54.2]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 120; o.connect(lp); lp.connect(this.low); o.start(); }
     this.scene(this.want || 'calm');
   }
+  hall() { // a big, empty room for it to be in
+    if (this.hl) return this.hl; const c = this.c, n = Math.floor(c.sampleRate * 3.4), b = c.createBuffer(2, n, c.sampleRate); for (const k of [0, 1]) { const d = b.getChannelData(k); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.8); }
+    const v = c.createConvolver(), lp = c.createBiquadFilter(), g = c.createGain(); v.buffer = b; lp.type = 'lowpass'; lp.frequency.value = 1900; g.gain.value = 0.55; v.connect(lp); lp.connect(g); g.connect(this.out); const inn = this.hl = c.createGain(), dry = c.createBiquadFilter(); dry.type = 'lowpass'; dry.frequency.value = 2600; inn.connect(v); inn.connect(dry); dry.connect(this.out); return inn;
+  }
+  // One note. It's a little flat, because nobody's tuned it since the club shut.
+  note(m, at, v) {
+    const c = this.c, t = c.currentTime + at, f = 440 * Math.pow(2, (m - 69 - 0.11 + (Math.random() - 0.5) * 0.03) / 12), long = Math.max(1.6, 5.2 - (m - 40) * 0.075), H = this.hall();
+    for (const [k, a, d] of [[1, 1, 1], [2.002, 0.4, 0.62], [3.006, 0.17, 0.42], [4.013, 0.07, 0.3], [5.02, 0.03, 0.2]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * k; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * a, t + 0.007); g.gain.exponentialRampToValueAtTime(v * a * 0.32, t + long * d * 0.28); g.gain.exponentialRampToValueAtTime(0.0001, t + long * d); o.connect(g); g.connect(H); o.start(t); o.stop(t + long * d + 0.05); }
+  }
+  tune(n) {
+    if (this.set.music === 0) n = null; if ((this.tn || null) === (n || null)) return; this.tn = n; clearTimeout(this.tt); const T = TUNES[n]; if (!T || !this.on) return; let i = 0;
+    const bar = () => { if (this.tn !== n) return; if (document.hidden) { this.tt = setTimeout(bar, 1500); return; } const [len, ...l] = T[i++ % T.length], off = n === 'title' && i > 8 && Math.random() < 0.12; l.forEach(([m, at, v], k) => this.note(m - (off && k === l.length - 1 ? 1 : 0), at + Math.random() * 0.03, v * 0.042)); this.tt = setTimeout(bar, len * 1000); }; this.tt = setTimeout(bar, n === 'title' ? 1800 : 1200);
+  }
   volume(v) { this.set.volume = v; if (this.on) this.out.gain.setTargetAtTime(v / 100, this.c.currentTime, 0.05); }
   loop(type, f, v) { const c = this.c, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = 0.7; g.gain.value = v; s.connect(b); b.connect(g); g.connect(this.out); s.start(0, Math.random() * 2); return g; }
   to(g, v, s = 0.8) { if (this.on) g.gain.setTargetAtTime(v, this.c.currentTime, s); }
@@ -18,7 +38,7 @@ export class Sound {
   bed() { if (this.dr) return; const c = this.c; this.dr = c.createGain(); this.dr.gain.value = 0; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; this.dr.connect(lp); lp.connect(this.out); for (const [f, v] of [[110, 0.2], [116.4, 0.2], [164.6, 0.09], [174.9, 0.09], [220.7, 0.04]]) { const o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = 'sawtooth'; o.frequency.value = f; g.gain.value = v; l.frequency.value = 0.05 + Math.random() * 0.11; lg.gain.value = v * 0.8; l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(this.dr); o.start(); l.start(); } this.br = this.loop('bandpass', 520, 0); }
   dread(v) { if (!this.on) return; this.bed(); this.to(this.dr, v * 0.075, 1.6); this.to(this.br, v * 0.035 * (0.6 + 0.4 * Math.sin(this.c.currentTime * 1.4)), 0.4); }
   scene(n) {
-    this.want = n; if (!this.on) return; const S = { calm: [0.05, 0.012, 0.05, 0], night: [0.09, 0.024, 0.04, 0.01], none: [0, 0, 0, 0], dark: [0.07, 0.016, 0, 0.05], near: [0.03, 0.006, 0, 0.12], hum: [0.04, 0.01, 0.07, 0], morning: [0.008, 0, 0.03, 0] }[n] || [0, 0, 0, 0];
+    this.want = n; if (!this.on) return; const S = { calm: [0.05, 0.012, 0.05, 0], night: [0.09, 0.024, 0.04, 0.01], none: [0, 0, 0, 0], dark: [0.07, 0.016, 0, 0.05], near: [0.03, 0.006, 0, 0.12], hum: [0.04, 0.01, 0.07, 0], morning: [0.008, 0, 0.03, 0], title: [0.05, 0.012, 0.03, 0], dawn: [0.035, 0.007, 0.045, 0], sorrow: [0.035, 0.007, 0.015, 0] }[n] || [0, 0, 0, 0]; this.tune({ title: 'title', dawn: 'dawn', morning: 'dawn', sorrow: 'sorrow' }[n]);
     clearInterval(this._b); if (n === 'morning') this._b = setInterval(() => { if (Math.random() < 0.6) this.bird(); }, 900);
     this.to(this.rain, S[0], n === 'none' ? 0.05 : 1); this.to(this.rain2, S[1], n === 'none' ? 0.05 : 1); this.to(this.hum, S[2], n === 'none' ? 0.03 : 0.8); this.to(this.low, S[3], 1.5);
   }

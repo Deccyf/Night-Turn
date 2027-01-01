@@ -17,7 +17,7 @@ const RI = ['stairs', 'corridor', 'control', 'equip', 'kitchen'], ROW = { stand:
 const CAMS = [['control', V3(wx(24.6), 2.9, wz(1.5)), V3(wx(17.5), 0.2, wz(8.4)), 'CONTROL'], ['corridor', V3(wx(13.7), 2.0, wz(5.7)), V3(wx(6), 0.3, wz(6.8)), 'CORRIDOR'], ['stairs', V3(wx(4.5), 2.05, wz(9.4)), V3(wx(2.6), 0.0, wz(4.4)), 'STAIRWELL'], ['kitchen', V3(wx(13.3), 2.05, wz(8.7)), V3(wx(11.2), 0.2, wz(12)), 'KITCHEN'], GATE_CAM];
 
 // breathing: slower asleep, quicker when it's near
-const u_ = (f, t) => { f.u.uS.value = 0.96 * (1 + 0.0055 * Math.sin(t * (f.scared ? 4.6 : 1.7) + (f.id?.length || 0) * 2.1)); };
+const u_ = (f, t) => { f.sz_ = (f.sz_ ?? 1) + ((f.size || 1) - (f.sz_ ?? 1)) * 0.07; f.u.uS.value = 0.96 * f.sz_ * (1 + 0.0055 * Math.sin(t * (f.scared ? 4.6 : 1.7) + (f.id?.length || 0) * 2.1)); };
 
 export class Scene {
   static async create(canvas, opts, step) { const s = new Scene(canvas, opts); s.art = await loadArt(opts.quality === 'low', step); s.buildRoom(); s.buildLine(); s.buildRain(); s.buildWorld(); s.room.visible = true; s.line.visible = false; s.ready = true; s.resize(); return s; }
@@ -108,6 +108,13 @@ export class Scene {
   }
   walk(id, p) { const f = this.figure(id); if (!f || p.length < 2) return Promise.resolve(); f.walking = true; f.seated = false; return new Promise(res => { f.path = p.flatMap((q, i) => { const y = M.high(...q), a = p[i - 1], v = V3(wx(q[0]), y, wz(q[1])), y0 = a ? M.high(...a) : y; return a && y0 !== y ? [V3(wx(3), y0, wz(3.82)), V3(wx(3), y, wz(3.82)), v] : [v]; }); f.pi = 0; f.pk = 0; f.done = () => { f.walking = false; res(); }; }); }
 
+  // ---- tired ----  something that isn't happening, for a few seconds
+  odd(k, secs) { if (!this.opts.woozy) return; this.odds = { k, t: 0, len: secs }; if (k === 'toy') this.toyTrain(); }
+  // Three carriages, each about as long as a pen, going along the front of your desk.
+  toyTrain() {
+    let m = this.toy; if (!m) { m = this.toy = new THREE.Group(); const B = (w, h, d, c, x, y, z = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: c })); b.position.set(x, y, z); m.add(b); }; for (let i = 0; i < 3; i++) { const x = (i - 1) * 0.3; B(0.28, 0.1, 0.1, '#7d8f95', x, 0.075); B(0.28, 0.03, 0.104, '#a8472f', x, 0.045); B(0.27, 0.012, 0.08, '#3a4247', x, 0.13); for (let j = 0; j < 4; j++) B(0.042, 0.034, 0.106, '#ffe2a0', x - 0.09 + j * 0.06, 0.092); B(0.2, 0.02, 0.07, '#17191a', x, 0.014); } B(0.006, 0.02, 0.07, '#fff6d8', 0.442, 0.05); this.room.add(m); }
+    m.visible = true; m.position.set(wx(18.9), 0.66, wz(8) + 0.36);
+  }
   // ---- mood ----
   rotTo(v, speed = 0.5) { this.rotGoal = v; this.rotV = speed; }
   // ---- camera ----
@@ -128,7 +135,7 @@ export class Scene {
   at(pos, h = 1.6) { return V3(wx(pos[0]), h + M.high(...pos), wz(pos[1])); }
   headOf(id) { const f = this.people.get(id); return f && f.g.visible ? f.g.position.clone().setY(f.g.position.y + (f.seated ? 1.5 : 1.75)) : null; }
   phonePos() { return V3(wx(20) + 1.2, 0.95, wz(8) + 0.1); }
-  linePos(who) { if (who === 'wendy') return this.stationPos[2]; if (who === 'dez') return this.depotPos; if (who === 'ellen') return this.stationPos[this.g?.s.chapter === 1 ? 1 : 3]; if (who === 'tom' || who === 'gordon' || who === 'joan') return this.stationPos[0]; return this.stationPos[2]; }
+  linePos(who) { if (who === 'wendy') return this.stationPos[2]; if (who === 'dez') return this.depotPos; const S = this.g?.s; if (who === 'ellen') return this.stationPos[S?.flags.early ? 3 : S?.night === 3 ? (S.part >= 12 ? 0 : 3) : S?.chapter === 1 ? 1 : 3]; if (who === 'tom' && S?.flags.early) return this.stationPos[4]; if (who === 'tom' || who === 'gordon' || who === 'joan') return this.stationPos[0]; return this.stationPos[2]; }
   project(v) { const p = v.clone().project(this.cam); return { x: (p.x + 1) / 2 * this.w, y: (1 - p.y) / 2 * this.h, off: p.z > 1 }; }
   // Where a sound comes from, as heard from the camera.
   hear(pos) { const v = this.at(pos, 1).applyMatrix4(this.cam.matrixWorldInverse); return { x: v.x, y: v.y, z: v.z }; }
@@ -149,7 +156,8 @@ export class Scene {
     const y_ = this.yaw + Math.sin(t * 0.31) * drift, tl = this.tilt + Math.sin(t * 0.23) * drift, orbit = V3(Math.sin(y_) * Math.cos(tl), Math.sin(tl), Math.cos(y_) * Math.cos(tl)).multiplyScalar(this.zoom).add(this.target);
     this.fpk += ((this.fp ? 1 : 0) - this.fpk) * (1 - Math.pow(0.02, dt)); if (this.fp) this.fpl = this.fp; const k = this.fpk < 0.003 ? 0 : this.fpk > 0.997 ? 1 : this.fpk; let look = this.target.clone();
     if (k && this.fpl) { const ks = k * k * (3 - 2 * k); this.cam.position.lerpVectors(orbit, this.fpl.pos, ks); look.lerp(this.fpl.look, ks); look.x += Math.sin(t * 0.7) * 0.02 * ks + (this.shake ? Math.sin(t * 40) * this.shake : 0); this.cam.fov = this.fov0 + ks * 28; } else { this.cam.position.copy(orbit); this.cam.fov = this.fov0; }
-    this.cam.lookAt(look); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld(); U.uEye.value.copy(this.cam.position); const isRoom = this.map === 'room';
+    let roll = 0; const od = this.odds; if (od) { od.t += dt; const q = Math.sin(Math.PI * Math.min(1, od.t / od.len)); if (od.k === 'tilt') roll = q * 0.13; else if (od.k === 'breathe') this.cam.fov += Math.sin(od.t * 1.75) * 2.3 * q; else if (od.k === 'far') this.cam.fov += q * 15; else if (od.k === 'tide') { roll = Math.sin(od.t * 1.5) * 0.028 * q; look.y += Math.sin(od.t * 1.5) * 0.35 * q; } else if (od.k === 'toy') { const p = Math.min(1, od.t / od.len); this.toy.position.x = wx(18.95) + 2.1 * p; this.toy.position.y = 0.655 + Math.sin(od.t * 26) * 0.002; this.toy.scale.setScalar(Math.min(1, p * 9, (1 - p) * 9) || 0.001); } if (od.t >= od.len) { this.odds = null; if (this.toy) this.toy.visible = false; } }
+    this.cam.lookAt(look); if (roll) this.cam.rotateZ(roll); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld(); U.uEye.value.copy(this.cam.position); const isRoom = this.map === 'room';
     // walls between you and the room drop away
     const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), lo = 0.36, cutTo = [9, dz < -0.12 ? lo : 9, dx > 0.12 ? lo : 9, dz > 0.12 ? lo : 9, dx < -0.12 ? lo : 9, 0, 0, 0, 0, 1.88, this.target.x < -4.5 && k < 0.5 ? 0 : 9, -0.9]; // the last one is the outside of the building: ground floor only, until you go up on the roof
     if (this.target.y > 1.6 && this.map === 'room') { cutTo.fill(9); } if (k > 0.35) for (let i = 1; i < 5; i++) cutTo[i] = 9; cutTo[5] = Math.min(cutTo[2], cutTo[1]); cutTo[6] = Math.min(cutTo[2], cutTo[3]); cutTo[7] = Math.min(cutTo[4], cutTo[1]); cutTo[8] = Math.min(cutTo[4], cutTo[3]);
@@ -177,7 +185,7 @@ export class Scene {
       for (const m of this.lineTrains.values()) { const d = m.userData, T = d.t; if (!T) continue; const to = T.to ?? T.at;
         if (T.state === 'run' && to !== T.at) { if (!d.gone && !d.stay) step(d, dt, [...story, ...this.traffic.list], () => to === 0 ? -OFF : to === LAST ? LAST + OFF : to); } else d.at += Math.max(-0.09 * dt, Math.min(0.09 * dt, T.at - d.at));
         m.visible = !d.gone; m.position.set(sx(d.at), 0, d.dir > 0 ? -0.5 : 0); m.rotation.y = d.dir < 0 ? Math.PI : 0; if (T.state === 'fault') m.children.forEach(c => { if (c.userData.win) c.material.color.set(Math.sin(t * 6) > 0 ? '#ff4a38' : '#d9c58e'); }); if (T.unit === '019' && !T.lit) m.position.x += Math.sin(t * 0.7) * 0.05; }
-      const S = this.g?.s; if (S && S.t !== this.trT && S.t < (this.trT ?? 0) - 60) this.traffic.clear(); this.trT = S?.t ?? 0; if (S?.over && !S.dawn) this.traffic.clear(); this.traffic.frame(dt, S ? S.t : 0, story); for (const a of this.traffic.list) { a.m.position.set(sx(a.at), 0, a.dir > 0 ? -0.5 : 0); a.m.rotation.y = a.dir < 0 ? Math.PI : 0; }
+      const S = this.g?.s; if (S && S.t !== this.trT && (S.t < (this.trT ?? 0) - 60 || S.t > (this.trT ?? 0) + 9 && !this.traffic.want(S.t))) this.traffic.clear(); // nothing's left running once the last one's in this.trT = S?.t ?? 0; if (S?.over && !S.dawn) this.traffic.clear(); this.traffic.frame(dt, S ? S.t : 0, story); for (const a of this.traffic.list) { a.m.position.set(sx(a.at), 0, a.dir > 0 ? -0.5 : 0); a.m.rotation.y = a.dir < 0 ? Math.PI : 0; }
       if (this.fr % 15 === 0) { const all = [...story.filter(d => !d.gone), ...this.traffic.list]; this.signals.forEach((x, i) => x.material.color.set(all.some(a => { const q = (a.at - i) * a.dir; return q > -0.12 && q < 0.75; }) || (i === 2 && (S?.chapter || 1) > 2 && !(S?.dawn > 0.3)) ? '#ff4a38' : '#7fd88a').multiplyScalar(2.2)); }
     }
     if (this.map === 'line') { const S = this.g?.s, U = this.lineMat.uniforms, h = (S?.t || 0) / 60, bad = S?.relief?.on ? 1 : 0, off = S?.power === 'off'; const dn = S?.dawn || 0; U.uSleep.value += (Math.min(0.97, 0.1 + h * 0.16 + bad * 0.08) * (1 - dn * 0.45) - U.uSleep.value) * 0.05; const k = off ? 0.12 : bad ? (this.opts.flash ? 0.6 : Math.sin(t * 13) + Math.sin(t * 7.3) > 1.75 ? 0.25 : 0.62) : 1; for (const v of U.uRooms.value) { v.x += ((dn ? 1 - dn * 0.7 : k) - v.x) * (dn ? 0.03 : 0.25); v.y += ((dn ? dn * (S?.flags.early ? 2.1 : 1.25) : 1 - v.x * 0.5) - v.y) * (dn ? 0.03 : 0.5); } this.beam.rotation.y = t * 0.55; this.beam.material.opacity = off ? 0 : 0.2 * (1 - dn); }

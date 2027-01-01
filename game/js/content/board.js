@@ -18,7 +18,7 @@ export function show(g) {
 }
 export async function raise(g, i) {
   const s = g.s; const D = g.opts.difficulty; i = { state: 'open', ...i }; i.slow = (s.part === 12 ? 2.4 : 1.5) * ({ easy: 0.8, hard: 1.2 }[D] || 1); i.due += { easy: 5, hard: -2 }[D] || 0; i.t = s.t; i.at = s.t + i.due; board(g).push(i); s.flags.raised = (s.flags.raised || 0) + 1;
-  g.io.fx(i.room ? 'alarm' : 'ring', 'desk'); show(g); for (const [who, text, o] of i.said || []) await g.say(who, text, o || {});
+  g.io.fx(i.room ? 'alarm' : 'ring', 'desk'); show(g); if (i.ask) await i.ask(g); for (const [who, text, o] of i.said || []) await g.say(who, text, o || {});
   for (const u of Object.values(s.units)) if (u.active && !u.job) u.ready = Math.min(u.ready, s.t + 0.5);
   i.dueT = g.after(i.due, '', async g => { if (i.state === 'open') await worse(g, i); });
   if (s.flags.fifth && !s.flags.fifthOff) { const n = open(g).length; if (n >= 3 && g.rnd() < 0.5) { g.io.caption(`on the board, the fifth line has moved itself next to \u201c${i.name}\u201d`, 'dark'); } }
@@ -68,7 +68,7 @@ export async function giveIt(g, it) {
 async function cost(g, n, i) {
   const s = g.s, f = s.flags, io = g.io;
   if (n === 1) { s.sits = { pos: [23, 9], as: 'relief' }; io.sync(g); io.caption('somebody\u2019s standing at the end of your desk. nobody else has looked up', 'dark'); }
-  else if (n === 2) { s.line.dark = [i.st ?? 4]; io.sync(g); await g.say('wendy', `Saltry panel. ${i.st != null ? i.place : 'Thornholt'} has gone very quiet. The lamps are out, and I cannot raise anybody there. But everything is running to time.`, { style: 'phone' }); g.fearAll(5); }
+  else if (n === 2) { s.line.dark = [i.false ? 4 : i.st ?? 4]; io.sync(g); await g.say('wendy', `Saltry panel. ${i.st != null && !i.false ? i.place : 'Thornholt'} has gone very quiet. The lamps are out, and I cannot raise anybody there. But everything is running to time.`, { style: 'phone' }); g.fearAll(5); }
   else if (n === 3) { const u = [...g.team()].sort((a, b) => a.trust - b.trust)[0]; if (u) { u.chair = true; g.fear(u, 16); await g.say(u.id, { graham: 'Everything I pick up\u2019s already been done. By who?', priya: 'I\u2019ve just gone to ring somebody, and they said they\u2019ve already spoken to me. Did I ring them? I didn\u2019t ring them.', callum: 'I went to do an announcement, and it had already been done. In my voice. It was better than I\u2019d have done it.' }[u.id], { mood: 'scared' }); } }
   else if (n === 4) { g.decay(); g.decay(); if (!(await g.rub())) io.caption('somebody has tidied your notebook', 'dark'); }
   else { const u = g.team().filter(u => !u.fading).sort((a, b) => a.trust - b.trust)[0]; if (u) await g.fade(u.id); }
@@ -77,4 +77,4 @@ export async function chase(g) {
   const l = board(g).filter(i => i.state === 'on' && i.who !== 'priya'); if (!l.length) return false; const i = l.sort((a, b) => b.end - a.end)[0]; i.end = Math.max(g.s.t + 1, i.end - 5); const u = g.unit(i.who); u.ready = Math.min(u.ready, i.end + 1); if (i.timer) i.timer.t = i.end;
   s_ch(g); await g.say('priya', g.vary('chase', CHASE)(i.name)); g.trust(i.who, -1); return true;
 }
-export async function announce(g) { for (const i of open(g)) if (!i.false && i.dueT) { i.at += 5; i.dueT.t += 5; } g.s.flags.annT = g.s.t + 16; show(g); await g.say('callum', g.pick(['This is a real person, at a real desk. We know. We\u2019re working through it in order, and you\u2019re all on the list.', 'We\u2019re sorry for the delays this evening. There\u2019s a lot of them, and they\u2019re all different. We\u2019ll get to yours.', 'If you\u2019re waiting for a train, thank you. If you\u2019ve stopped waiting, that\u2019s fair enough.']), { style: 'tannoy' }); return true; }
+export async function announce(g) { for (const i of open(g)) if (!i.false && i.dueT) { i.at += 5; i.dueT.t += 5; } g.s.flags.annT = g.s.t + 16; show(g); await g.say('callum', g.vary('tellall', ['This is a real person, at a real desk. We know. We\u2019re working through it in order, and you\u2019re all on the list.', 'We\u2019re sorry for the delays this evening. There\u2019s a lot of them, and they\u2019re all different. We\u2019ll get to yours.', 'If you\u2019re waiting for a train, thank you. If you\u2019ve stopped waiting, that\u2019s fair enough.']), { style: 'tannoy' }); return true; }

@@ -1,5 +1,5 @@
-// CHAPTER 6. 05:30 FIRST TRAIN
-import { at } from '../core/game.js';
+// CHAPTER 6. 05:12 FIRST TRAIN
+import { at, clock } from '../core/game.js';
 import * as N from '../core/notes.js';
 import { PEOPLE, TEAM } from './people.js';
 import { nextTurn, endings } from './endings.js';
@@ -10,7 +10,7 @@ export async function chapter6(g) {
   s.chapter = 6; s.t = at('05:12'); s.power = 'main'; s.lights = {}; s.emOut = {}; s.iso = {}; s.timers = []; s.visitors = []; s.phantoms = []; s.todo = []; s.phones = true; s.torch = null; g.clearHooks(); f.roof = true; s.dawn = 0.25;
   for (const u of Object.values(s.units)) { u.ready = 0; u.fear = Math.min(u.fear, 22); u.lured = null; if (u.active && u.id !== 'you') g.place(u.id, PEOPLE[u.id].spot, [0, -1]); }
   g.place('you', 'duty'); s.units.you.face = [0, -1]; s.relief.on = false; g.drift(1); s.line.trains = f.seven === 'give' && !g.noted(17) ? [] : [{ id: '5Z19', unit: '019', at: 2, to: 2, state: 'held' }];
-  io.sync(g); await io.card({ time: '05:30', title: 'First train', n: 6 }, g); io.music('hum');
+  io.sync(g); await io.card({ time: '05:12', title: 'First train', n: 6 }, g); io.music('hum');
 
   // what's true about the first train depends on the whole night
   const real = () => !!(f.ready && f.points && f.driver && !g.isAltered(27) && !g.isAltered(31));
@@ -19,7 +19,7 @@ export async function chapter6(g) {
   else { await g.say('wendy', 'Saltry panel. I am expecting your first train, Control. I should like it to be on time.', P); }
   await io.map('room', g);
   s.todo = [...(f.points ? [] : [{ id: 'points', text: 'Get the points released' }]), ...(f.ready ? [] : [{ id: 'six', text: 'Get 016 ready' }]), ...(f.driver ? [] : [{ id: 'drv', text: 'Find a driver' }]), { id: 'out', text: 'Get the 05:48 out' }];
-  if (some()) await g.say(some().id, { graham: 'Thirty-odd minutes. Then it\u2019s somebody else\u2019s railway.', priya: 'Is it quiet? It\u2019s too quiet. Don\u2019t say it\u2019s quiet, anyone.', callum: 'I\u2019ve drafted a good morning. It just says good morning. I\u2019m quite proud of it.' }[some().id]);
+  if (some()) await g.say(some().id, { graham: 'Three quarters of an hour. Then it’s somebody else’s railway.', priya: 'Is it quiet? It\u2019s too quiet. Don\u2019t say it\u2019s quiet, anyone.', callum: 'I\u2019ve drafted a good morning. It just says good morning. I\u2019m quite proud of it.' }[some().id]);
 
   // It isn't gone. It has a turn at one minute to six, and it's waiting for it.
   s.relief.on = true; s.relief.room = 'roof'; s.relief.held = 1e8; s.relief.next = at('05:59'); hooks(g);
@@ -62,11 +62,11 @@ function hooks(g) {
   g.canDiagnose = () => ''; g.diagnose = async () => { await g.say('graham', f.ready ? 'Sixteen. No faults. Checked it twice.' : 'Sixteen\u2019s asleep. Ring the depot.'); };
   g.canTalk = () => 'Nobody needs it'; g.canTaxi = () => 'Everyone who\u2019s coming is on their way'; g.canSwap = () => 'Nothing left to swap';
   g.canCover = () => f.driver ? 'There\u2019s a driver' : s.timers.some(t => t.label === 'Find cover') ? 'She\u2019s on it' : '';
-  g.findCover = async () => { await g.say('priya', 'Twenty minutes\u2019 notice. Who do I hate? Who do I hate that lives near the depot?'); g.after(6, 'Find cover', async g => { f.driver = f.tomBed ? 'Tom Vane' : f.last === 'hold' ? 'Owen Blythe' : 'Ruth Amey'; await g.say('priya', `[[${f.driver}]]. On the [[first train]]. Don\u2019t ask me what I promised.`, { facts: [36] }); tick(g, 'drv'); }, { who: 'priya' }); };
+  g.findCover = async () => { await g.say('priya', (s.t < at('05:24') ? 'Half an hour’s notice.' : 'Twenty minutes’ notice.') + ' Who do I hate? Who do I hate that lives near the depot?'); g.after(6, 'Find cover', async g => { f.driver = f.tomBed ? 'Tom Vane' : f.last === 'hold' ? 'Owen Blythe' : 'Ruth Amey'; await g.say('priya', `[[${f.driver}]]. On the [[first train]]. Don\u2019t ask me what I promised.`, { facts: [36] }); tick(g, 'drv'); }, { who: 'priya' }); };
   g.places = () => [{ id: 'wendy', name: 'Wendy Strake, Saltry panel', run: async g => {
     if (f.points) return g.say('wendy', 'Saltry panel. Your points are released. It is a nice morning. I thought somebody should say so.', P);
-    await g.say('wendy', 'Saltry panel. The points are still secured. Repeat this back to me and I will release them. Released, half past five, depot road clear to the main line.', P);
-    const r = await g.decide({ id: 'back6', prompt: 'Repeat it back.', options: [{ id: 'a', s: 'Secured, 05:30, depot road clear to the main line.' }, { id: 'ok', s: 'Released, 05:30, depot road clear to the main line.' }, { id: 'b', s: 'Released, 04:30, main line clear to the depot.' }] });
+    const now = clock(s.t); await g.say('wendy', `Saltry panel. The points are still secured. Repeat this back to me and I will release them. Released, ${now}, depot road clear to the main line.`, P);
+    const r = await g.decide({ id: 'back6', prompt: 'Repeat it back.', options: [{ id: 'a', s: `Secured, ${now}, depot road clear to the main line.` }, { id: 'ok', s: `Released, ${now}, depot road clear to the main line.` }, { id: 'b', s: 'Released, 04:30, main line clear to the depot.' }] });
     if (r === 'ok') { f.points = true; tick(g, 'points'); await g.say('wendy', 'That is correct. Points [[released]]. [[Wendy Strake]].', { ...P, facts: [31] }); g.conf(3); } else { await g.say('wendy', 'No.', { ...P, mood: 'cold' }); g.conf(-4); } } },
   { id: 'dez', name: 'Dez Morrow, Eastmere depot', run: async g => { if (f.ready || s.timers.some(t => t.label === '016 ready')) return g.say('dez', 'On it, boss. On it.', P); await g.say('dez', 'Sixteen? You want it now? Nobody said, boss. I\u2019ll go and wake it up.', P); g.after(8, '016 ready', async g => { f.ready = true; tick(g, 'six'); await g.say('dez', '[[Sixteen]]\u2019s up, boss. I\u2019ve booked it as [[05:12]], and I\u2019d like us both to stick to that.', { ...P, facts: [35] }); }, { who: 'you' }); } }];
   g.search = async (u, room) => room === 'roof' ? g.say('you', f.sheet ? 'The chair\u2019s empty. The sun\u2019s coming up on the wrong side of it.' : 'A clipboard on a chain. A [[handover sheet]], every box filled in. [[14 March 2011]]. \u201cRelieved by\u201d, and then nothing.', { facts: f.sheet ? [] : [34] }).then(() => { f.sheet = true; }) : g.say('you', { control: 'It looks like an office. It looks like any office.', kitchen: 'Somebody\u2019s washed up. One mug\u2019s still warm.', stairs: 'Fourteen, going down. I haven\u2019t counted the ones going up.', corridor: 'Daylight, under the far door.', equip: 'The rota from 2011. [[Tarrow]].' }[room], { facts: room === 'equip' ? [25] : [] });

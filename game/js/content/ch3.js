@@ -9,7 +9,7 @@ export async function chapter3(g) {
   g.place('you', 'duty'); g.place('graham', 'fleet', [0, -1]); g.place('priya', 'crew', [0, -1]); g.place('callum', 'info', [0, -1]);
   for (const [id, u] of Object.entries(s.units)) { u.ready = 0; u.uses = { graham: 1, priya: 0, callum: -1, you: -2 }[id]; u.fear = Math.min(u.fear, 24); }
   s.line.trains = []; if (f.log === 'a11') s.line.roads[8] = '017'; g.drift(1);
-  io.sync(g); await io.card({ time: '01:00', title: 'The old unit calls in', n: 3 }, g); io.music('calm');
+  io.sync(g); await io.card({ time: '00:55', title: 'The old unit calls in', n: 3 }, g); io.music('calm');
 
   await io.map('line', g, 2);
   await g.say('dez', 'Evening, boss. All in, doors shut. I\u2019m leaning on [[oh-oh-four]] on [[road seven]], eating a pasty. [[00:55]]. This is as good as the job gets.', { ...P, facts: [17] });
@@ -42,7 +42,7 @@ export async function chapter3(g) {
   s.line.trains = [{ id: '5Z19', unit: '019', at: 2, to: 2, state: 'held' }]; io.sync(g); io.music('night');
   await g.decide({ id: 'ask19', prompt: 'It\u2019s waiting for an answer. So is everybody else.', options: [
     { id: 'repeat', s: 'Stand at Saltry Junction and wait for my call. Repeat that back.', u: 'Stand at Saltry Junction and wait for me to call. Could you repeat that back?', k: 'Stay there. Can you. Say that back to me?', run: async g => {
-      await z('', { ms: 4000, quiet: true }); await z('Same door as Tuesday.', { quiet: true }); await g.say('graham', 'Never said that on the radio.', { mood: 'cold' });
+      await z('', { ms: 4000, quiet: true }); await z(s.said.some(l => l.who === 'graham' && /Same door as Tuesday/.test(l.text)) ? 'Same door as Tuesday.' : 'No such train.', { quiet: true }); await g.say('graham', 'Never said that on the radio.', { mood: 'cold' });
       await g.you_('[[5Z19]] can\u2019t [[repeat]] a message back.', 'It couldn\u2019t [[repeat]] it. [[5Z19]]. It couldn\u2019t say it back.', '[[5Z19]] didn\u2019t [[repeat]] it. Why didn\u2019t it repeat it?', { facts: [19] }); g.conf(4); } },
     { id: 'bye', s: 'Received. Stand by.', run: async g => { await z('Received. Stand by.', { quiet: true }); f.unasked = true; g.fearAll(4); } }] });
 
@@ -89,7 +89,7 @@ function hooks(g, done) {
   const s = g.s, f = s.flags;
   g.canDiagnose = () => f.d19 ? 'He won\u2019t look at it again' : '';
   g.diagnose = async () => { f.d19 = true; await g.say('graham', f.gone004 ? 'Road seven. No power drawn. No unit. Nothing\u2019s ever drawn power on road seven.' : 'It\u2019s sending me a fault report. Doors. Third back, platform side. Logged 2011. Still open.', { mood: 'cold' }); done('what'); g.fear('graham', 8); };
-  g.canTalk = () => 'Nobody he wants to talk to'; g.canTaxi = () => 'Nobody needs moving'; g.canCover = () => 'Every train has a driver. Except that one'; g.canSwap = () => 'The points are secured. Nothing moves till 04:30';
+  g.canTalk = () => 'Nobody he wants to talk to'; g.canTaxi = () => 'Nobody needs moving'; g.canCover = () => 'Every train has a driver. Except that one'; g.canSwap = () => 'Every road’s full';
   g.screensNow = async () => { if (s.altered.some(id => !g.noted(id)) && f.sawz) return false; f.sawz = true; await g.say('callum', 'It\u2019s on the screen and it isn\u2019t on the camera. I don\u2019t know which one to believe.'); return true; };
   g.places = () => [
     { id: 'wendy', name: 'Wendy Strake, Saltry panel', run: g => g.say('wendy', 'Saltry panel. It is standing at my signal. I have been out to look. There is a gap in the rain, Control, about the length of a train.', P) },
@@ -114,7 +114,7 @@ async function vanished(g) {
   await io.relief('train', { road: 7, unit: '004' }, g);
   await g.say('dez', 'Road seven? Nothing on seven, boss. Never has been. We keep the old sleepers on it.', P);
   await g.say('callum', 'Twelve roads, eleven units. That\u2019s right, isn\u2019t it? That\u2019s what it\u2019s always been.');
-  await g.you_('No. 368 004 was on that road an hour ago.', 'There was a train on that road. Wasn\u2019t there? Four. It was four.', 'He was leaning on it. He was eating a pasty.');
+  await g.you_('No. 368 004 was on that road less than an hour ago.', 'There was a train on that road. Wasn\u2019t there? Four. It was four.', 'He was leaning on it. He was eating a pasty.');
   await g.say('graham', 'Four? There\u2019s no four. Three, five.');
   await g.decide({ id: 'vanish', kind: 'big', prompt: 'A train has gone, and you\u2019re the only one who remembers it.', options: [
     { id: 'ring', s: 'Ring the on-call manager. I want it on record.', u: 'I should ring the on-call manager.', facts: [17], run: async g => {

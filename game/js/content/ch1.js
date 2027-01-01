@@ -75,7 +75,7 @@ export async function chapter1(g) {
   g.openIssue = g => g.decide(doorDecision(g, done));
   g.places = () => [
     { id: 'wendy', name: 'Wendy Strake, Saltry panel', run: async g => { await callWendy(g, done); } },
-    { id: 'ellen', name: 'Ellen Sharrock, driver of 2M88', run: async g => { await g.say('ellen', f.door ? 'All moving. Rain on the glass. Nothing else to report.' : 'Still standing. Eleven people on the platform looking at me. One of them\u2019s filming.', { style: 'phone' }); if (!f.door) g.trust('callum', 1); } },
+    { id: 'ellen', name: 'Ellen Sharrock, driver of 2M88', run: async g => { await g.say('ellen', f.door === 'off' ? 'They’re all off, and it’s locked up. There’s eleven of them under one umbrella. Nobody’s filming now.' : f.door ? 'All moving. Rain on the glass. Nothing else to report.' : 'Still standing. Eleven people on the platform looking at me. One of them\u2019s filming.', { style: 'phone' }); if (!f.door) g.trust('callum', 1); } },
     { id: 'dez', name: 'Eastmere depot', run: async g => { await g.say('dez', f.metDez ? 'Still full, boss. Still raining. Still on me own.' : 'Eastmere. Dez. Twelve roads, twelve units, no room for a sandwich. What d\u2019you want, boss?', { style: 'phone' }); f.metDez = true; } },
   ];
   g.search = async (u, room) => {

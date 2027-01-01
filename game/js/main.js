@@ -3,7 +3,7 @@ import { loadFaces } from './view/look.js';
 import { Sound } from './view/audio.js';
 import { UI } from './view/ui.js';
 import { Game } from './core/game.js';
-import { TEAM } from './content/people.js';
+import { record, chain } from './core/record.js';
 import { webInstall } from './install.js';
 import { chapter1 } from './content/ch1.js';
 import { chapter2 } from './content/ch2.js';
@@ -23,7 +23,7 @@ import { lastOfFour, outOfOrder } from './content/n4a.js';
 import { theMessage, sixOClock } from './content/n4b.js';
 
 const mem = { get(k) { try { return JSON.parse(localStorage.getItem('nightturn.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('nightturn.' + k, JSON.stringify(v)); } catch { /* no storage here: the game still plays */ } } };
-const set = { difficulty: 'normal', text: 100, instant: 0, captions: 1, scares: true, woozy: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1, flash: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0, quality: 'high', volume: 70, ...mem.get('settings') };
+const set = { difficulty: 'normal', text: 100, instant: 0, captions: 1, scares: true, woozy: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1, flash: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0, quality: 'high', volume: 70, music: 1, ...mem.get('settings') };
 const canvas = document.getElementById('c');
 let scene; const bar = document.getElementById('bar0');
 loadFaces();
@@ -33,7 +33,8 @@ const sound = new Sound(set), ui = new UI(scene, sound, set); ui.store = () => m
 // ---------- input ----------
 const KEYS = { Space: 'confirm', Enter: 'confirm', NumpadEnter: 'confirm', Escape: 'cancel', Backspace: 'cancel', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyN: 'book', KeyC: 'cctv', Tab: 'map', KeyM: 'move' };
 const held = new Set();
-addEventListener('pointermove', () => ui.awake()); addEventListener('pointerdown', () => ui.awake());
+// Moving the mouse over something chooses it, so there's only ever one thing lit up.
+addEventListener('pointermove', e => { ui.awake(); if (e.pointerType !== 'mouse' || !(e.movementX || e.movementY) || ui.tiles) return; const b = e.target.closest?.('#panel button, #choose button, #menu button, #day button'); if (b && !b.disabled && document.activeElement !== b) b.focus({ preventScroll: true }); }); addEventListener('pointerdown', () => ui.awake());
 addEventListener('keydown', e => {
   ui.awake(); ui.lit('key', e.code === 'NumpadEnter' ? 'Enter' : e.code, 1);
   const typing = e.target.matches?.('input'); sound.start();
@@ -80,25 +81,21 @@ async function night(g, from) {
     await play(g); g.s.played = (g.s.played || 0) + performance.now() - g.lap; window.__nt.T[n] = performance.now() - g.lap;
   }
 }
-// What the next night will need to know about this one.
-const remember = (g, id) => {
-  const s = g.s, f = s.flags, n = s.night || 1, keep = { 1: { honest: f.honest }, 2: { gate: s.gate, tired: s.tired, robin: f.robin, eleven: f.eleven, owl: f.owl, piano: f.piano, rabbit: f.rabbit, named: !!f.named, miss: f.miss, wentDown: !!f.wentDown, wrongOne: f.wrongOne || null, gateWho: f.gateWho, gateWhy: f.gateWhy }, 3: { given: f.given || 0, signed: f.signed || null, took: !!f.took, ellen: f.ellen || null, coat: f.coat || null, promised: !!f.promised, cover: !!f.cover, halt: f.halt || 0, letGo: (f.dropped || []).length, lostJobs: (f.lostJobs || []).length }, 4: { pair: !!f.pair, told: !!f.told, confessed: f.confessed, slips: f.slips || 0 } }[n];
-  mem.set('night' + n, { ...keep, odd: s.odd?.seen || [], ...(n > 1 ? { before: s.before } : {}), end: id, name: s.name, trust: Object.fromEntries(TEAM.map(k => [k, Math.round(s.units[k].trust)])), lost: f.lost || [], left: f.leftId || null, warned: !!f.warned, dismissed: !!f.dismissed, backed: f.backed || null, secrets: Object.keys(f.secrets || {}), graham: f.graham || null, seven: f.seven || null, toldZ: !!f.toldZ, first: f.first || null, names: f.names || null, priyaHome: !!f.priyaHome, relieved: id === 'relieved', difficulty: g.opts.difficulty, book: s.book.filter(n => !n.struck).map(n => ({ t: n.t, text: n.text })) });
-};
+const remember = (g, id) => mem.set('night' + (g.s.night || 1), record(g, id));
 ui.onEnd = id => { if (window.__nt.g) remember(window.__nt.g, id); mem.set('save', null); const e = mem.get('ends') || []; if (!e.includes(id)) mem.set('ends', [...e, id]); if (!mem.get('been')) mem.set('been', { seen: 0 }); }; ui.seen = () => (mem.get('ends') || []).length;
 ui.total = TOTAL; const title = n => `Night ${WORD[nightOf(n)]}, chapter ${n - FIRST[nightOf(n)] + 1}: ${NIGHT[n - 1][1]}`;
-// Each night remembers the one before it. If you skipped one, the newest record of each is used.
-const chain = (past, n) => { if (n < 1) return null; const p = past[n], b = chain(past, n - 1); return p ? { ...p, before: p.before || b } : b ? { end: null, book: [], before: b } : null; };
+// Plays until it ends, or until you leave from Settings. Leaving gives null.
+async function sitting(g, played) { const r = await Promise.race([played.then(x => x ?? true), new Promise(res => { ui.goHome = () => res(null); })]); ui.goHome = null; if (!r) { g.dead = true; ui.clearAll(); window.__nt.g = null; } return r; }
 // The early turn before the nights. It's never saved: you either work it or you don't, and Maureen notices.
 async function day() {
-  const name = mem.get('name') || await ui.name(); mem.set('name', name); const g = new Game(ui, { difficulty: 'easy', scares: false, name }); window.__nt.g = g; ui.hinted = { notes: 1, turn: 1, trust: 1, light: 1 };
-  const r = await Promise.race([earlyTurn(g), new Promise(res => { ui.leaveEarly = () => res(null); })]); ui.leaveEarly = null; ui.clearAll(); window.__nt.g = null; const was = mem.get('early');
+  const name = mem.get('name') || await ui.name(); mem.set('name', name); const g = new Game(ui.session(), { difficulty: 'easy', scares: false, name }); window.__nt.g = g; ui.hinted = { notes: 1, turn: 1, trust: 1, light: 1 };
+  const r = await sitting(g, earlyTurn(g)); ui.clearAll(); window.__nt.g = null; const was = mem.get('early');
   if (!r) { if (!was) mem.set('early', { left: true }); return; } mem.set('early', { done: true, ...r });
   await ui.end(`<div class="fin"><time>14:00</time><h2>Four days off</h2><p>You know how it works now. The nights are different.</p></div><div class="log"><h3>Worth remembering</h3><ol><li>Once somebody\u2019s stopped talking, you can\u2019t hear it again.</li><li>If it matters, write it down. Thirty lines a night.</li><li>One move and one job each turn, and the clock doesn\u2019t stop.</li><li>Calm people down before you need them.</li><li>Look at the camera and The Line now and then.</li></ol></div>`);
 }
 async function start() {
   for (;;) {
-    ui.g = null; scene.g = null; scene.rotTo(0, 9); const been = mem.get('been'), sv = mem.get('save'), chs = Object.keys(mem.get('chapters') || {}), ends = mem.get('ends') || []; scene.firstPerson(false); scene.show('room'); scene.focus([14, 7], 30); document.getElementById('order').hidden = true; sound.scene('calm'); ui.night(false);
+    ui.g = null; scene.g = null; scene.rotTo(0, 9); const been = mem.get('been'), sv = mem.get('save'), chs = Object.keys(mem.get('chapters') || {}), ends = mem.get('ends') || []; scene.firstPerson(false); scene.show('room'); scene.focus([14, 7], 30); scene.tyaw = Math.PI * 0.2; scene.ttilt = 0.74; document.getElementById('order').hidden = true; sound.scene('title'); ui.night(false);
     const demo = new Game(ui, { seed: 1, name: 'Sam Carter' }); demo.s.line.trains = []; if (been) { demo.s.units.you.active = false; demo.s.relief.on = true; demo.s.relief.room = 'desk'; } scene.sync(demo); if (been) scene.relief.visible = true;
     const past = [null, ...[1, 2, 3, 4].map(n => mem.get('night' + n))], n1 = past[1], done = [1, 2, 3, 4].filter(n => past[n]).length, next = [1, 2, 3, 4].find(n => !past[n]) || 0;
     ui.tagline = 'You can\u2019t leave until you\u2019re relieved.';
@@ -110,11 +107,11 @@ async function start() {
     if (c === 'other') { mem.set('been', { seen: 1 }); await ui.notYours(); continue; }
     if (c === 'cont' || c === 'back') {
       let n = sv?.at, json = sv?.json; if (c === 'back') { n = +await ui.list('Which chapter?', chs.map(k => ({ id: k, name: title(+k) })), true); if (!n) continue; json = mem.get('chapters')[n]; }
-      const g = Game.load(ui, json); g.setDifficulty(set.difficulty); g.opts.scares = set.scares; ui.hinted = {}; await night(g, n); continue;
+      const g = Game.load(ui.session(), json); g.setDifficulty(set.difficulty); g.opts.scares = set.scares; ui.hinted = {}; await sitting(g, night(g, n)); continue;
     }
     const n = +String(c).slice(1), last = past[n - 1]; if (!n) continue;
-    const name = n > 1 ? last?.name || n1?.name || mem.get('name') || await ui.name() : await ui.name(mem.get('name')); mem.set('name', name); const g = new Game(ui, { difficulty: set.difficulty, scares: set.scares, name });
-    if (n > 1) { g.s.night = n; g.s.before = chain(past, n - 1); } g.s.early = mem.get('early') || { done: false }; ui.hinted = {}; await night(g, FIRST[n]);
+    const name = n > 1 ? last?.name || n1?.name || mem.get('name') || await ui.name() : await ui.name(mem.get('name')); mem.set('name', name); const g = new Game(ui.session(), { difficulty: set.difficulty, scares: set.scares, name });
+    if (n > 1) { g.s.night = n; g.s.before = chain(past, n - 1); } g.s.early = mem.get('early') || { done: false }; ui.hinted = {}; await sitting(g, night(g, FIRST[n]));
   }
 }
 // Installing: only offered where the Claude desktop app can do it.

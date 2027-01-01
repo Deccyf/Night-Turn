@@ -27,8 +27,29 @@ export const AwakeUI = {
     let m = $('mail'); if (!o) { if (m) m.hidden = true; return; } if (!m) { m = document.createElement('section'); m.id = 'mail'; m.setAttribute('aria-live', 'polite'); $('bubble').after(m); }
     const t = esc(o.text).replace('\u0001', '<em>').replace('\u0002', '</em>'); m.innerHTML = `<header><b>Inbox</b><time>${esc($('clock').textContent)}</time></header><dl><dt>From</dt><dd>${esc(o.from)}</dd><dt>Subject</dt><dd>${esc(o.subj)}</dd></dl><p>${t}</p>`; m.hidden = false; await sleep(this.set.instant ? 350 : 900);
   },
-  awakeFx(n) {
-    const S = this.snd; if (n === 'sip') { S.burst(900, 0.18, 0.05); S.burst(500, 0.22, 0.05, 0.3); this.caption('coffee. it\u2019ll take a while to work', 'soft'); }
+  // Things that aren't happening. With the blur turned off in Settings, you only get told about them.
+  // A closer look at something for a few seconds, then back to wherever you were.
+  peek(p, z, ms) { const sc = this.sc; if (!this.set.woozy || sc.map !== 'room' || sc.fp) return; const was = this._peek || [sc.ttarget.clone(), sc.tzoom], g = this.g; clearTimeout(this._pk); this._peek = was; sc.focus(p, Math.min(z, sc.tzoom)); const to = sc.ttarget.clone(), tz = sc.tzoom; this._pk = setTimeout(() => { this._peek = null; if (this.g !== g) return; if (sc.map !== 'room') { if (sc.saved) sc.saved.room = was; return; } if (sc.ttarget.distanceTo(to) < 0.01) sc.ttarget.copy(was[0]); if (sc.tzoom === tz) sc.tzoom = was[1]; }, ms); },
+  strangeFx(x) {
+    const S = this.snd, sc = this.sc, [k, id] = [].concat(x), team = f => $('team').querySelectorAll('li b').forEach(f);
+    if (k === 'breathe') { sc.odd('breathe', 9); S.burst(260, 3, 0.05, 0.2, 'lowpass'); S.burst(200, 3.4, 0.05, 3.6, 'lowpass'); }
+    else if (k === 'tilt') { sc.odd('tilt', 6); S.tone(140, 2.4, 0.03, 'sine', 0, 96); }
+    else if (k === 'far') sc.odd('far', 6);
+    else if (k === 'tide') { sc.odd('tide', 7); for (const t of [0, 2.6, 5.2]) S.burst(700, 2.2, 0.035, t, 'lowpass'); }
+    else if (k === 'plant') { this.peek([24, 9], 11, 5200); S.creak(); }
+    else if (k === 'small' || k === 'big') { const f = sc.people.get(id); if (f && this.set.woozy) { this.peek({ graham: [18, 5], priya: [20, 5], callum: [22, 5] }[id] || [20, 5], k === 'big' ? 17 : 11, 6400); f.size = k === 'big' ? 1.75 : 0.34; clearTimeout(f.sz); f.sz = setTimeout(() => { f.size = 1; }, 7000); } S.tone(k === 'big' ? 300 : 120, 0.9, 0.04, 'sine', 0, k === 'big' ? 70 : 620); }
+    else if (k === 'clock') { const c = $('clock'); c.classList.add('back'); setTimeout(() => c.classList.remove('back'), 5200); S.tick?.(); }
+    else if (k === 'names') { const was = [], n = this.g?.first || ''; team((e, i) => { was[i] = e.textContent; e.textContent = n; }); setTimeout(() => team((e, i) => { if (e.textContent === n && was[i]) e.textContent = was[i]; }), 5200); }
+    else if (k === 'typing') { for (let i = 0; i < 26; i++) S.burst(2300, 0.02, 0.05, i * 0.09); }
+    else if (k === 'heron') this.peek({ graham: [18, 5], priya: [20, 5], callum: [22, 5] }[id] || [20, 5], 11, 5600);
+    else if (k === 'smalltrain') { sc.odd('toy', 5.4); this.peek([20, 8], 10, 6000); S.tone(1560, 0.16, 0.03, 'triangle', 0.1); S.tone(1310, 0.3, 0.03, 'triangle', 0.3); for (let i = 0; i < 12; i++) { S.burst(3600, 0.025, 0.05, 0.7 + i * 0.2); S.burst(3900, 0.025, 0.04, 0.78 + i * 0.2); } }
+    else if (k === 'tune') { const t = [69, 72, 76, 74, 72, 74, 69, 67, 69]; t.forEach((m, i) => { const f = 440 * Math.pow(2, (m - 69) / 12); S.tone(f, 0.55, 0.022, 'triangle', i * 0.42); S.tone(f / 2, 0.5, 0.018, 'sine', i * 0.42); }); }
+    else if (k === 'press') { S.click(); S.tone(160, 0.5, 0.05, 'square', 0.35, 120); }
+  },
+  awakeFx(n, x) {
+    const S = this.snd; if (n === 'tired') { this.strangeFx(x); return true; }
+    if (n === 'weary') { const m = $('mug'); if (m) { m.classList.add('sink'); setTimeout(() => m.classList.remove('sink'), 1500); } S.tone(196, 0.7, 0.03, 'sine', 0, 130); this.swimNow(0.8, 1.5); return true; }
+    if (n === 'sip') { S.burst(900, 0.18, 0.05); S.burst(500, 0.22, 0.05, 0.3); this.caption('coffee. it\u2019ll take a while to work', 'soft'); }
     else if (n === 'kettle') { for (let i = 0; i < 5; i++) S.burst(500 + i * 260, 0.7, 0.02 + i * 0.008, i * 0.5); this.caption('the kettle, starting up', 'soft'); }
     else if (n === 'munch') { for (let i = 0; i < 4; i++) S.burst(1500, 0.05, 0.06, i * 0.22); }
     else if (n === 'swim') { this.swimNow(1, 2); S.tone(82, 1.6, 0.05, 'sine', 0, 62); }

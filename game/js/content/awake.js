@@ -10,8 +10,12 @@ export function energy(g) { const s = g.s; if (s.energy == null) s.energy = STAR
 export const band = g => { const e = energy(g); return e >= 60 ? 'awake' : e >= 42 ? 'fine' : e >= DOZY ? 'low' : e >= SPENT ? 'dozy' : 'spent'; };
 // 0 to 1, for anything that shows it
 export const woozy = g => g.s.flags.early || g.s.over || g.s.dawn > 0.3 ? 0 : clamp((44 - energy(g)) / 34, 0, 1);
-const safe = g => g.s.flags.early || g.s.over || g.s.dawn > 0.25 || g.s.t > 450; // too early, or too late, for any of this to bite
+const safe = g => g.s.flags.early || g.s.over || g.s.dawn >= 0.2 || g.s.t > 450; // too early, or too late, for any of this to bite
 const top = (g, n) => { g.s.energy = clamp(energy(g) + n, 0, 100); };
+
+// For tired.js: whether any of this can happen at all, and something that's taken it out of you.
+export const unfit = g => safe(g);
+export function weary(g, n) { top(g, -n); g.io.fx('weary'); g.io.sync(g); }
 
 // Every time the clock moves.
 export async function tire(g) {
@@ -22,6 +26,8 @@ export async function tire(g) {
   const now = band(g); if (now !== was && !safe(g)) { const c = { fine: '', low: 'your eyes are stinging', dozy: 'you\u2019ve just read the same line twice', spent: 'your head drops, and comes back up' }[now]; if (c && ['awake', 'fine', 'low', 'dozy', 'spent'].indexOf(now) > ['awake', 'fine', 'low', 'dozy', 'spent'].indexOf(was)) g.io.caption(c, 'soft'); if (now === 'fine' || now === 'low') g.io.hint?.('mug'); } g.io.sync(g);
 }
 function cup(g) { const s = g.s, n = s.cups = (s.cups || 0) + 1, all = CUP[Math.min(n, CUP.length) - 1], now = energy(g) < SPENT + 4 ? 14 : 5; top(g, now); (s.kicks ||= []).push({ t: s.t + 14, n: all - now }); g.io.fx('sip'); }
+// Give up on a kettle that's already on: whoever went comes back.
+const spill = g => { const b = g.s.brew, u = b && g.unit(b.by); g.s.brew = null; if (!u) return; if (u.job === 'coffee') u.job = null; if (u.active && !u.fading && g.roomOf(u) === 'kitchen') g.place(b.by, HOME[b.by]); };
 const away = u => !u.active || u.outside || u.fading || u.lured;
 async function poured(g) {
   const s = g.s, b = s.brew, u = g.unit(b.by); s.brew = null; if (!u) return; if (u.job === 'coffee') u.job = null;
@@ -44,14 +50,20 @@ export const AWAKE = {
       const u = g.unit(who), m = s.flags.kettle === 'bin' ? 13 : 8; if (who !== 'you') { await g.say(who, g.vary('going' + who, GOING[who])); s.flags.fetched = (s.flags.fetched || 0) + 1; if (s.flags.fetched > 3) g.trust(who, -2); }
       s.brew = { t: s.t + m, by: who }; u.job = 'coffee'; const p = M.path(g.grid(), u.pos, M.SPOTS.kitchen, g.blocker(u)); if (p && p.length > 1) { await g.walk(u, p); if (who === 'you') await g.arrive(u); } u.ready = s.t + m + 1; if (who === 'you') g.debt = (g.debt || 0) + m; g.io.fx('kettle'); return true;
     } },
-  snack: { name: 'Eat something', min: 1, text: 'There\u2019s a bit of food in your drawer. It works straight away.', why: g => (g.s.snacks ?? 2) < 1 ? 'The drawer\u2019s empty' : g.roomOf(g.you) !== 'control' ? 'It\u2019s in your desk' : '', async run(g) { bite(g); return true; } },
+  snack: { name: 'Open your drawer', min: 1, text: 'There’s something to eat in there. It works straight away, and it won’t be filled up again tonight.', why: g => !drawer(g).length ? 'Only pens left in it' : g.roomOf(g.you) !== 'control' ? 'It’s in your desk' : energy(g) > 88 ? 'You’re not hungry' : '',
+    async run(g) {
+      const l = drawer(g), { id } = await g.io.choose({ id: 'mydrawer', kind: 'small', prompt: 'Your drawer. Pens, a stapler, and something to eat.', options: [...l.map((x, i) => ({ id: 'eat' + i, text: `Eat the ${x}.` })), { id: 'shut', text: 'Shut it again.' }] }, g);
+      if (id === 'shut') return false; bite(g, +id.slice(3)); return true;
+    } },
 };
-const FOOD = ['half a cheese sandwich', 'a flapjack, from some time ago', 'a banana that\u2019s seen better days'];
-function bite(g) { const s = g.s; s.snacks = (s.snacks ?? 2) - 1; top(g, 17); g.io.fx('munch'); g.io.caption(g.vary('food', FOOD), 'soft'); }
+// What's in there tonight. Two things, and then that's it until tomorrow.
+const FOOD = { 1: ['cheese sandwich', 'flapjack'], 2: ['banana', 'packet of crisps'], 3: ['cereal bar', 'cold sausage roll'], 4: ['apple', 'last of the biscuits'] }, TASTE = { 'cheese sandwich': 'a cheese sandwich, gone hard at the corners', flapjack: 'a flapjack, from some time ago', banana: 'a banana that’s seen better days', 'packet of crisps': 'the loudest crisps in the world', 'cereal bar': 'a cereal bar. mostly dust', 'cold sausage roll': 'a cold sausage roll. it’s the best thing you’ve ever eaten', apple: 'an apple. you’d forgotten about apples', 'last of the biscuits': 'two and a half biscuits' };
+const drawer = g => (g.s.drawer ||= [...FOOD[night(g)] || FOOD[1]]);
+function bite(g, i = 0) { const [x] = drawer(g).splice(i, 1); if (!x) return; top(g, 17); g.io.fx('munch'); g.io.caption(TASTE[x], 'soft'); }
 // On Night Three you'd never get a quiet minute to yourself otherwise.
 export function breather(g) { const s = g.s; if (s.flags.early || s.brew || energy(g) >= 58 || (s.kicks || []).length || s.t < (s.breath || 0)) return false; s.breath = s.t + 18; return true; }
 // Which of the two show up in the list.
-export const awakeList = g => g.s.flags.early || night(g) === 1 && g.s.chapter < 2 ? [] : ['coffee', ...(energy(g) < 58 && (g.s.snacks ?? 2) > 0 ? ['snack'] : [])];
+export const awakeList = g => g.s.flags.early || night(g) === 1 && g.s.chapter < 2 ? [] : ['coffee', 'snack'];
 // Some choices already come with a drink in them.
 export function alsoAwake(g, id, pick) { if (id === 'n3first' && pick === 'tea') cup(g); if (id === 'four' && pick === 'eat' || id === 'cake' && pick === 'cut') top(g, 14); }
 
@@ -59,8 +71,8 @@ export function alsoAwake(g, id, pick) { if (id === 'n3first' && pick === 'tea')
 export async function wakeUp(g) {
   const s = g.s, io = g.io; for (let i = 0; i < 3 && !safe(g) && energy(g) < SPENT; i++) {
     io.fx('swim'); const dark = ['off', 'emergency'].includes(s.power), run = g.team().filter(u => !u.lured && !u.fading && !u.outside && !g.frozen(u) && u.trust >= 22).sort((a, b) => b.trust - a.trust)[0]; g.stats.spent = (g.stats.spent || 0) + 1;
-    const { id } = await io.choose({ id: 'awake', kind: 'big', prompt: 'You\u2019ve read it three times, and it won\u2019t go in. You can\u2019t decide anything like this.', options: [...((s.snacks ?? 2) > 0 ? [{ id: 'food', text: 'Eat whatever\u2019s in the drawer.' }] : []), ...(!dark && run ? [{ id: 'ask', text: `${PEOPLE[run.id].first}. Coffee. Please.` }] : []), dark ? { id: 'tap', text: 'Go and put your head under the cold tap.' } : { id: 'self', text: 'Hold everything. Go and put the kettle on.' }] }, g);
-    if (id === 'food') { bite(g); await g.pass(s.t + 1); } else if (id === 'ask') { s.brew = null; await g.pass(s.t + 7); g.trust(run.id, -1); cup(g); } else if (id === 'tap') { await g.pass(s.t + 4); top(g, 15); io.fx('tap'); } else { s.brew = null; await g.pass(s.t + (s.flags.kettle === 'bin' ? 13 : 9)); cup(g); }
+    const { id } = await io.choose({ id: 'awake', kind: 'big', prompt: 'You\u2019ve read it three times, and it won\u2019t go in. You can\u2019t decide anything like this.', options: [...(drawer(g).length ? [{ id: 'food', text: 'Eat whatever\u2019s in the drawer.' }] : []), ...(!dark && run ? [{ id: 'ask', text: `${PEOPLE[run.id].first}. Coffee. Please.` }] : []), dark ? { id: 'tap', text: 'Go and put your head under the cold tap.' } : { id: 'self', text: 'Hold everything. Go and put the kettle on.' }] }, g);
+    if (id === 'food') { bite(g); await g.pass(s.t + 1); } else if (id === 'ask') { spill(g); await g.pass(s.t + 7); g.trust(run.id, -1); cup(g); } else if (id === 'tap') { await g.pass(s.t + 4); top(g, 15); io.fx('tap'); } else { spill(g); await g.pass(s.t + (s.flags.kettle === 'bin' ? 13 : 9)); cup(g); }
   }
 }
 // Dropping off. You don't notice it happening. You notice the clock.

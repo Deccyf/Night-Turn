@@ -3,6 +3,7 @@
 // Fairness: a call from another night is word for word what was said then. Tonight's calls always have something different in them.
 import { at, clock } from '../core/game.js';
 import * as N from '../core/notes.js';
+import { didHear } from '../core/record.js';
 import { PEOPLE, TEAM } from './people.js';
 import { lost4 } from './n4b.js';
 import { clockOn, metAgain } from './n3a.js';
@@ -14,8 +15,8 @@ export const other = g => [...g.team()].filter(u => u.id !== 'graham').sort((a, 
 const NIGHT = ['', 'One', 'Two', 'Three'];
 
 // ---------- the three old notebooks ----------
-export function oldNote(g, ids) {
-  let b = g.s.before; for (let n = 3; n >= 1 && b; n--, b = b.before) for (const x of b.book || []) if ([].concat(ids).some(id => N.matches(g.factKeys(id), x.text))) return { n, text: x.text.replace(/[.\s]+$/, '') };
+export function oldNote(g, ids, only) { // only: the night it's really from, so a line from the wrong notebook can't send anybody astray
+  let b = g.s.before; for (let n = 3; n >= 1 && b; n--, b = b.before) if (!only || only === n) for (const x of b.book || []) if ([].concat(ids).some(id => N.matches(g.factKeys(id), x.text))) return { n, text: x.text.replace(/[.\s]+$/, '') };
   return null;
 }
 // ---------- when was that? ----------
@@ -23,10 +24,10 @@ export function oldNote(g, ids) {
 export async function whenWas(g, e) {
   const s = g.s, io = g.io, f = s.flags; f.asked4 = (f.asked4 || 0) + 1; const was = { power: s.power, emOut: s.emOut };
   if (e.n !== 4) { io.fx('slip', e.n); if (e.n === 1 && s.power === 'main') { s.power = 'half'; s.emOut = { stairs: true, corridor: true }; } if (e.n === 3) io.fx('storm', 1); io.sync(g); await io.wait(500); }
-  await e.say(g); const o = e.key ? oldNote(g, e.key) : null, none = s.part >= 16;
-  if (o) { io.caption(`your Night ${NIGHT[o.n]} notebook says: \u201c${o.text}\u201d`, 'soft'); await io.wait(1500); }
+  await e.say(g); const o = e.key ? oldNote(g, e.key, e.n >= 1 && e.n <= 3 ? e.n : 0) : null, none = s.part >= 16;
+  const Q = e.who ? `${PEOPLE[e.who].first}’s in the wrong night. Which one is it?` : 'When was that?';
   io.hint?.('when');
-  const r = await g.decide({ id: 'when_' + e.id, kind: 'big', pure: true, prompt: e.who ? `${PEOPLE[e.who].first}\u2019s in the wrong night. Which one is it?` : 'When was that?', options: [
+  const r = await g.decide({ id: 'when_' + e.id, kind: 'big', pure: true, prompt: o ? `${Q} Your Night ${NIGHT[o.n]} notebook says, “${o.text}.”` : Q, options: [
     ...[1, 2, 3].map(n => ({ id: 'n' + n, s: `Night ${NIGHT[n]}.`, back: o?.n === n && e.n === n })), { id: 'n4', s: 'Tonight.', back: !!o && e.n === 4 }, ...(none ? [{ id: 'n0', s: 'None of them.' }] : [])] });
   const got = +r[1], ok = got === e.n; if (e.n === 3) io.fx('stormout'); if (e.n === 1) { s.power = was.power; s.emOut = was.emOut; } io.sync(g);
   if (ok) { f.placed = (f.placed || 0) + 1; g.conf(4); if (e.who) { g.trust(e.who, 5); g.fear(e.who, -14); } await (e.n === 4 ? e.now?.(g) : e.right?.(g)); return true; }
@@ -42,7 +43,7 @@ export async function whenWas(g, e) {
 // What the usual jobs do tonight.
 export function hooks4(g) {
   const s = g.s, io = g.io, f = s.flags; hush(g); const dark = () => ['control', 'corridor', 'kitchen', 'stairs', 'equip'].filter(r => !g.lit(r));
-  g.canDiagnose = () => ''; g.diagnose = async () => { const d = dark(); await g.say('graham', d.length ? 'It\u2019s not the breakers. They\u2019re all up. The lights just think it\u2019s the first night.' : 'Nothing\u2019s broken. I keep checking. Nothing\u2019s broken.'); };
+  g.canDiagnose = () => ''; g.diagnose = async () => { const d = dark(); await g.say('graham', d.length ? g.vary('n4dark', ['It’s not the breakers. They’re all up. The lights just think it’s the first night.', 'Breakers are fine. I’ve had my hand on every one of them.', 'Nothing wrong with the panel. It’s the night that’s wrong.']) : g.vary('n4fine', ['Nothing’s broken. I keep checking. Nothing’s broken.', 'All sound. I almost wish it wasn’t.', 'Checked it again. Still working. Still don’t trust it.'])); };
   g.breaker = async (u, m) => { const d = dark(), r = d.length > 1 ? await io.pickRoom(d, 'Which room first?', g) : d[0]; if (!r) return false; g.after(m, 'Breaker', async g => { s.emOut[r] = false; s.lights[r] = true; if (s.flick) s.flick[r] = 0; await io.relief('lightson', r, g); g.fearAll(-8); }, { who: u.id }); };
   g.places = () => [
     { id: 'wendy', name: 'Wendy Strake, Saltry panel', run: async g => { if (s.part < 17) return g.say('wendy', 'Saltry panel. All is quiet here. I have counted my signals, and I have the right number.', P); f.wendyIvy = true; await g.say('wendy', 'Saltry panel. Ivy Calder? I have not heard that name for fifteen years. She rang me that morning, to ask about the road. I told her that it was flooded, and I told her to be careful.', P); } },
@@ -104,7 +105,7 @@ function history(g) {
 
 // ---------- CHAPTER 16 ----------
 export async function outOfOrder(g) {
-  const s = g.s, io = g.io, f = s.flags, on = id => s.units[id].active && !s.units[id].fading, W = (t, e) => g.when(t, '', async g => { if (e.who && !on(e.who)) return; if (e.ring !== false && !e.who) io.fx('ring', 'desk'); await whenWas(g, e); });
+  const s = g.s, io = g.io, f = s.flags, on = id => s.units[id].active && !s.units[id].fading, W = (t, e) => g.when(t, '', async g => { if (e.who && !on(e.who) || !didHear(s.before, e.n, e.id)) return; if (e.ring !== false && !e.who) io.fx('ring', 'desk'); await whenWas(g, e); });
   Object.assign(s, { chapter: 4, part: 16, t: Math.max(at('00:12'), s.t), power: 'half', emOut: {}, lights: {}, timers: [], phantoms: [], visitors: [], todo: [{ id: 'when', text: 'Work out what belongs to tonight' }], phones: true }); g.clearHooks(); hooks4(g); f.roof = true; g.place('you', 'duty'); for (const id of TEAM) if (s.units[id].active) { g.place(id, HOME[id], [0, -1]); Object.assign(s.units[id], { ready: s.t, fading: 0 }); s.units[id].fear = Math.min(s.units[id].fear, 40); } s.units.you.ready = s.t; io.sync(g);
   await io.card({ time: '00:12', title: 'Out of order', n: 16, night: 4 }, g); io.music('dark');
   io.caption('half the lights go, all on their own, as if they\u2019d remembered to', 'dark'); await io.wait(1300);
@@ -118,7 +119,7 @@ export async function outOfOrder(g) {
   W('00:34', { id: 'cows4', n: 4, key: [306], say: g => g.say('len', 'Astley. It\u2019s cows again. Thirteen of them, sat across the line at Merrowby. The farmer says he put fourteen to bed, and he\u2019d like to know what I\u2019ve done with the other one.', P),
     now: async g => { await g.decide({ id: 'cow14', prompt: 'Thirteen cows, sitting down.', options: [{ id: 'stop', s: 'Nothing moves through Merrowby until you\u2019ve found it.', u: 'Can we hold everything at Merrowby until you\u2019ve found it?', run: async g => { g.conf(3); g.trust('graham', 3); f.cow = true; await g.say('len', 'Will do. For what it\u2019s worth, the thirteen are all looking the same way.', P); } }, { id: 'thirteen', s: 'There were only ever thirteen. Tell him to count again.', run: async g => { g.fearAll(3); await g.say('len', 'He\u2019s counted again. He says there\u2019s thirteen. He says there were always thirteen. He\u2019s gone a funny colour.', P); } }] }); },
     missed: async g => { await g.say('len', 'Last night? No. Last night there were fourteen of them, and they were stood up. I\u2019ll just stay here, then, shall I?', P); g.trustAll(-2); } });
-  W('00:49', { id: 'callum2', n: 2, who: 'callum', key: [211, 210], say: g => g.say('callum', 'There\u2019s a lady at the gate about an owl. She\u2019s got a net. Shall I let her up? I\u2019ve never let anybody up before.', { mood: 'unsure' }), right: async g => { await g.say('you', { s: 'Callum. That was two nights ago. She found the owl. It\u2019s all right.', u: 'That was the second night, Callum. We found the owl.', k: 'No owl. Not tonight. Look at me, Callum. No owl.' }); await g.say('callum', 'Was it? Oh. There\u2019s nobody at the gate. I was holding the button down. I\u2019ve been holding it for ages.', { mood: 'scared' }); } });
+  W('00:49', { id: 'callum2', n: 2, who: 'callum', key: [210, 209], say: g => g.say('callum', 'There\u2019s a lady at the gate about an owl. She\u2019s got a net. Shall I let her up? I\u2019ve never let anybody up before.', { mood: 'unsure' }), right: async g => { const none = s.before?.before?.gate?.hanne?.did === 'away'; await g.say('you', { s: none ? 'Callum. That was two nights ago. I sent her home. It’s all right.' : 'Callum. That was two nights ago. She found the owl. It’s all right.', u: none ? 'That was the second night, Callum. She went home.' : 'That was the second night, Callum. We found the owl.', k: 'No owl. Not tonight. Look at me, Callum. No owl.' }); await g.say('callum', 'Was it? Oh. There\u2019s nobody at the gate. I was holding the button down. I\u2019ve been holding it for ages.', { mood: 'scared' }); } });
   W('01:05', { id: 'catt2', n: 2, key: [211], say: g => g.say('catt', 'How many people are in the building at this moment? Not roughly.', { ...P, wrong: true, quiet: true }), right: async g => { io.caption('the line stays open. somebody, very quietly, is counting', 'dark'); await io.wait(1300); } });
   W('01:20', { id: 'points4', n: 4, key: [11], say: g => g.say('wendy', 'Saltry panel. The points at Saltry Junction are secured, and will stay secured until five o\u2019clock.', P),
     now: async g => { f.points4 = true; await g.say('you', { s: 'Secured until five o\u2019clock. Thank you, Wendy.', u: 'Secured until five. Is that right?', k: 'Five. Until five.' }); await g.say('wendy', 'That is correct. On your first night I said half past four. I am glad that somebody is listening for the difference.', P); g.conf(3); }, missed: async g => { await g.say('wendy', 'No, Control. That night it was half past four. I should like you to write down what I say, and not what I said.', { ...P, mood: 'cold' }); } });

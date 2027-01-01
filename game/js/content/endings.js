@@ -26,9 +26,9 @@ export async function endings(g, id) {
   }
   if (id === 'senthome') {
     io.music('none'); s.units.you.ready = 0; await g.walkTo('you', 'landing'); await g.say('you', 'Twelve. Thirteen. Fourteen.', { quiet: true }); s.units.you.active = false; io.sync(g); io.caption('the gate, closing behind you', 'dark'); await io.wait(2200);
-    io.fx('emptychair'); await io.wait(1800); const own = s.said.filter(l => l.who === 'you' && l.text.length > 6 && l.text.length < 60).at(-3)?.text || 'It\u2019s only me.';
+    io.fx('emptychair'); await io.wait(1800); const own = s.said.filter(l => l.who === 'you' && l.text.length > 6 && l.text.length < 60).map(l => l.text), mine = own.at(-3) || own.at(-1) || 'It’s only me.';
     if (last()) await g.say(last().id, { graham: 'You\u2019re back quick.', priya: 'Did you forget something? You\u2019ve got your coat off already.', callum: 'Oh. Hello. I thought you\u2019d gone.' }[last().id]);
-    await g.say(null, own, { at: [20, 9], nobody: true, wrong: true, quiet: true }); await io.wait(700); return io.ending(card(g, id), g);
+    await g.say(null, mine, { at: [20, 9], nobody: true, wrong: true, quiet: true }); await io.wait(700); return io.ending(card(g, id), g);
   }
   if (id === 'nobody') {
     s.visitors = []; io.sync(g); await g.say('you', 'Nobody\u2019s having it. It\u2019s my shift.'); await g.pass(at('05:59')); io.music('none'); await io.wait(1800); await g.pass(at('06:00')); await io.wait(1500);

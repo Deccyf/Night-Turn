@@ -21,7 +21,7 @@ export async function chapter2(g) {
       await g.say('callum', '[[23:48]]. It\u2019s left on time. [[Last train]], off [[Pell Street]]. The cake\u2019s got a seat to itself.', { facts: [8] }); g.trust('priya', -3); g.trust('callum', 3);
     } },
     { id: 'hold', s: 'Hold it. Priya, find me somebody else.', u: 'Can we hold it while you find someone, Priya?', k: 'Hold it. Just hold it. Is there anybody else?', run: async g => {
-      f.last = 'hold'; await g.say('priya', 'Somebody else, at quarter to midnight. Have I got a cupboard full of drivers? No. But I\u2019m glad it\u2019s not [[Tom Vane]]. He\u2019s done [[thirteen]] days in a row. Who\u2019s been signing that off? Me.', { facts: [14] }); g.trust('priya', 6);
+      f.last = 'hold'; await g.say('priya', 'Somebody else, this close to midnight. Have I got a cupboard full of drivers? No. But I\u2019m glad it\u2019s not [[Tom Vane]]. He\u2019s done [[thirteen]] days in a row. Who\u2019s been signing that off? Me.', { facts: [14] }); g.trust('priya', 6);
       s.todo.push({ id: 'cover', text: 'Find a driver for the last train' });
     } },
     { id: 'cancel', s: 'Cancel it.', u: 'I think we have to cancel it.', k: 'It can\u2019t run. It can\u2019t. Cancel it.', run: async g => {
@@ -64,7 +64,7 @@ export async function chapter2(g) {
     if (!f.covering) { g.trust('priya', -6); g.conf(-4); await g.say('priya', 'Did anyone tell me to ring Ruth? No. Have I rung Ruth? Yes. You\u2019re welcome.', { mood: 'cold' }); }
     s.line.trains[1].state = 'run'; s.line.trains[1].to = 5; f.covered = true; done('cover');
     await g.say('priya', '[[Last train]]\u2019s away. [[00:06]]. Ruth Amey\u2019s on it. She lives over the bakery. Is she happy? She is not happy.', { facts: [8] });
-    await g.say('wendy', 'Saltry panel. Your last train has arrived at my failed points. It will have to wait its turn. I am sorry about that. It is dark out here.', P); g.fear('callum', 9);
+    await g.say('wendy', 'Saltry panel. Your last train is eighteen minutes late, Control, and it will have to go past my failed points at walking pace. I am sorry about that. It is dark out here.', P); g.fear('callum', 9);
   });
   g.when('00:02', '', async g => {
     if (f.ashingDone) return;
@@ -77,12 +77,12 @@ export async function chapter2(g) {
   g.when('00:19', '', g => logIt(g, done));
   await g.phase({ until: at('00:40'), done: () => f.ashingDone && f.log && (f.last !== 'hold' || f.covered) && s.t >= at('00:12') });
   if (s.over) return; s.timers = []; if (!f.ashingDone) { f.ashingDone = true; await g.say('callum', 'That\u2019s [[everyone off]] now. All [[forty]] of them. It took a while.', { facts: [10] }); } if (!f.log) await logIt(g, done);
-  s.todo = []; s.line.trains = f.ashing === 'assist' ? [{ id: '2P97', unit: '011', at: 5, to: 5, state: 'off' }] : [{ id: '2P97', unit: '011', at: 3, to: 3, state: 'off' }]; io.sync(g);
+  s.todo = []; const got = f.ashing === 'assist' || f.ashing === 'talk' && !f.ellenOut, by = got ? 5 : 3; s.line.trains = got ? [{ id: '2P97', unit: '011', at: 5, to: 5, state: 'off' }] : [{ id: '2P97', unit: '011', at: 3, to: 3, state: 'off' }]; io.sync(g);
 
   // after everyone's gone
   await g.pass(Math.max(s.t, at('00:34')));
   if (f.ashing !== 'assist') {
-    await g.say('ellen', 'They\u2019ve all gone. It\u2019s just me and the train. Is it all right if I sit in the waiting room? There\u2019s a heater.', P);
+    await g.say('ellen', (got ? 'I’m at Merrowby. ' : '') + 'They’ve all gone. It’s just me and the train. Is it all right if I sit in the waiting room? There\u2019s a heater.', P);
     await g.decide({ id: 'ellen', prompt: 'Somebody ought to stay with the train.', options: [
       { id: 'rest', s: 'Go and get warm.', run: g => { f.ellenRest = true; } }, { id: 'stay', s: 'Stay with it, please.', u: 'Would you mind staying with it?', run: g => { f.ellenRest = false; } }] });
   }
@@ -100,7 +100,7 @@ export async function chapter2(g) {
   await g.decide({ id: 'tom', prompt: 'It\u2019s late, and the morning isn\u2019t far off.', options: [
     { id: 'home', s: 'Get him home.', run: async g => { g.trust('priya', 6); await g.say('tom', 'A taxi? Just for me? Thank you. When am I back? No, don\u2019t tell me. Thank you.', P); } },
     { id: 'bed', s: 'A bed at the depot. We might need him.', run: async g => { f.tomBed = true; g.trust('priya', -4); await g.say('tom', 'That\u2019s very kind. Is there a blanket? Thank you. I\u2019ll keep my boots by the door.', P); } }] });
-  if (f.ellenRest) { await io.map('line', g, 3); await g.say('ellen', 'Control, there\u2019s a train in the other platform. No lights on it. I don\u2019t think it was there when I sat down.', P); await g.say('callum', 'There\u2019s nothing in the other platform. I\u2019m looking at the camera. There\u2019s just her.', { mood: 'unsure' }); g.fearAll(3); await io.map('room', g); }
+  if (f.ellenRest) { await io.map('line', g, by); await g.say('ellen', 'Control, there\u2019s a train in the other platform. No lights on it. I don\u2019t think it was there when I sat down.', P); await g.say('callum', 'There\u2019s nothing in the other platform. I\u2019m looking at the camera. There\u2019s just her.', { mood: 'unsure' }); g.fearAll(3); await io.map('room', g); }
   else await g.say('callum', 'That\u2019s it. That\u2019s everyone home. We apologise for the\u2026 no, we don\u2019t. Not any more. I\u2019ve finished apologising.');
   await io.map('line', g, 2); io.fx('zsignal'); io.music('none'); await io.wait(1500); await io.map('room', g);
 }

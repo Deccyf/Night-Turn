@@ -52,6 +52,8 @@ export async function comeUp(g, v, o) {
   return e;
 }
 const ASK = { graham: ['Graham. You\u2019re with them.', 'Graham, would you mind?'], priya: ['Priya, go with them.', 'Priya, could you?'], callum: ['Callum, stay with them.', 'Callum, is that all right?'] };
+// Still up here? You can show a real visitor out before they've finished, and then whatever they'd come for doesn't happen.
+export const upHere = (g, id) => g.s.visitors.some(v => v.id === id && !v.false);
 export async function goOut(g, id, unseen) {
   const s = g.s, e = book(g).find(x => x.id === id && !x.gone); await guestTo(g, id, M.SPOTS.landing); s.visitors = s.visitors.filter(v => v.id !== id); if (e) e.gone = true; g.io.fx('doorsteps'); g.io.sync(g);
   if (e && !unseen) signOut2(g, e); else if (e) e.unseen = true;
@@ -91,7 +93,7 @@ export async function showOut(g, u) {
     const ok = u.id === 'you' ? g.level !== 'shaken' || g.rnd() < 0.5 : u.trust >= 40 || g.rnd() < 0.5; if (!ok) { await g.say(v.id, said(g), { wrong: true, quiet: true }); g.fear(u, 14); g.conf(-3); return true; }
     const e = book(g).find(x => x.id === v.id && x.false && !x.gone); if (e) { e.gone = true; e.out = s.t; } s.visitors = s.visitors.filter(x => x !== v); g.io.fx('unguest'); g.io.sync(g); g.conf(6); g.trustAll(3); s.flags.shown = (s.flags.shown || 0) + 1; return true;
   }
-  await g.say(u.id, { you: `Sorry, ${nm}. I need you to go now.`, graham: 'Time to go.', priya: `Have you got everything? Then let\u2019s get you out, ${nm}.`, callum: `Sorry, ${nm}. They want the room back.` }[u.id]); await goOut(g, v.id); return true;
+  await g.say(u.id, { you: `Sorry, ${nm}. I need you to go now.`, graham: 'Time to go.', priya: `Have you got everything? Then let\u2019s get you out, ${nm}.`, callum: `Sorry, ${nm}. They want the room back.` }[u.id]); if (v.id === 'robin') s.flags.robin = 'gone'; await goOut(g, v.id); return true;
 }
 // Something somebody has already said tonight. It hasn't got anything else.
 export const said = (g, f = () => true) => { const l = g.s.said.filter(x => !['you', 'relief', 'z19', null, undefined].includes(x.who) && x.text.length > 8 && x.text.length < 74 && f(x)); return l.length ? g.pick(l).text : 'It\u2019s only me.'; };

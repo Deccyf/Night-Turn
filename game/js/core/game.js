@@ -4,6 +4,7 @@ import * as N from './notes.js';
 import { FACTS } from '../content/facts.js';
 import { PEOPLE, TEAM } from '../content/people.js';
 import { oddity } from '../content/odd.js';
+import { strange } from '../content/tired.js';
 import { tire, nap, wakeUp, awakeList, breather, alsoAwake, woozy } from '../content/awake.js';
 import { mail } from '../content/mail.js';
 import { ABILITIES, STARTING, LEARN } from './abilities.js';
@@ -126,6 +127,7 @@ export class Game {
     this.heard(o.facts); this.refreshInk();
     const plain = text.replace(/\[\[|\]\]/g, '') + (o.finish || '');
     this.stats.words += plain.split(/\s+/).length;
+    if (TEAM.includes(who) && !this.unit(who).active && !this.unit(who).outside && !o.wrong && !o.quiet && (!o.style || o.style === 'speech')) { this.io.ghost?.(who, plain); return; } // somebody who's gone never answers
     if (who !== 'relief' && !o.quiet && !o.odd) this.s.said.push({ who, text: plain, style: o.style || 'speech', facts: o.facts || [] });
     await this.io.say({ who, text, ...o }, this);
     if (o.fear) this.fear(who, o.fear);
@@ -215,7 +217,7 @@ export class Game {
   get woozy() { return woozy(this); }
   stop() { this.phaseOn = false; }
   // quiet: when nothing's going on, the clock goes straight to whatever happens next, and only you get a turn first.
-  async phase({ until = 1e9, done, quiet } = {}) {
+  async phase({ until = 1e9, done, quiet, roam } = {}) { // roam: you've somewhere to walk to, so time only jumps if you finish your turn without doing anything
     this.phaseOn = true;
     for (const u of Object.values(this.s.units)) u.ready = Math.max(u.ready, this.s.t);
     let guard = 0;
@@ -227,9 +229,9 @@ export class Game {
       const still = quiet && n.kind === 'unit' && !this.s.visitors.some(v => v.false) && !this.team().some(u => u.fear > 62), soon = still && Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t));
       if (still && n.ref.id !== 'you') { n.ref.ready = soon + 2; continue; }
       await this.pass(n.t);
-      if (n.kind === 'timer') { this.s.timers = this.s.timers.filter(x => x !== n.ref); await n.ref.fn(this); }
+      if (n.kind === 'timer') { this.s.timers = this.s.timers.filter(x => x !== n.ref); const w = n.ref.who; if (this.s.chapter >= 4 && TEAM.includes(w) && !this.unit(w).active) this.io.caption('nobody can remember who was doing that', 'dark'); else await n.ref.fn(this); }
       else if (n.kind === 'relief') await this.reliefTurn();
-      else { await this.unitTurn(n.ref); if (this.s.night === 3 && !n.ref.job) n.ref.ready = Math.max(n.ref.ready, this.s.t + 4); if (still) n.ref.ready = Math.max(n.ref.ready, Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t)) + 1); }
+      else { await this.unitTurn(n.ref); if (this.s.night === 3 && !n.ref.job) n.ref.ready = Math.max(n.ref.ready, this.s.t + 4); if (still && !(roam && this.did)) n.ref.ready = Math.max(n.ref.ready, Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t)) + 1); }
       this.io.sync(this);
     }
     this.phaseOn = false; this.io.sync(this);
@@ -240,17 +242,17 @@ export class Game {
 
   async unitTurn(u) {
     const s = this.s; this.stats.turns++; this.debt = 0;
-    if (u.id === 'you') { await this.beforeYou(); await nap(this); await oddity(this); await mail(this); }
+    if (u.id === 'you') { await this.beforeYou(); await nap(this); if (!await strange(this)) { await oddity(this); await mail(this); } }
     if (!this.phaseOn && s.over) return;
     if (this.frozen(u)) {
-      await this.say(u.id, this.pick(LINES.frozen[u.id]), { mood: 'scared' });
+      await this.say(u.id, this.vary('frozen' + u.id, LINES.frozen[u.id]), { mood: 'scared' });
       u.fear -= 6; u.ready = s.t + 8; return;
     }
     if (u.lured) { const r = await this.lureTurn(u); if (r) return; }
     if (!this.inRange(u)) { this.auto(u); u.ready = s.t + 7; await this.io.tooFar(u, this); return; }
     if (u.id === 'graham' && this.s.flags.refuse > 0) { this.s.flags.refuse--; await this.say('graham', this.s.flags.refuse ? 'No.' : 'Said no. Ask me later.', { mood: 'cold' }); u.ready = s.t + 7; return; }
     if (u.id !== 'you' && await ownThing(this, u)) return;
-    if (u.id !== 'you' && u.trust < 22 && this.rnd() < 0.3) { await this.say(u.id, this.pick(LINES.refuse[u.id]), { mood: 'cold' }); u.ready = s.t + 7; return; }
+    if (u.id !== 'you' && u.trust < 22 && this.rnd() < 0.3) { await this.say(u.id, this.vary('refuse' + u.id, LINES.refuse[u.id]), { mood: 'cold' }); u.ready = s.t + 7; return; }
     let canMove = !this.only || this.only === 'move', canAct = this.only !== 'move', mins = 0, guard = 0;
     while ((canMove || canAct) && this.phaseOn && guard++ < 40) {
       this.io.sync(this);
@@ -267,7 +269,7 @@ export class Game {
       else if (cmd.type === 'end') { if (canAct && canMove && u.id === 'you') this.conf(-1); break; }
       if (s.over) return;
     }
-    u.ready = s.t + mins + this.debt + this.base(u) + (mins ? 0 : 1);
+    this.did = mins > 0; u.ready = s.t + mins + this.debt + this.base(u) + (mins ? 0 : 1);
     this.debt = 0;
   }
   why(id, u) { if (this.only && id !== this.only) return 'Not just now'; const a = ABILITIES[id]; return a.why ? a.why(this, u) : ''; }
@@ -308,7 +310,7 @@ export class Game {
   // Things that are not there. They never cast a shadow, so turning the map gives them away.
   haunt() {
     const g = this.grid(), t = this.pick([...g.values()].filter(t => t.walk && M.dist([t.x, t.z], this.you.pos) > 3 && M.dist([t.x, t.z], this.you.pos) < 11));
-    this.s.phantoms = [{ pos: [t.x, t.z], as: this.pick(['relief', ...TEAM]) }]; this.io.sync(this);
+    if (!t) return; this.s.phantoms = [{ pos: [t.x, t.z], as: this.pick(['relief', ...TEAM]) }]; this.io.sync(this);
   }
 
   // ---------- The Relief ----------
@@ -380,12 +382,12 @@ export class Game {
       await this.io.relief('lightsout', room, this); for (const u of this.inRoom(room)) this.fear(u, 12);
     } else if (k === 'voice') {
       const u = this.pick(this.team().filter(u => this.roomOf(u) === room && !u.lured));
-      u.lured = 'kitchen'; await this.say(u.id, this.pick(LINES.lure[u.id]), { mood: 'scared' });
+      u.lured = 'kitchen'; await this.say(u.id, this.vary('lure' + u.id, LINES.lure[u.id]), { mood: 'scared' });
     } else if (this.falseCall) await this.falseCall();
   }
   async lureTurn(u) {
     u.lured = null;
-    if (u.trust >= 68 && this.inRange(u)) { await this.say(u.id, this.pick(LINES.stay[u.id])); return false; }
+    if (u.trust >= 68 && this.inRange(u)) { await this.say(u.id, this.vary('stay' + u.id, LINES.stay[u.id])); return false; }
     const p = M.path(this.grid(), u.pos, M.SPOTS.kitchen, this.blocker(u)); if (!p) return false;
     await this.walk(u, p.slice(0, 7)); u.ready = this.s.t + 7; this.fear(u, 6); return true;
   }
@@ -442,10 +444,10 @@ export class Game {
     this.io.sync(this);
   }
   async lose(u, silent) {
-    (this.s.flags.lost ||= []).push(u.id); u.active = false; u.gone = true; u.fading = 0; u.ghost = true; this.stats.lost = (this.stats.lost || 0) + 1;
+    (this.s.flags.lost ||= []).push(u.id); (this.s.flags.lostAt ||= {})[u.id] = this.s.t; u.active = false; u.gone = true; u.fading = 0; u.ghost = true; this.stats.lost = (this.stats.lost || 0) + 1;
     if (this.s.torch === u.id) this.s.torch = null;
     this.setback(12, 'names'); await this.io.relief('lost', u.id, this);
-    const other = this.team()[0]; if (other && !silent) await this.say(other.id, LINES.forget[other.id].replace('{x}', PEOPLE[u.id].first), {});
+    const other = this.team()[0]; if (other && !silent) await this.say(other.id, LINES.forget[other.id].replaceAll('{x}', PEOPLE[u.id].first), {});
     this.io.sync(this);
   }
 
@@ -465,14 +467,14 @@ export const RSPOT = { roof: 'reliefRoof', stairs: 'reliefStairs', corridor: 're
 
 export const LINES = {
   frozen: {
-    graham: ['Not moving. Not till it moves.', 'Got the fleet list in front of me. Can\u2019t read a word of it.'],
-    priya: ['Where are my feet? They\u2019re there. Why aren\u2019t they going?', 'Who\u2019s that? Who is that? No. Nobody. It\u2019s nobody.'],
-    callum: ['We are sorry to announce. We are sorry to announce. We are sorry to announce.', 'Please stand clear. Please stand clear of the doors.'],
+    graham: ['Not moving. Not till it moves.', 'Got the fleet list in front of me. Can’t read a word of it.', 'Legs won’t do it. Give me a minute.', 'Something’s behind me. Don’t tell me what.'],
+    priya: ['Where are my feet? They\u2019re there. Why aren\u2019t they going?', 'Who’s that? Who is that? No. Nobody. It’s nobody.', 'Can I move? No. Have I tried? I have tried.', 'Is it looking at me? Don’t tell me. Is it?'],
+    callum: ['We are sorry to announce. We are sorry to announce. We are sorry to announce.', 'Please stand clear. Please stand clear of the doors.', 'I’m sorry. I can’t. My hands won’t do anything.', 'This is a staff announcement. I’d like to go home. This is a staff announcement.'],
   },
   refuse: {
-    graham: ['No. Had enough of being told.', 'Ask someone else.'],
-    priya: ['Why me? Because you\u2019ve run out of people who believe you. No.', 'Would you do it? No. So, no.'],
-    callum: ['I\u2019d rather not, if that\u2019s all right. Not after last time.', 'Sorry. I don\u2019t think I want to.'],
+    graham: ['No. Had enough of being told.', 'Ask someone else.', 'Not this time.', 'You do it.'],
+    priya: ['Why me? Because you\u2019ve run out of people who believe you. No.', 'Would you do it? No. So, no.', 'Are you asking, or telling? Either way, no.'],
+    callum: ['I\u2019d rather not, if that\u2019s all right. Not after last time.', 'Sorry. I don’t think I want to.', 'Could somebody else do it? Could you?'],
   },
   lure: {
     graham: ['Somebody in the kitchen. Asking for fleet.', 'That\u2019s Maureen\u2019s voice.'],
@@ -480,9 +482,9 @@ export const LINES = {
     callum: ['Did you call me? Someone called me. From the kitchen.', 'Is that the tannoy? No, it\u2019s off. So who\u2019s that?'],
   },
   stay: {
-    graham: ['Going nowhere. Said so.'],
-    priya: ['Am I going to look? No. I\u2019m staying where you can see me.'],
-    callum: ['I\u2019m not going. I want to, but I\u2019m not.'],
+    graham: ['Going nowhere. Said so.', 'Heard it. Not going.'],
+    priya: ['Am I going to look? No. I’m staying where you can see me.', 'Is somebody calling me? Yes. Am I answering? No.'],
+    callum: ['I’m not going. I want to, but I’m not.', 'It said my name again. I’m staying here.'],
   },
   forget: {
     graham: 'Who\u2019s {x}? Always been three of us.',

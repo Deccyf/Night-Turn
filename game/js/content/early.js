@@ -56,7 +56,9 @@ export async function earlyTurn(g) {
   // staying awake
   s.energy = 58; f.mug = true; await g.pass(Math.max(s.t, at('13:41'))); io.sync(g); await g.say('priya', 'Is anybody making a coffee? Is it me again? It\u2019s always me.'); let made = false;
   await turn('you', 'coffee', () => { made ||= !!s.brew; return '<b>Staying awake</b>The mug by the clock is how awake you are. On nights it empties. When it\u2019s nearly empty, you can\u2019t see straight, and you can\u2019t think. Choose <em>Coffee</em>.'; }, () => made || (made = !!s.brew));
-  coach('<b>Staying awake</b>Coffee takes eight minutes to make, and a while to work. So have one before you need it, and not after.'); if (s.brew) await g.pass(s.brew.t); await g.say('priya', 'You made one for everybody? Who are you, and what have you done with the controller?'); off();
+  coach('<b>Staying awake</b>Coffee takes eight minutes to make, and a while to work. So have one before you need it, and not after. If the mug runs out, you can’t make big decisions, and you’ll nod off. '); if (s.brew) await g.pass(s.brew.t); await g.say('priya', 'You made one for everybody? Who are you, and what have you done with the controller?'); let ate = false;
+  await turn('you', 'snack', () => '<b>Your drawer</b>There’s always something to eat in your desk as well. It works straight away, but there are only two things in it, and they have to last all night. Choose <em>Open your drawer</em>, and eat something.', () => ate || (ate = (s.drawer || []).length === 1)); off();
+  if (ate) await g.say('callum', 'Was that from the drawer? I think that was there when I started.');
 
   // the camera
   await g.pass(Math.max(s.t, at('13:49'))); await g.say('priya', 'Has somebody left the milk out? Can anybody see?');
