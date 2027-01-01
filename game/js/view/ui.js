@@ -396,7 +396,7 @@ export class UI {
   async ending(o, g) {
     const played = Math.max(1, Math.round(((g.s.played || 0) + (performance.now() - (g.lap || performance.now()))) / 60000)), book = o.book.filter(n => n.text); this.onEnd?.(o.id); await sleep(900); this.snd.scene(o.time === '06:00' ? 'morning' : 'none');
     const lines = book.map(n => `<li class="${n.rubbed ? 'rubbed' : n.struck ? 'struck' : ''}"><time>${clock(n.t)}</time>${esc(n.text)}</li>`).join('');
-    await this.end(`<div class="fin"><time>${o.time}</time><h2>${esc(o.title)}</h2><p>${esc(o.text)}</p></div><div class="log"><h3>The log for the night</h3>${lines ? `<ol>${lines}</ol>` : '<p class="blankpage"></p>'}</div><p class="small">Your night took ${played} minutes.${this.seen ? ` Endings seen: ${this.seen()} of ${this.total || 9}.` : ''}</p>`);
+    await this.end(`<div class="fin"><time>${o.time}</time><h2>${esc(o.title)}</h2><p>${esc(o.text)}</p></div><div class="log"><h3>The log for the night</h3>${lines ? `<ol>${lines}</ol>` : '<p class="blankpage"></p>'}</div><p class="small">Your night took ${played} minute${played === 1 ? '' : 's'}.${this.seen ? ` Endings seen: ${this.seen()} of ${this.total || 9}.` : ''}</p>`);
   }
   end(html) { this.titleOn = true; return new Promise(res => { const m = $('menu'); m.innerHTML = `<div class="endcard">${html}<button class="main">Back to the start</button></div>`; m.hidden = false; document.body.classList.add('title'); this.push(m, m.querySelector('.main')); m.querySelector('.main').onclick = () => { m.hidden = true; this.pop(m); res(); }; }); }
 }

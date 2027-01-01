@@ -73,7 +73,7 @@ requestAnimationFrame(loop);
 const NIGHT = [[1, 'Handover', chapter1], [2, 'Last trains', chapter2], [3, 'The old unit calls in', chapter3], [4, 'Lights out', chapter4], [5, 'Erased', chapter5], [6, 'First train', chapter6], [7, 'The gate', async g => { scene.art.more(); await dayTwo(g); await theGate(g); }], [8, 'Good reasons', goodReasons], [9, 'One more than you\u2019ve got', oneMore], [10, 'Signing out', signingOut],
   [11, 'Weather warning', async g => { await dayThree(g); await weatherWarning(g); }], [12, 'All at once', allAtOnce], [13, 'The long one', theLongOne], [14, 'Pick up the pieces', pickUp],
   [15, 'Last of four', async g => { scene.art.more(); await dayFour(g); await lastOfFour(g); }], [16, 'Out of order', outOfOrder], [17, 'The message', theMessage], [18, 'Six o\u2019clock', sixOClock]];
-const TOTAL = 24, FIRST = [0, 1, 7, 11, 15], nightOf = n => n >= 15 ? 4 : n >= 11 ? 3 : n >= 7 ? 2 : 1, WORD = ['', 'One', 'Two', 'Three', 'Four'], NAMES = ['', 'Night One: Handover', 'Night Two: Visitors', 'Night Three: Disruption', 'Night Four: Last of Four'];
+const TOTAL = 27, FIRST = [0, 1, 7, 11, 15], nightOf = n => n >= 15 ? 4 : n >= 11 ? 3 : n >= 7 ? 2 : 1, WORD = ['', 'One', 'Two', 'Three', 'Four'], NAMES = ['', 'Night One: Handover', 'Night Two: Visitors', 'Night Three: Disruption', 'Night Four: Last of Four'];
 async function night(g, from) {
   window.__nt.g = g; if (nightOf(from) % 2 === 0) scene.art.more(); const own = nightOf(from); if (FIRST.includes(from)) mem.set('chapters', Object.fromEntries(Object.entries(mem.get('chapters') || {}).filter(([k]) => nightOf(+k) !== own)));
   for (const [n, , play] of NIGHT) {

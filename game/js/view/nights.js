@@ -42,6 +42,15 @@ export const NightScene = {
 
 const E = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 export const NightUI = {
+  // A piece of paper held up in front of you: your own notebook, or the phone log. It waits until you hand it back.
+  paper(o) {
+    return new Promise(res => {
+      if (this.bookOpen) this.closeBook(); $('page')?.remove(); const d = document.createElement('div'); d.id = 'page'; d.className = o.kind; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', o.title);
+      d.innerHTML = `<div class="sheet"><h2>${E(o.title)}</h2>${o.sub ? `<p>${E(o.sub)}</p>` : ''}${o.rows ? `<table>${o.rows.map(r => `<tr><th>${E(r[0])}</th><td>${E(r[1])}</td></tr>`).join('')}</table><i class="rule"></i>` : `<ol>${o.lines.map(l => `<li class="${l.on ? 'on' : ''}"><time>${E(l.time)}</time><span>${E(l.text)}</span></li>`).join('')}</ol>`}${o.foot ? `<p class="sig">${E(o.foot)}</p>` : ''}<button type="button" class="main">${E(o.button)}</button></div>`;
+      $('card').after(d); const b = d.querySelector('button'), on = d.querySelector('.on') || (o.foot ? d.querySelector('ol li:last-child') : null), done = () => { this.onCancel = null; this.pop(d); d.remove(); this.snd.pen?.(); res(); };
+      this.snd.pen?.(); this.onCancel = done; b.onclick = done; this.push(d, b); if (on) on.parentNode.scrollTop = on.offsetTop - on.parentNode.offsetTop - 90;
+    });
+  },
   // Five lines: one each, and one that's nobody's. Whatever's waiting goes underneath.
   onBoard(g) { return g.s.night === 3 && (g.s.board || []).length > 0 && [11, 12, 14].includes(g.s.part) && !g.s.over; },
   boardHtml(g) {

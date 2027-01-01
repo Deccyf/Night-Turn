@@ -1,6 +1,7 @@
 // NIGHT THREE, CHAPTERS 13 AND 14. 01:31 THE LONG ONE, and 04:44 PICK UP THE PIECES
 import { at } from '../core/game.js';
 import { nextTurn, ENDINGS } from './endings.js';
+import { nobodyRang } from './doubt.js';
 import { PEOPLE, TEAM } from './people.js';
 import { board, live, raise, show } from './board.js';
 import { wrap } from './n3a.js';
@@ -124,13 +125,15 @@ Object.assign(ENDINGS, {
   gave: ['Something Had to Give', 'You chose what. You\u2019ll be asked about it, and you\u2019ll have an answer.'],
   pair: ['An Extra Pair of Hands', 'It was the best night anybody\u2019s ever had. Nobody can remember who was on.'],
   halt: ['Tarrow Halt', 'Seven stations. It\u2019s painted on the wall.'],
+  nobodyrang: ['Nobody Rang', 'The phone log says that nobody rang.'],
   allstop: ['Lines Blocked', 'Nothing\u2019s moving. For once, that includes you.'],
 });
-async function ending3(g) {
+export async function ending3(g) {
   const s = g.s, io = g.io, f = s.flags; if (f.ended) return; const lost = (f.lostJobs || []).length, drop = (f.dropped || []).length, n = lost + drop, given = f.took ? 0 : f.given || 0;
-  const id = f.halted || (f.halt || 0) >= 2 ? 'halt' : given >= 3 || given && f.signed === 'mine' && given >= 2 ? 'pair' : f.stopAll || lost >= 9 ? 'allstop' : n >= 4 || f.ellen === 'below' ? 'gave' : 'held';
+  const id = f.halted || (f.halt || 0) >= 2 ? 'halt' : given >= 3 || given && f.signed === 'mine' && given >= 2 ? 'pair' : (f.wasted || 0) >= 2 && (f.spotted || 0) <= 3 && !f.stopAll && f.ellen !== 'below' && g.team().length ? 'nobodyrang' : f.stopAll || lost >= 9 ? 'allstop' : n >= 4 || f.ellen === 'below' ? 'gave' : 'held';
   s.timers = []; s.phantoms = []; s.todo = []; f.ended = id; s.over = id; g.clearHooks(); s.line.trouble = []; s.line.halt = id === 'halt';
-  const T = any(g); await g.pass(at('05:48')); await io.map('line', g, 2);
+  const T = any(g); await g.pass(at('05:48')); if (id === 'nobodyrang') { const r = await nobodyRang(g); return io.ending({ id, title: ENDINGS[id][0], text: r.text, time: '06:00', book: s.book }, g); }
+  await io.map('line', g, 2);
   if (id === 'allstop') { s.line.trains = []; io.sync(g); await io.wait(900); await g.say('wendy', 'Saltry panel. I have no trains, Control. I have six stations full of people, and I have no trains.', P); }
   else if (id === 'halt') { await g.pass(at('05:55')); s.line.trains = [{ id: '2M02', unit: '016', at: 4.6, to: 5.4, state: 'run', lit: true }]; io.sync(g); await io.wait(900); await g.say('wendy', 'Saltry panel. Your first train has called at Merrowby and gone on. I did not know there was anything to go on to.', P); }
   else if (id !== 'pair' && [...(f.lostJobs || []), ...(f.dropped || [])].includes('driver')) { s.line.trains = []; io.sync(g); await g.pass(at('05:52')); await g.say('wendy', 'Saltry panel. The 05:48 has not left, because there is nobody to drive it. I have told the platform that the 06:18 is now the first train. They took it quite well.', P); }

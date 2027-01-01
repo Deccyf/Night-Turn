@@ -1,6 +1,7 @@
 // THE ENDINGS. The game never says which was the good one.
 import { at, clock } from '../core/game.js';
 import { PEOPLE } from './people.js';
+import { wordForWord } from './doubt.js';
 const P = { style: 'phone' }, NUM = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
 export const ENDINGS = {
   right: ['Right Time', 'The 05:48 left with its lights on. The kettle went on. There was one mug too many.'],
@@ -11,6 +12,7 @@ export const ENDINGS = {
   memory: ['From Memory', 'The log for the night is blank. It stays blank.'],
   nobody: ['Nobody\u2019s Shift', 'Somebody has to be on.'],
   senthome: ['Not Fit to Control', 'You were in bed by five. Somebody signed your name at six.'],
+  word: ['Word for Word', 'It\u2019s your writing. It\u2019s a good log. You\u2019d like to have been there.'],
   nextturn: ['Next Turn', 'There\u2019s a line under the new controller\u2019s name, with nothing on it.'],
 };
 export const nextTurn = g => g.s.flags.ended ? null : endings(g, 'nextturn');
@@ -51,6 +53,7 @@ export async function endings(g, id) {
   // ---- the real Joan takes over ----
   io.fx('mainsback'); io.music('none'); if (!s.visitors.some(v => v.id === 'joan' && !v.false)) { s.visitors = []; io.sync(g); io.fx('doorsteps'); await g.comeIn('joan'); } await g.pass(at('06:00')); s.dawn = 1; io.sync(g); io.music('morning'); await io.wait(700);
   if (f.variant === 'phone') await g.say('joan', 'There was nobody on the stairs. There was wet all down the middle of them, though. Right. Tell me.');
+  if (id === 'word') { const r = await wordForWord(g); return io.ending({ ...card(g, id), ...r }, g); }
   if (id === 'memory') {
     await g.say('joan', 'Where\u2019s the log? There\u2019s nothing in it. There\u2019s nothing in it at all.'); await g.say('you', 'I remember it.'); await g.say('joan', 'All of it?'); await g.say('you', 'Enough of it.'); await g.say('joan', 'Then you\u2019d better not go forgetting.');
   } else {

@@ -13,6 +13,7 @@ It's planned as four nights in a row, because the owner works four on the bounce
 - **Never spend Hugging Face (or any other) credit** without showing the cost and getting a clear yes. Free sources first.
 - No real companies, stations, accidents or people. Nobody is hit by a train. No suicide, no self-harm, no gore.
 - No voice acting. All dialogue is in speech bubbles with portraits. Once a bubble has gone it can't be read again: that's the point of the notebook.
+- **The endings in `content/doubt.js` must never say which version was true.** Each one leaves something that fits your side and something that doesn't. What happens the next night quietly fits yours, and nobody points it out.
 - Never tell the player which choice was right. Confidence is never shown as a number.
 - The Relief can be delayed, never killed. It only ever says things that were said or written earlier that night, and it can't repeat a message back. Don't write it new lines.
 - **The fairness rules.** Everything false gives itself away, every time. Never break these in either direction:
@@ -51,9 +52,9 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | `content/n2a.js` to `n2d.js` | Night Two's four chapters, and its five endings |
 | `content/gate.js` | Night Two's rules: the gate, escorts, the signing-in book, the head count, and guests who shouldn't be there |
 | `content/facts2.js` | Night Two's facts, numbered from 201 |
-| `content/n3a.js`, `n3b.js` | Night Three's four chapters, and its five endings |
+| `content/n3a.js`, `n3b.js` | Night Three's four chapters, and its six endings |
 | `content/board.js` | Night Three's rules: the board, who picks what up, letting go, and the fifth line |
-| `content/n4a.js`, `n4b.js` | Night Four's four chapters, and its five endings. `whenWas()` is the "which night was that?" question |
+| `content/n4a.js`, `n4b.js` | Night Four's four chapters, and its six endings. `whenWas()` is the "which night was that?" question |
 | `content/facts3.js` | Facts for Night Three (301 on) and Night Four (401 on) |
 | `content/early.js` | Your last early turn: how people learn to play. Also Maureen's mood on Night One |
 | `content/awake.js` | Staying awake: the mug, coffee, food, not being able to decide, and dropping off |
@@ -61,7 +62,8 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | `content/mail.js` | Emails, and what you think they say when you're tired |
 | `content/odd.js` | The train that isn't booked, and the passengers who aren't anything |
 | `content/day.js` | The short days at home between nights |
-| `content/endings.js` | Night One's nine endings |
+| `content/endings.js` | Night One's ten endings |
+| `content/doubt.js` | The three long endings that might not have happened: Word for Word (Night One: you let a changed line in your notebook stand), Nobody Rang (Night Three: you sent people to two or more jobs that weren't real, and didn't spot many), and Days Off (Night Four: three or more mix-ups about which night it was, and you still said no to a fifth) |
 | `content/people.js` | Everyone in it |
 | `view/scene.js` | Both maps, people, camera, light and lens effects |
 | `view/look.js` | Loads the art. Materials and shaders |
@@ -115,6 +117,7 @@ node tools/n3shots.mjs 1280 720               # photographs the board, the old n
 node tools/earlyweb.mjs 1280 720              # plays the early turn in the real page by doing what the yellow box says
 node tools/lesson.mjs                         # the notebook lesson in the early turn, played by somebody who writes it on two lines and presses Space at Ellen
 node tools/early.mjs                          # the early turn's words, and what Maureen says about it
+node tools/doubt.mjs word first               # plays Word for Word in the real page and photographs it. Also: rang, days, all. "last" instead of "first" picks the other answers
 node tools/leave.mjs                          # leaves nights at awkward moments, and makes sure nothing from them turns up later
 node tools/stuck.mjs                          # a question can always be answered, whichever screen you were on when it was asked
 node tools/backweb.mjs                        # every page on the menu has a way back, and starting a night asks before it loses your place

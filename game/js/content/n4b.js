@@ -4,6 +4,7 @@ import * as N from '../core/notes.js';
 import { didHear } from '../core/record.js';
 import { PEOPLE, TEAM } from './people.js';
 import { ENDINGS } from './endings.js';
+import { daysOff } from './doubt.js';
 import { hush } from './n2a.js';
 import { gate, G } from './gate.js';
 import { P, R, HOME, any, whenWas, hooks4 } from './n4a.js';
@@ -73,6 +74,7 @@ Object.assign(ENDINGS, {
   dry: ['Kept Dry', 'It was on the end peg the whole time. Somebody only had to ask.'],
   four: ['Last of Four', 'Relieved, 06:00. All of you.'],
   restday: ['Rest Day', 'You don\u2019t have to answer it.'],
+  daysoff: ['Days Off', 'You\u2019ve had four days off. You\u2019d know if you hadn\u2019t.'],
   perm: ['Permanent Nights', 'It\u2019s the first of four. You\u2019ve always been bad at the first one.'],
   covered: ['Covered', 'They\u2019re very good. Nobody\u2019s noticed. You\u2019d have noticed.'],
   fifth: ['Night Five of Four', 'You only had to say no.'],
@@ -129,7 +131,7 @@ export async function sixOClock(g) {
   await g.say('joan', 'It is. I\u2019ve got you down for four days off. Only, the office rang me on the way in. They\u2019re one short for tonight. I said I\u2019d ask.');
   const y = await g.decide({ id: 'five', kind: 'big', prompt: f.pair ? 'Somebody has to be on. It doesn\u2019t have to be you.' : 'Somebody has to be on. He\u2019s still standing at the end of your desk. He\u2019s looking at you.', options: [
     { id: 'no', s: 'No. That\u2019s four nights. I\u2019m going home.', u: 'No. I don\u2019t think I can. That\u2019s four nights.', k: 'No. No. No more.' }, { id: 'yes', s: 'Go on, then. One more.' }] });
-  if (y === 'yes') return ending4(g, 'fifth'); return ending4(g, f.pair ? f.brolly ? 'dry' : 'four' : 'restday');
+  if (y === 'yes') return ending4(g, 'fifth'); return ending4(g, f.pair && f.brolly ? 'dry' : (f.slips || 0) >= 3 ? 'daysoff' : f.pair ? 'four' : 'restday');
 }
 // The handover that should have happened. They've both waited so long that they can't remember how it goes.
 async function over2011(g) {
@@ -162,8 +164,12 @@ export async function ending4(g, id) {
   }
   // home
   await g.pass(at('06:00')); s.dawn = 1; io.sync(g); io.music('morning'); await g.say('joan', 'Then you\u2019re relieved. All of you. Go on, before the phone rings.');
-  if (on('graham')) { await g.say('graham', id !== 'restday' ? 'Locker key. Number nine. There\u2019s a flask in it. It\u2019s a good flask. Somebody have it.' : 'Locker key. I\u2019ll hang on to it for a bit, if that\u2019s all right.'); }
+  if (on('graham')) { await g.say('graham', f.pair ? 'Locker key. Number nine. There\u2019s a flask in it. It\u2019s a good flask. Somebody have it.' : 'Locker key. I\u2019ll hang on to it for a bit, if that\u2019s all right.'); }
   if (on('callum')) await g.say('callum', 'Good morning. It\u2019s six o\u2019clock. All trains are running. I\u2019ve waited all year to say that. Good morning.', { style: 'tannoy' });
+  if (id === 'daysoff') {
+    await g.walkTo('you', 'landing'); await g.say('you', 'Twelve. Thirteen. Fourteen.', { quiet: true }); s.units.you.active = false; io.goDown?.('you'); io.sync(g); if (!f.pair) io.caption('he watches you go. he looks at the clock, and then at the door', 'dark'); await io.wait(1700); io.music('none');
+    const r = await daysOff(g); return io.ending({ id, title: ENDINGS[id][0], text: r.time === '03:15' ? 'You\u2019ve had four days off. You\u2019ve got the bread to prove it.' : ENDINGS[id][1], time: r.time, book: s.book }, g);
+  }
   if (id === 'four' || id === 'dry') {
     s.visitors = s.visitors.filter(v => v.id === 'joan'); if (on('priya')) await g.say('priya', 'Is that everybody? Who\u2019s counting? I\u2019ll count. Come on.'); { const door = [[3, 6], [3, 7], [4, 7], [3, 8]]; await Promise.all([...g.team(), s.units.you].map(async (u, i) => { await io.wait(i * 650); await g.walkTo(u.id, door[i]); })); for (const u of Object.values(s.units)) u.active = false; io.sync(g); } s.visitors = [['graham', 5, 17], ['priya', 6, 16], ['callum', 6, 18], ['you', 4, 18]].filter(([k]) => k === 'you' || !(f.lost || []).includes(k)).map(([id, x, z]) => ({ id, pos: [x, z], face: [1, 1] })); io.sync(g); await io.yard?.(true, g); await io.wait(700); io.caption('fourteen. and then the yard, and it\u2019s light', 'soft'); await io.wait(2200);
     if (id === 'dry') { io.fx('secret'); s.visitors.push({ id: 'keith', pos: [9, 17], face: [1, 1] }, { id: 'ivy', pos: [9, 16], face: [1, 1] }); f.shelter = true; io.sync(g); await io.wait(1600); await g.say(s.visitors.some(v => v.id === 'callum') ? 'callum' : 'you', 'Look. By the bus stop. They\u2019ve got our umbrella.', { quiet: true }); io.caption('two people, under one umbrella. they\u2019ve both got shadows', 'soft'); await io.wait(3200); await g.say('ivy', 'It isn\u2019t even raining, Keith.', { quiet: true }); await g.say('keith', 'No. It\u2019s nice, though.', { quiet: true }); await io.wait(900); }

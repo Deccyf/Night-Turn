@@ -29,7 +29,7 @@ export async function theGate(g) {
   io.fx('gateopen'); io.caption('the gate, opening by itself', 'dark'); await io.wait(1300); s.atGate = null; await io.yard?.(false, g);
 
   s.units.you.active = true; g.place('you', 'landing'); s.visitors = [{ id: 'maureen', pos: [21, 9], face: [-1, 0] }]; io.sync(g); await g.walkTo('you', [18, 9]); await g.pass(0);
-  await g.say('maureen', { nextturn: 'Are you the new one? Come in, come in. Nobody\u2019s told me your name. I\u2019ve left a gap for it.', nobody: 'You look like you never went home. Sit, sit, it\u2019s still warm.', senthome: 'They\u2019ve let you back, then. She rang, you know. Verity. She asked what you were like, and I said, wet.' }[b.end] || 'There you are. Sit, sit, it\u2019s still warm.');
+  await g.say('maureen', { nextturn: 'Are you the new one? Come in, come in. Nobody\u2019s told me your name. I\u2019ve left a gap for it.', nobody: 'You look like you never went home. Sit, sit, it\u2019s still warm.', word: 'I\u2019ve read your log from last night. It was lovely. It was like being there.', senthome: 'They\u2019ve let you back, then. She rang, you know. Verity. She asked what you were like, and I said, wet.' }[b.end] || 'There you are. Sit, sit, it\u2019s still warm.');
   s.units.you.pos = [20, 9]; io.sync(g);
   await g.say('maureen', 'Did you hear? Somebody got in last night. Nobody can say who. There was a mug out that wasn\u2019t anybody\u2019s.');
   await g.say('maureen', 'So now there\u2019s a book. Everybody who comes up gets signed in, and [[everybody]]\u2019s [[signed out]] by [[06:00]]. It\u2019s underlined twice.', { facts: [201], teach: 'notes' });

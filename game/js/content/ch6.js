@@ -110,6 +110,7 @@ async function two(g) {
     }
     if (f.offRota && s.units[f.savedBy]?.active && s.units[f.savedBy].trust >= 45) return endings(g, 'vouched');
     if (f.lost?.length) return endings(g, 'short');
+    if (f.copyWon || f.repeat === 'let') return endings(g, 'word'); // you let the notebook change, so it's got its own idea of the night
     return endings(g, g.useful() >= 15 && ['ok', 'late'].includes(f.first) ? 'right' : 'near');
   }
 }
