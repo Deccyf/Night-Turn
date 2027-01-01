@@ -32,7 +32,7 @@ async function worse(g, i) {
 export async function takeOn(g, u) {
   const l = open(g).sort((a, b) => a.at - b.at); if (!l.length) return false;
   const id = await g.io.pickIncident?.(l, u, g), i = l.find(x => x.id === id); if (!i) return false;
-  i.state = 'on'; i.who = u.id; let m = mins(i, u); show(g); u.ready = g.s.t + m; u.job = i.id;
+  i.state = 'on'; i.who = u.id; let m = mins(i, u); i.end = g.s.t + m + (i.room && g.roomOf(u) !== i.room ? 1 : 0); show(g); u.ready = g.s.t + m; u.job = i.id;
   if (i.room && g.roomOf(u) !== i.room) { const p = M.path(g.grid(), u.pos, ROOMSPOT[i.room], g.blocker(u)); if (p && p.length > 1) await g.walk(u, p); m += 1; }
   await g.say(u.id, g.vary('take' + u.id, TAKE[u.id])); g.debt = (g.debt || 0) + m; i.end = g.s.t + m; finishLater(g, i, u, m); if (i.mid) g.after(Math.max(2, Math.round(m * 0.45)), '', async g => { if (i.state === 'on') await i.mid(g, u, i); }, { job: true }); return true;
 }

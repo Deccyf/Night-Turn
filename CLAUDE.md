@@ -72,8 +72,9 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | `view/coach.js` | The yellow box that teaches the early turn, and leaving it part way |
 | `view/awake.js` | The mug, the focus that drifts, slow hands, eyelids, and the email window |
 | `view/nights.js` | The unbooked train, the board, the storm, the platform that isn't on the map, and the three old notebooks |
-| `view/ui.js` | Bubbles, notebook, choices, turn panel, settings |
-| `view/controls.js` | The drawn keyboard, mouse and controller |
+| `view/ui.js` | Bubbles, notebook, choices, turn panel |
+| `view/settings.js` | Settings and controls: the pages, every option and what it does, and getting about it with arrows or a controller |
+| `view/controls.js` | The drawn keyboard, mouse and controller, and the list of what each key does |
 | `view/audio.js` | Every sound, made in code, and the piano: three short tunes for the menu, the dawn and the sad bits, written for this game |
 
 Useful to know:
@@ -117,7 +118,8 @@ node tools/menu.mjs                           # photographs the menu, the list o
 node tools/mind.mjs                           # plays each mind game in the real page and photographs it
 node tools/tour.mjs 1280 720                  # photographs the roof, sunrise, torch and endings
 node tools/playweb.mjs careful new 1280 720 a # plays the real page in Chrome. Also: none, guess. "two", "n3" or "n4" instead of "new" plays the later nights
-node tools/ctl.mjs 1920 1080                  # photographs the controls pages
+node tools/ctl.mjs 1280 720                   # photographs every page of Settings, and gets about it with only the arrow keys
+node tools/soak.mjs 20 7                      # the real page, very fast, with everything pressed at random: finds freezes, errors and broken text. The second number is a seed. FROM=3 starts at Night Three. Run a few whenever you touch view/
 ```
 
 `playweb.mjs` and the photo tools need Chrome. Set `CHROME` to its path if it isn't at `/usr/bin/google-chrome`. Pictures go in `shots/`.
