@@ -105,6 +105,9 @@ Useful to know:
 - Ring somebody twice with nothing new to say, and they tell you so (`STILL` in `core/game.js`) instead of saying the same thing again.
 - "Conversations" in Settings (`set.flow`) makes bubbles carry on by themselves. Anything with an underlined word in it always waits.
 - The mug empties at `DRAIN` in `content/awake.js`: about two coffees on Night One, and about four on the others. Only the first coffee of a night goes round everybody.
+- **One thing at a time.** Anything set with `g.when()` hangs back until whatever came before has been over for a few minutes (`heldBack()` and `GAP` in `core/game.js`). Give it `{ sharp: true }` if somebody says what time it is, or `{ wait: () => ..., by: at('00:20') }` to hold it until something's been dealt with. Night Three's jobs aren't held back, because too much at once is what that night's about.
+- **The odd stuff waits for a quiet moment** (`g.lull`, and `g.aside()` when the clock's about to skip some empty time). It should never land in the middle of a conversation.
+- **`g.goal('...')` is the line under the clock** saying what you're trying to do. Every stretch of every night sets one. It can't give away anything you're supposed to have written down, or which choice is right. `s.todo` is for the steps under it.
 - `g.phase({ quiet })` can be a function, so a stretch can stop giving you empty turns once its job's done.
 - `g.decide()` is a choice, `g.say()` a bubble, `g.phase()` a stretch of turns, `g.when()` and `g.after()` are timers.
 
@@ -128,6 +131,7 @@ node tools/n3shots.mjs 1280 720               # photographs the board, the old n
 node tools/earlyweb.mjs 1280 720              # plays the early turn in the real page by doing what the yellow box says
 node tools/lesson.mjs                         # the notebook lesson in the early turn, played by somebody who writes it on two lines and presses Space at Ellen
 node tools/early.mjs                          # the early turn's words, and what Maureen says about it
+node tools/goalshot.mjs                       # photographs the line under the clock
 node tools/voicecheck.mjs                     # your answers are said out loud, and "Carry on by themselves" works
 node tools/doubt.mjs word first               # plays Word for Word in the real page and photographs it. Also: rang, days, all. "last" instead of "first" picks the other answers
 node tools/tray.mjs                          # makes a coffee in the real page, photographs the tray, and complains if anybody real ever jumps. QUICK=1 skips the coffee

@@ -20,6 +20,7 @@ export const clock = t => { const m = ((22 * 60 + Math.floor(t)) % 1440 + 1440) 
 export const at = s => { const [h, m] = s.split(':').map(Number); return ((h * 60 + m) - 22 * 60 + 1440) % 1440; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+const GAP = 4; // how many minutes things leave each other
 // Answers that are things you do, and not things you say.
 const DOING = /^(Face the|Let it (ring|flash|go)\b|Let it bang|Let him sleep|Look (in it|away|at the calendar)|Say (nothing|who it is)|Pick it up|Answer it|Go and |Wake him|Wake up|Ask (him|Tom|for|Callum to)|Leave (it|him)( be| alone| where| until| as| on|\.?$)|Prop it|Shut (it|the)|Count them|Open the door to|Keep (the door|every|them)|Slide it|I\u2019ll take it$|Give (it|the) |Put (him|the phone|it in|it down|them)|Hang up|Wave|Hold your notebook|Step down|Go back up|Don\u2019t (say|read)|Sit (there|up)|Strike|Write |Mine\u2019s already|Thank them|Clear the|Hand over to|Read (it|him)|Tear the|Ignore|Bin it|Rule it|Sign it|Ring the on-call|Make a tea|None of them|Tonight\.|Run it\. On time|Get a|Turn (it|your)|Say something else\.?$)/;
 // You've rung somebody twice, and nothing's changed. They say so, instead of saying the same thing again word for word.
@@ -149,7 +150,7 @@ export class Game {
     this.stats.words += plain.split(/\s+/).length;
     if (TEAM.includes(who) && !this.unit(who).active && !this.unit(who).outside && !o.wrong && !o.quiet && (!o.style || o.style === 'speech')) { if (this.s.night !== 3 || !this.s.board?.length) { this.io.ghost?.(who, plain); return; } who = [...this.team()].sort((a, b) => b.trust - a.trust)[0]?.id || 'you'; } // somebody who's gone never answers
     if (who !== 'relief' && !o.quiet && !o.odd) this.s.said.push({ who, text: plain, style: o.style || 'speech', facts: o.facts || [] });
-    await this.io.say({ who, text, ...o }, this);
+    if (!o.odd) this.lastSay = this.s.t; await this.io.say({ who, text, ...o }, this);
     if (o.fear) this.fear(who, o.fear);
   }
   // What you picked, said out loud, so that whoever's next has something to answer. Not if it's a thing you do, and not if you're about to say it anyway.
@@ -221,7 +222,27 @@ export class Game {
 
   // ---------- the clock and the turn order ----------
   after(min, label, fn, o = {}) { const t = { t: this.s.t + min, label, fn, hidden: !label, id: ++this._tid || (this._tid = 1), ...o }; this.s.timers.push(t); return t; }
-  when(hhmm, label, fn, o = {}) { const t = { t: at(hhmm), label, fn, id: ++this._tid || (this._tid = 1), hidden: true, ...o }; this.s.timers.push(t); return t; }
+  when(hhmm, label, fn, o = {}) { const t = { t: at(hhmm), label, fn, id: ++this._tid || (this._tid = 1), hidden: true, story: true, ...o }; this.s.timers.push(t); return t; }
+  // Things that are meant to happen at a set time (g.when) hang back until the last one's finished with, so that they come one after another and not all on top of each other. `sharp` ones don't wait, because somebody says what time it is. `wait` holds one back until something's been dealt with, or until `by`.
+  heldBack(n, until) {
+    const r = n.ref, s = this.s; if (n.kind !== 'timer' || !r.story || r.sharp) return false;
+    if (r.wait?.() && n.t < (r.by ?? until - 3)) { r.t = Math.min(r.by ?? until - 3, Math.max(n.t, s.t) + 2); return true; }
+    const t = (this.spoke ?? -99) + GAP; if (n.t < t && t < until - 2) { r.t = t; return true; } return false;
+  }
+  // Nobody's in the middle of anything, and nothing's about to happen. The odd train, an email, or something you've dreamt up can only turn up in one of these.
+  get lull() { return this.calm(2.5) && this.s.t - (this.lastSay ?? -99) >= 0.5; }
+  calm(n) {
+    const s = this.s, next = Math.min(...s.timers.filter(t => !t.tick && !t.due).map(t => t.t), 1e9), jobs = (s.board || []).filter(i => i.state === 'open').length;
+    return !this.openIssue && !s.atGate && jobs < 2 && s.t - (this.spoke ?? -99) >= n && next - s.t >= 2;
+  }
+  // The clock's about to skip over some empty time. If there's anything small to fit in, it goes in the middle of that.
+  async aside(next) {
+    const s = this.s; if (next - s.t < 5 || next > 1e8 || s.t < (this.asideT ?? -99) || this.only || s.over || s.flags.early) return; this.asideT = s.t + 9;
+    const t = s.t + Math.min(6, (next - s.t) / 2);
+    await this.pass(t); if (!await mail(this) && !await strange(this)) await oddity(this); this.io.sync(this);
+  }
+  // What you're trying to do, in one line, under the clock.
+  async goal(text) { if (this.s.goal === text) return; this.s.goal = text || null; this.io.sync(this); await this.io.goal?.(text, this); }
   cancel(label) { this.s.timers = this.s.timers.filter(t => t.label !== label); }
   nextUp() {
     const c = [];
@@ -251,11 +272,13 @@ export class Game {
       if (done?.(this)) break;
       if (directorDue(this)) { await director(this); this.io.sync(this); if (s_over(this)) break; continue; }
       const n = this.nextUp(); if (!n || n.t >= until) { await this.pass(until === 1e9 ? this.s.t : until); break; }
-      if (this.s.night === 3 && n.kind === 'unit' && !this.s.board.some(i => i.state === 'open') && !(n.ref.id === 'you' && breather(this))) { n.ref.ready = Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t)) + 0.5; continue; } // nothing on the board: straight on to whatever's next
+      if (this.s.night === 3 && n.kind === 'unit' && !this.s.board.some(i => i.state === 'open') && !(n.ref.id === 'you' && breather(this))) { await this.aside(Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t))); n.ref.ready = Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t)) + 0.5; continue; } // nothing on the board: straight on to whatever's next
+      if (this.heldBack(n, until)) continue;
       const still = (typeof quiet === 'function' ? quiet(this) : quiet) && n.kind === 'unit' && !this.s.visitors.some(v => v.false) && !this.team().some(u => u.fear > 62), soon = still && Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t));
+      if (still) await this.aside(soon); if (this.s.over) break;
       if (still && n.ref.id !== 'you') { n.ref.ready = soon + 2; continue; }
       await this.pass(n.t);
-      if (n.kind === 'timer') { this.s.timers = this.s.timers.filter(x => x !== n.ref); const w = n.ref.who; if (this.s.chapter >= 4 && TEAM.includes(w) && !this.unit(w).active) this.io.caption('nobody can remember who was doing that', 'dark'); else await n.ref.fn(this); }
+      if (n.kind === 'timer') { this.s.timers = this.s.timers.filter(x => x !== n.ref); const w = n.ref.who; if (this.s.chapter >= 4 && TEAM.includes(w) && !this.unit(w).active) this.io.caption('nobody can remember who was doing that', 'dark'); else { const w = this.stats.words; await n.ref.fn(this); if (!n.ref.tick && this.stats.words > w) this.spoke = this.s.t; } }
       else if (n.kind === 'relief') await this.reliefTurn();
       else { await this.unitTurn(n.ref); if (this.s.night === 3 && !n.ref.job) n.ref.ready = Math.max(n.ref.ready, this.s.t + 4); if (still && !(roam && this.did)) n.ref.ready = Math.max(n.ref.ready, Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t)) + 1); }
       this.io.sync(this);
@@ -268,7 +291,7 @@ export class Game {
 
   async unitTurn(u) {
     const s = this.s; this.stats.turns++; this.debt = 0;
-    if (u.id === 'you') { await this.beforeYou(); await nap(this); if (!await strange(this)) { await oddity(this); await mail(this); } }
+    if (u.id === 'you') { await this.beforeYou(); await nap(this); if (!await strange(this) && !await oddity(this)) await mail(this); }
     if (!this.phaseOn && s.over) return;
     if (this.frozen(u)) {
       await this.say(u.id, this.vary('frozen' + u.id, LINES.frozen[u.id]), { mood: 'scared' });

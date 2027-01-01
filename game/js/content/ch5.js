@@ -13,7 +13,7 @@ export async function chapter5(g) {
   s.chapter = 5; s.t = at('04:00'); s.power = 'half'; s.lights = {}; s.emOut = {}; s.iso = {}; s.flick = {}; s.torch = null; s.torchOut = 0; s.phones = true; s.timers = []; s.visitors = []; s.phantoms = []; s.todo = []; g.clearHooks(); f.again = false; f.tom = false; f.roof = true; f.speech = 0; f.story = 0;
   for (const u of Object.values(s.units)) { u.ready = 0; u.fear = Math.min(u.fear, 36); u.lured = null; u.fading = 0; u.wrong = null; if (u.active && u.id !== 'you') g.place(u.id, PEOPLE[u.id].spot, [0, -1]); }
   g.place('you', 'duty'); s.units.you.face = [0, -1]; s.line.trains = [{ id: '5Z19', unit: '019', at: 2, to: 2, state: 'held' }]; s.line.hold = at('04:44'); s.relief.hits = Math.min(s.relief.hits, 1); s.relief.on = false; f.nameless = true; g.drift(1);
-  io.sync(g); await io.card({ time: '04:00', title: 'Erased', n: 5 }, g); io.music('night');
+  io.sync(g); await io.card({ time: '04:00', title: 'Erased', n: 5 }, g); await g.goal('Prove that you\u2019re here'); io.music('night');
 
   // ---- 04:00 nobody is on ----
   io.fx('rota'); await io.wait(1500);
@@ -45,7 +45,7 @@ export async function chapter5(g) {
       if (ok) { f.oncall = 'vouch'; f.marked = u.id; await g.say('gordon', 'And who are you? Right. I\u2019ll put you down as saying so.', P); g.conf(3); } else { f.oncall = 'no'; g.setback(8, 'oncall'); } } }] });
 
   // ---- everything at once ----
-  s.todo = [{ id: 'points', text: 'Ring Wendy at 04:30 to release the points' }, { id: 'six', text: 'Ring Dez to get 016 ready' }, { id: 'drv', text: 'Find a driver for the first train' }];
+  await g.goal('Get the railway ready for the morning'); s.todo = [{ id: 'points', text: 'Ring Wendy at 04:30 to release the points' }, { id: 'six', text: 'Ring Dez to get 016 ready' }, { id: 'drv', text: 'Find a driver for the first train' }];
   hooks(g, done); events(g, done); g.armZ();
   s.relief.on = true; s.relief.room = f.oncall === 'rank' ? 'corridor' : f.seven === 'give' ? 'stairs' : 'roof'; s.relief.next = s.t + 5; io.caption(f.oncall === 'rank' ? 'somebody is already on their way up' : 'the hatch, opening', 'dark'); io.sync(g);
   await g.phase({ until: at('05:00') }); s.timers = []; settleCopy(g); s.lock = null;
@@ -156,7 +156,7 @@ function events(g, done) {
     await g.say('graham', 'His name was [[Keith]]. He asked me to hold on to that train till his relief came, and I didn\u2019t. [[Keith]].', { facts: [21], mood: 'scared' }); g.fear('graham', 42); for (const u of g.team()) if (u.id !== 'graham') g.trust(u, -3);
   });
   g.when('04:26', '', async g => { if (!f.priyaLie || !on('priya')) return; await g.say('priya', 'I\u2019ve just rung home. The road isn\u2019t flooded. It hasn\u2019t been flooded all night. Why would you tell me that?', { mood: 'cold' }); s.units.priya.trust = Math.min(s.units.priya.trust, 16); g.conf(-4); });
-  g.when('04:30', '', g => { io.caption('half past four', 'soft'); });
+  g.when('04:30', '', g => { io.caption('half past four', 'soft'); }, { sharp: true });
   g.when('04:32', '', async g => {
     if (!s.relief.on || !['corridor', 'control', 'kitchen'].includes(s.relief.room) || !s.book.some(n => n.ink && !n.struck && !n.forged)) return;
     await g.decide({ id: 'strike', prompt: `It\u2019s in ${ROOM[s.relief.room]}. It stops when it hears your pen.`, options: [

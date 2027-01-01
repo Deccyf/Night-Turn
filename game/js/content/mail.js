@@ -23,9 +23,9 @@ export const MAIL = {
 };
 export async function mail(g) {
   const s = g.s, f = s.flags; if (f.early || g.only || s.over || !s.phones || s.power === 'off' || s.atGate || s.relief.on && ['control', 'desk'].includes(s.relief.room) || g.roomOf(g.you) !== 'control' || g.team().some(u => u.fading) || s.dawn > 0.2) return;
-  if ((s.board || []).filter(i => i.state === 'open').length > 2 || s.timers.some(t => !t.tick && t.t - s.t < 1.5)) return;
+  if (!g.lull) return;
   const m = (MAIL[s.night] || []).find(m => !(s.mail ||= []).includes(m.id)); if (!m || s.t < m.t) return; if (m.need && !on(g, m.need)) { s.mail.push(m.id); return; } s.mail.push(m.id);
   let wrong = woozy(g) > 0.02 && g.rnd() < 0.55 + woozy(g) * 0.45; const show = () => g.io.mail?.({ ...m, text: wrong ? m.text.replace(m.swap[0], '\u0001' + m.swap[1] + '\u0002') : m.text }, g); g.stats.mail = (g.stats.mail || 0) + 1; g.io.fx('mail'); await show(); let r, n = 0;
   do { r = await g.decide({ id: 'mail_' + m.id, pure: true, prompt: m.ask, options: [{ id: wrong ? 'wrong' : 'right', s: wrong ? m.wrong : m.right }, ...(n ? [] : [{ id: 'again', s: 'Read it again.' }]), { id: 'leave', s: 'Leave it until the morning.' }] }); if (r === 'again') { n++; await g.pass(s.t + 1); if (wrong) g.conf(2); wrong = false; await show(); } } while (r === 'again');
-  await g.io.mail?.(null, g); if (r === 'wrong') { g.stats.misread = (g.stats.misread || 0) + 1; await m.bad(g); } else if (r === 'right') { g.conf(1); await m.good?.(g); }
+  await g.io.mail?.(null, g); if (r === 'wrong') { g.stats.misread = (g.stats.misread || 0) + 1; await m.bad(g); } else if (r === 'right') { g.conf(1); await m.good?.(g); } return true;
 }

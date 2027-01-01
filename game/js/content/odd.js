@@ -32,9 +32,9 @@ const LATER = new Set(['pass', 'minus']);
 export async function oddity(g) {
   const s = g.s, f = s.flags; if (f.early || g.only || s.over || s.relief.on && ['control', 'desk'].includes(s.relief.room) || s.power === 'off' || (s.night || 1) === 1 && s.chapter < 2 || !s.phones) return;
   const o = s.odd ||= { n: 0, next: s.t + 14 + g.rnd() * 26, seen: [] }; if (s.t < o.next || o.n >= 4 || g.team().some(u => u.fading) || s.atGate) return;
-  if (s.timers.some(t => !t.tick && t.t - s.t < 1.5)) return; // something real is about to happen
+  if (!g.lull) return; // never in the middle of something real, or just before it
   let past = [], b = s.before; while (b) { past.push(...(b.odd || [])); b = b.before; }
   let l = Object.keys(ODD).filter(k => !o.seen.includes(k)); const fresh = l.filter(k => !past.includes(k)); if (fresh.length) l = fresh; if (!l.length) return;
   const train = o.seen.some(k => ['pass', 'forty', 'roof', 'minus', 'field', 'smell'].includes(k)), t = l.filter(k => !['under', 'eleven', 'ticket', 'mouth', 'sea', 'born', 'report', 'dog', 'knees', 'hat'].includes(k)); if (o.n >= 1 && !train && t.length) l = t; // at least one train a night
-  const k = l[Math.floor(g.rnd() * l.length)]; o.n++; o.seen.push(k); o.next = s.t + 34 + g.rnd() * 30; await ODD[k](g);
+  const k = l[Math.floor(g.rnd() * l.length)]; o.n++; o.seen.push(k); o.next = s.t + 34 + g.rnd() * 30; await ODD[k](g); return true;
 }

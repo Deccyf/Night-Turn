@@ -8,7 +8,7 @@ export async function chapter1(g) {
   s.units.you.pos = [21, 10]; g.place('graham', 'fleet', [0, -1]); g.place('priya', 'crew', [0, -1]); g.place('callum', 'info', [0, -1]);
   s.visitors = [{ id: 'maureen', pos: [20, 9], face: [1, 0] }];
   s.line.trains = [{ id: '2M88', unit: '007', at: 0.1, to: 1, state: 'run' }, { id: '2P91', unit: '011', at: 4.6, to: 0, state: 'run' }];
-  io.sync(g); await io.card({ time: '22:00', title: 'Handover', n: 1 }, g);
+  io.sync(g); await io.card({ time: '22:00', title: 'Handover', n: 1 }, g); await g.goal('Take over from Maureen');
   io.music('calm');
 
   await g.say('maureen', 'There you are. Sit, sit, it\u2019s still warm. I\u2019m Maureen, Maureen Bask, and in ten minutes I\u2019ll be on a train home with my shoes off.');
@@ -54,7 +54,7 @@ export async function chapter1(g) {
   await g.say('ellen', 'Sorry, Graham. Hang on. It\u2019s [[368 007]].', { style: 'phone' }); await g.say('graham', 'Oh, not that one.', { auto: 'quip' });
 
   const f = s.flags;
-  s.todo = [{ id: 'diag', text: 'Find out what\u2019s wrong with 2M88' }, { id: 'call', text: 'Decide what the driver should do' }, { id: 'tell', text: 'Tell the signaller' }];
+  await g.goal('Sort out the door on Two Mike Eight Eight'); s.todo = [{ id: 'diag', text: 'Find out what\u2019s wrong with 2M88' }, { id: 'call', text: 'Decide what the driver should do' }, { id: 'tell', text: 'Tell the signaller' }];
   const done = id => { const t = s.todo.find(t => t.id === id); if (t) t.done = true; io.sync(g); };
   io.hint('turn', g);
 
@@ -101,6 +101,7 @@ export async function chapter1(g) {
   await io.map('room', g);
 
   // 23:10 the lull
+  await g.goal('Look after things until you\u2019re relieved');
   await g.pass(at('23:12'));
   await g.say('priya', g.level === 'steady' ? 'Was that really your first door fault? You sounded like you\u2019d done a hundred.' : g.level === 'unsure' ? 'So that\u2019s your first door fault done. Was it awful?' : 'Are you all right? You\u2019ve gone a bit grey. Drink your tea.');
   await g.say('graham', f.diag ? 'It was a good one, as they go. Nobody hurt, nobody shouting. You wait till you get a bad one.' : 'It\u2019d have been quicker if somebody had asked fleet first. I\u2019m only saying.');

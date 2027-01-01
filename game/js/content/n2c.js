@@ -13,7 +13,7 @@ export async function oneMore(g) {
   const s = g.s, io = g.io, f = s.flags, r = s.relief; s.chapter = 4; s.part = 9; s.t = Math.max(at('02:36'), s.t); s.timers = []; s.phantoms = []; s.atGate = null; s.todo = []; g.clearHooks(); hush(g);
   g.place('you', 'duty'); for (const id of TEAM) if (s.units[id].active) { g.place(id, HOME[id], [0, -1]); s.units[id].ready = 0; s.units[id].busy = 0; } s.units.you.ready = 0;
   s.power = 'half'; s.emOut = { stairs: true, equip: true }; s.lights = {}; s.flick = {}; s.line.trains = []; io.sync(g);
-  await io.card({ time: '02:36', title: 'One more than you\u2019ve got', n: 9, night: 2 }, g); io.fx('lightsout'); io.music('night');
+  await io.card({ time: '02:36', title: 'One more than you\u2019ve got', n: 9, night: 2 }, g); await g.goal('Get to the morning with the same people you started with'); io.fx('lightsout'); io.music('night');
   await g.say(s.units.graham.active ? 'graham' : g.team()[0]?.id || 'you', 'Half the power\u2019s gone, and the gate\u2019s on that half. If there\u2019s no [[power]], there\u2019s no lock. The [[gate]] [[fails open]]. I said so when they fitted it.', { facts: [217] });
   if (f.crowd) await g.say('dunmore', 'Is it meant to do that? Only, we\u2019ve got the eighty-one-year-old doing a sing-song.');
   if (f.robin === 'in') { await g.say('robin', 'Is this when I\u2019m needed?'); await g.say('priya', 'Needed for what? No, not yet.'); }
@@ -29,14 +29,14 @@ export async function oneMore(g) {
   g.when('03:15', '', async g => {
     await io.map('line', g, 3.6); await g.say('wendy', 'Saltry panel. The water is down at Vennor Road, at 03:15, as I said it would be. There are footprints in the mud between the rails. They come out of it. I cannot find where they go in.', P); await io.map('room', g);
     await g.decide({ id: 'mud', prompt: 'The line at Vennor Road has to be walked before anything runs on it.', options: [{ id: 'light', s: 'Wait for daylight. Nobody walks it alone.', u: 'I\u2019d rather nobody walked it till it\u2019s light.', run: g => { f.mud = 'light'; g.conf(3); g.trust('priya', 4); } }, { id: 'now', s: 'Walk it now. Two of them, with radios.', u: 'Could two of them walk it now? With radios?', run: async g => { f.mud = 'now'; await g.say('wendy', 'I have sent two of them out. I will tell you when I have two back.', P); g.after(16, '', async g => { await g.say('wendy', 'I have two back. They say thank you for sending a third.', P); g.fearAll(7); }); } }] });
-  });
+  }, { sharp: true });
   g.when('03:24', '', cattAgain);
   if (f.crowd) g.when('03:38', '', busHere);
   if (f.robin === 'in') g.when('03:50', '', robinNotes);
   g.when('04:05', '', theList);
   if (f.piano) g.when('04:18', '', async g => { io.fx('piano', f.piano === 'tuned' ? 2 : 3); if (f.piano === 'tuned') { io.caption('behind the wall, somebody plays four bars of something, properly, and stops', 'soft'); g.fearAll(-9); g.conf(3); } else { io.caption('behind the wall, one note, over and over. It\u2019s flat', 'dark'); g.fearAll(9); r.next = Math.max(s.t + 1, r.next - 3); } });
   const loop = g => g.after(9, '', async g => { await roam(g); loop(g); }, { hidden: true }); loop(g);
-  if (falseIn(g).length) g.when('02:52', '', async g => { const u = g.team().find(u => u.id === 'priya') || g.team()[0]; if (u) await g.say(u.id, u.id === 'priya' ? 'I\u2019ve got everybody that I should have. And then I\u2019ve got one more. Who\u2019s the one more?' : 'There\u2019s one too many of us.', { mood: 'scared' }); io.hint?.('dry'); });
+  if (falseIn(g).length) g.when('02:52', '', async g => { const u = g.team().find(u => u.id === 'priya') || g.team()[0]; if (u) await g.say(u.id, u.id === 'priya' ? 'I\u2019ve got everybody I should have. And then I\u2019ve got one more. Who\u2019s the one more?' : 'There\u2019s one too many of us.', { mood: 'scared' }); io.hint?.('dry'); });
   await g.phase({ until: at('04:32') }); if (s.over) return nextTurn(g);
 
   // the lights come back
@@ -101,8 +101,8 @@ async function secondRing(g, X) {
 export function undouble(g, X) { const s = g.s, e = book(g).find(e => e.double && !e.gone); if (e) { e.gone = true; e.out = s.t; } s.visitors = s.visitors.filter(v => !v.double); g.io.fx('unguest'); g.io.sync(g); }
 export async function comeBack(g, X, late) {
   const s = g.s, f = s.flags, io = g.io, u = s.units[X]; if (!u) return; if (s.visitors.some(v => v.double)) undouble(g, X); f.outside = null; u.active = true; u.outside = false; u.gone = false; u.ready = s.t + 3; g.place(X, 'landing'); io.fx('doorsteps'); io.sync(g); await io.climb?.(X); await g.walkTo(X, HOME[X]);
-  if (late) { u.fear = 55; await g.say(X, { graham: 'I was two hours out in that rain. Don\u2019t talk to me.', priya: 'Do you know how long I was out there? Do you know what I had to sing to keep warm? Don\u2019t ask me what I sang.', callum: 'I kept pressing the button, and somebody kept answering. They sounded like you. They kept saying that I was already here.' }[X], { mood: 'cold' }); if (!f.wrongOne) g.trust(X, -8); }
-  else { g.trust(X, 9); await g.say(X, { graham: 'Who\u2019s been in my chair?', priya: 'Has somebody been sat in my chair? It isn\u2019t warm. It\u2019s the opposite of warm.', callum: 'My chair\u2019s really cold. Did someone open a window? Why are you all looking at me like that?' }[X], { mood: 'unsure' }); }
+  if (late) { u.fear = 55; await g.say(X, { graham: 'Two hours I was stood out in that. Don\u2019t talk to me.', priya: 'Do you know how long I was out there? Do you know what I had to sing to keep warm? Don\u2019t ask me what I sang.', callum: 'I kept pressing the button, and somebody kept answering. They sounded just like you. They kept telling me I was already here.' }[X], { mood: 'cold' }); if (!f.wrongOne) g.trust(X, -8); }
+  else { g.trust(X, 9); await g.say(X, { graham: 'Who\u2019s been in my chair?', priya: 'Has somebody been sat in my chair? It isn\u2019t warm. It\u2019s the opposite of warm.', callum: 'My chair\u2019s freezing. Did somebody open a window? Why are you all looking at me like that?' }[X], { mood: 'unsure' }); }
 }
 
 // ---------- a voice asking for a number ----------
@@ -134,7 +134,7 @@ async function busHere(g) {
 async function robinNotes(g) {
   const s = g.s, f = s.flags; if (!upHere(g, 'robin')) return; await g.say('robin', 'I\u2019ve been writing it down as it happens. I\u2019m meant to. Would you like to see?');
   await g.decide({ id: 'robin2', prompt: 'It\u2019s very neat handwriting.', options: [
-    { id: 'read', s: 'Show me.', run: async g => { const fixed = s.altered.splice(0, 4).length; g.io.sync(g); g.conf(4); await g.say('robin', fixed ? 'You\u2019d got one or two things turned round. I\u2019ve put them the way they were.' : 'You\u2019d got it all right already. I don\u2019t often see that.'); await g.say('you', { s: 'The last line\u2019s for half past five. It\u2019s ten to four.', u: 'This last line says half past five. It\u2019s only ten to four?', k: 'This hasn\u2019t happened yet. Why have you written this?' }); await g.say('robin', 'Oh, that\u2019s only so that I don\u2019t forget. It says, \u201cThe controller goes to look.\u201d'); f.robinRead = true; g.fearAll(4); } },
+    { id: 'read', s: 'Show me.', run: async g => { const fixed = s.altered.splice(0, 4).length; g.io.sync(g); g.conf(4); await g.say('robin', fixed ? 'You\u2019d got one or two things turned round. I\u2019ve put them the way they were.' : 'You\u2019d got it all right already. I don\u2019t often see that.'); await g.say('you', { s: 'The last line\u2019s for half past five. It\u2019s ten to four.', u: 'This last line says half past five. It\u2019s only ten to four?', k: 'This hasn\u2019t happened yet. Why have you written this?' }); await g.say('robin', 'Oh, that\u2019s only so I don\u2019t forget. It says, \u201cThe controller goes to look.\u201d'); f.robinRead = true; g.fearAll(4); } },
     { id: 'no', s: 'No. Thank you.', run: async g => { await g.say('robin', 'I\u2019ll leave it on the side.'); g.conf(1); } }] });
 }
 

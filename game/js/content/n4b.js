@@ -12,9 +12,9 @@ const tick = (g, id) => { const t = g.s.todo.find(t => t.id === id); if (t) t.do
 
 export async function theMessage(g) {
   const s = g.s, io = g.io, f = s.flags, on = id => s.units[id].active && !s.units[id].fading;
-  Object.assign(s, { chapter: 5, part: 17, t: Math.max(at('02:31'), s.t), power: 'half', emOut: {}, lights: {}, timers: [], phantoms: [], visitors: [], phones: true }); s.todo = [{ id: 'who', text: 'Find out who Ivy was' }, { id: 'when', text: 'Find out what happened when she rang' }, { id: 'sheet', text: 'Find out what he was waiting to hand over' }]; g.clearHooks(); hooks4(g); f.roof = true; g.place('you', 'duty'); for (const id of TEAM) if (s.units[id].active) { g.place(id, HOME[id], [0, -1]); Object.assign(s.units[id], { ready: s.t, fading: 0 }); s.units[id].fear = Math.min(s.units[id].fear, 45); } s.units.you.ready = s.t; io.sync(g);
-  await io.card({ time: '02:31', title: 'The message', n: 17, night: 4 }, g); io.music('dark');
-  if (on('priya')) await g.say('priya', 'If she ever worked here, there\u2019ll be a duty sheet with her name on it. The old duty sheets are in the equipment room, with everything else.');
+  Object.assign(s, { chapter: 5, part: 17, t: Math.max(at('02:31'), s.t), power: 'half', emOut: {}, lights: {}, timers: [], phantoms: [], visitors: [], phones: true }); s.todo = [{ id: 'when', text: 'Find out what happened when she rang' }, { id: 'sheet', text: 'Find out what he was waiting to hand over' }]; g.clearHooks(); hooks4(g); f.roof = true; g.place('you', 'duty'); for (const id of TEAM) if (s.units[id].active) { g.place(id, HOME[id], [0, -1]); Object.assign(s.units[id], { ready: s.t, fading: 0 }); s.units[id].fear = Math.min(s.units[id].fear, 45); } s.units.you.ready = s.t; io.sync(g);
+  await io.card({ time: '02:31', title: 'The message', n: 17, night: 4 }, g); await g.goal('Find out who Ivy was'); io.music('dark');
+  if (on('priya')) await g.say('priya', 'If she ever worked here, there\u2019ll be a duty sheet with her name on it. The old ones are in the equipment room, with everything else nobody wants.');
   else await g.say('you', 'If she worked here, there\u2019ll be an old duty sheet. They\u2019re all in the equipment room.');
   if (on('callum')) await g.say('callum', 'We used to write phone messages on a pad, by the kettle. It might still be in the kitchen. I\u2019ve never looked behind the microwave. I don\u2019t think anyone has.');
   else await g.say('you', 'There used to be a message pad in the kitchen, by the kettle.');
@@ -83,8 +83,8 @@ export async function sixOClock(g) {
   const s = g.s, io = g.io, f = s.flags, on = id => s.units[id].active;
   if ((f.slips || 0) >= ({ easy: 8, hard: 5 }[g.opts.difficulty] || 6)) return ending4(g, 'perm');
   Object.assign(s, { chapter: 4, part: 18, t: Math.max(at('05:14'), s.t), power: 'main', emOut: {}, lights: {}, timers: [], phantoms: [], todo: [] }); s.dawn = 0.2; s.visitors = s.visitors.filter(v => v.id === 'you'); g.clearHooks(); hush(g); s.relief.on = false; g.place('you', 'duty'); for (const id of TEAM) if (on(id)) { g.place(id, HOME[id], [0, -1]); s.units[id].fading = 0; s.units[id].fear = Math.min(s.units[id].fear, 30); } io.sync(g);
-  await io.card({ time: '05:14', title: 'Six o\u2019clock', n: 18, night: 4 }, g); io.music('dawn');
-  await g.say(any(g), { graham: 'There\u2019s forty-six minutes left. I\u2019ve waited fifteen years, and I\u2019m counting minutes.', priya: 'It\u2019s nearly six. Is it the right six, though? I don\u2019t know any more.', callum: 'The sky\u2019s going a bit grey. I think it\u2019s our sky.', you: 'It\u2019s getting light.' }[any(g)]);
+  await io.card({ time: '05:14', title: 'Six o\u2019clock', n: 18, night: 4 }, g); await g.goal('Hand over, and go home'); io.music('dawn');
+  await g.say(any(g), { graham: 'There\u2019s forty-six minutes left. I\u2019ve waited fifteen years, and I\u2019m counting minutes.', priya: 'It\u2019s nearly six. Is it the right six, though? I don\u2019t know any more.', callum: 'The sky\u2019s going a bit grey. I think it\u2019s our sky, this time.', you: 'It\u2019s getting light.' }[any(g)]);
 
   // 05:20
   await g.pass(at('05:20')); io.music('none'); io.fx('ring', 'desk'); await io.wait(800); await g.say('ivy', 'It\u2019s Ivy. I\u2019m going to be late. The road\u2019s under water at Vennor. Will you tell Keith I\u2019m coming?', P);
@@ -95,7 +95,7 @@ export async function sixOClock(g) {
 
   // tell him
   await g.pass(at('05:28')); s.visitors.push({ id: 'keith', pos: [23, 9], face: [-1, 0], noShadow: true, quiet: true }); f.keith = true; io.fx('keith'); io.sync(g); await io.wait(1900); io.caption('he\u2019s standing at the end of your desk. he\u2019s got his coat on, ready to go', 'dark'); await io.wait(1500);
-  if (on('callum')) await g.say('callum', s.choices.cake === 'cut' ? 'Hello. Would you like some cake? We cut five slices.' : 'Hello. Would you like some cake? We haven’t cut it yet.'); else if (on('priya')) await g.say('priya', 'Is that him? He\u2019s only small. I thought he\u2019d be bigger.');
+  if (on('callum')) await g.say('callum', s.choices.cake === 'cut' ? 'Um, hello. Would you like some cake? We cut five slices.' : 'Hello. Would you like some cake? We haven’t cut it yet.'); else if (on('priya')) await g.say('priya', 'Is that him? He\u2019s only small. I thought he\u2019d be bigger.');
   if (f.grahamTells && on('graham')) { await g.walkTo('graham', [22, 10]); await g.say('graham', 'Keith, it\u2019s Graham. There was a message for you. Ivy rang, at twenty past five. The road\u2019s flooded, and she\u2019s on her way. I should have told you.'); f.told = true; g.trust('graham', 10); }
   else { for (let i = 0; i < 2 && !f.told; i++) { const t = await io.write('message', i ? 'He\u2019s holding the note up to the light. Who\u2019s coming? What time did she ring?' : 'Write him the message. Who rang, and when?', g), n = N.read(t || ''); if ((N.has(n, 'ivy') || N.has(n, 'calder')) && (N.has(n, 't:05:20') || N.has(n, 'late') || /late|coming|way|flood|road|water/i.test(t))) f.told = true; else io.caption('he reads it, and puts it down, and looks at the door', 'dark'); } }
   if (f.told) { await io.wait(700); await g.say('keith', 'Thank you. I thought she\u2019d have rung.', { quiet: true, slow: true }); g.conf(8); g.fearAll(-12); } else { g.conf(-4); await g.say('keith', 'I\u2019ll wait.', { quiet: true, slow: true }); }
@@ -147,7 +147,7 @@ async function over2011(g) {
 // ---------- how it ends ----------
 export const lost4 = g => g.s.flags.ended ? null : ending4(g, 'perm');
 export async function ending4(g, id) {
-  const s = g.s, io = g.io, f = s.flags, on = id => s.units[id].active, T = any(g); if (f.ended) return; f.ended = id; s.over = id; s.timers = []; s.phantoms = []; s.todo = []; s.relief.on = false; g.clearHooks();
+  const s = g.s, io = g.io, f = s.flags, on = id => s.units[id].active, T = any(g); if (f.ended) return; f.ended = id; s.over = id; s.goal = null; s.timers = []; s.phantoms = []; s.todo = []; s.relief.on = false; g.clearHooks();
   const end = () => io.ending({ id, title: ENDINGS[id][0], text: ENDINGS[id][1], time: { perm: '21:46', restday: '05:20', fifth: '22:00' }[id] || '06:00', book: s.book }, g);
   if (id === 'perm') {
     io.fx('slip', 1); await io.wait(900); io.music('none'); s.visitors = []; s.dawn = 0; s.t = -14; s.power = 'main'; s.emOut = {}; io.sync(g); await io.card({ time: '21:46', title: 'Handover', n: 1 }, g);
@@ -159,7 +159,7 @@ export async function ending4(g, id) {
     await io.yard?.(true, g); await io.wait(900); io.caption('you\u2019re outside the gate. you don\u2019t remember the stairs. you try the button', 'dark'); await io.wait(2000); await g.say('joan', 'Sorry, love. Everybody\u2019s in.', G); await io.yard?.(false, g); return end();
   }
   if (id === 'fifth') {
-    await g.pass(at('06:00')); s.dawn = 1; io.sync(g); await g.say('joan', 'You\u2019re a star. I\u2019ll put you on the sheet.'); if (T !== 'you') await g.say(T, { graham: 'I said yes once.', priya: 'Why did you say yes? You were nearly out of the door.', callum: 'Oh. Then I\u2019ll see you tonight? Only, I\u2019m not on tonight. Who else is on tonight?' }[T], { mood: 'unsure' });
+    await g.pass(at('06:00')); s.dawn = 1; io.sync(g); await g.say('joan', 'You\u2019re a star. I\u2019ll put you on the sheet.'); if (T !== 'you') await g.say(T, { graham: 'I said yes once.', priya: 'Why did you say yes? You were nearly out of the door.', callum: 'Oh. So I\u2019ll see you tonight? Only, I\u2019m not on tonight. Who else is on tonight?' }[T], { mood: 'unsure' });
     io.fx('blackout'); io.music('none'); await io.wait(1600); s.dawn = 0; s.t = 0; s.visitors = []; for (const u of g.team()) u.active = false; io.sync(g); await io.card({ time: '22:00', title: 'Night five of four', n: 0 }, g); io.fx('mainsback'); io.caption('four desks, and marks on the floor where there used to be a fifth. you\u2019re standing on them', 'dark'); await io.wait(1900); io.fx('ring', 'desk'); await io.wait(900); await g.say(null, 'Control. Sorry, who\u2019s this? There\u2019s nobody on tonight.', { style: 'phone' }); return end();
   }
   // home

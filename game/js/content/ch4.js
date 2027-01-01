@@ -10,7 +10,7 @@ export async function chapter4(g) {
   g.place('you', 'duty'); g.place('graham', 'fleet', [0, -1]); g.place('priya', 'kitchen', [0, 1]); g.place('callum', 'corridorEnd', [-1, 0]);
   s.line.trains = [{ id: '5Z19', unit: '019', at: 2, to: 2, state: 'held' }];
   setup(g);
-  io.sync(g); await io.card({ time: '02:30', title: 'Lights out', n: 4 }, g); io.music('night');
+  io.sync(g); await io.card({ time: '02:30', title: 'Lights out', n: 4 }, g); await g.goal('Look after things until you\u2019re relieved'); io.music('night');
 
   await io.map('line', g, 2);
   await g.say('dez', 'All tucked in, boss. Unit [[sixteen]]\u2019s on [[road three]] for your first train, like a sausage in a roll.', { style: 'phone', facts: [27] });
@@ -38,7 +38,7 @@ export async function chapter4(g) {
   await g.decide({ id: 'stairdoor', prompt: 'At the far end of the corridor, the stairwell door is swinging.', options: [
     { id: 'open', s: 'Prop it open', run: () => { f.propped = true; } }, { id: 'shut', s: 'Shut it', run: () => { f.doorShut = true; } }] });
 
-  s.todo = [{ id: 'panel', text: 'Get the control room lights back from the panel' }, { id: 'z', text: 'Keep 5Z19 out of the depot' }, { id: 'all', text: 'Get everyone into the control room' }];
+  await g.goal('Keep everybody together till the lights come back'); s.todo = [{ id: 'panel', text: 'Get the control room lights back from the panel' }, { id: 'z', text: 'Keep 5Z19 out of the depot' }, { id: 'all', text: 'Get everyone into the control room' }];
   g.armZ(); g.fear('callum', 74); io.hint('light', g);
   events(g);
   s.relief.on = true; s.relief.room = f.seven === 'give' || f.inside ? 'stairs' : 'roof'; s.relief.next = at('02:42') - (f.fed ? 2 : 0) + (s.choices.seat === 'door' ? 3 : 0); if (s.choices.seat === 'wall' && s.line.hold < 1e8) s.line.hold += 5; io.caption(f.seven === 'give' || f.inside ? 'footsteps, already on the stairs' : 'a door, somewhere above', 'dark'); io.sync(g);
@@ -196,14 +196,14 @@ function events(g) {
     g.fearAll(6); g.conf(-2);
   });
   g.when('03:07', '', twoPriyas);
-  g.when('03:12', '', async g => { if (s.power === 'emergency' && g.noted(23)) { io.caption('you check your notebook', 'soft'); await g.you_('Forty minutes from 02:36. We\u2019ve got four left. Everybody get near a light.', 'That\u2019s four minutes of battery left, if I\u2019ve got that right.', 'It\u2019s only got four minutes left. It\u2019s written down. Four minutes.'); g.conf(4); g.fearAll(-6); } });
+  g.when('03:12', '', async g => { if (s.power === 'emergency' && g.noted(23)) { io.caption('you check your notebook', 'soft'); await g.you_('Forty minutes from 02:36. We\u2019ve got four left. Everybody get near a light.', 'That\u2019s four minutes of battery left, if I\u2019ve got that right.', 'It\u2019s only got four minutes left. It\u2019s written down. Four minutes.'); g.conf(4); g.fearAll(-6); } }, { sharp: true });
   g.when('03:16', '', async g => {
     if (s.power !== 'emergency') return;
     s.power = 'off'; io.fx('batterydead'); io.sync(g); await io.wait(900); g.fearAll(g.noted(23) ? 4 : 16);
     const u = P('graham').active ? 'graham' : g.team()[0]?.id; if (u === 'graham') await g.say('graham', 'And that\u2019s the battery gone.');
     if (!g.noted(23)) g.conf(-4);
     for (const r in s.lights) s.flick[r] = 1; s.relief.next = Math.min(s.relief.next, s.t + (g.noted(23) ? 3 : 1));
-  });
+  }, { sharp: true });
   g.when('03:20', '', async g => {
     // It finishes your sentence, in words somebody else has already used tonight.
     await g.say('you', 'Nobody touch my chair. It\u2019s', { finish: ' still warm.', quiet: true });

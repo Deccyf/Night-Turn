@@ -19,7 +19,7 @@ export const nextTurn = g => g.s.flags.ended ? null : endings(g, 'nextturn');
 
 export async function endings(g, id) {
   const s = g.s, io = g.io, f = s.flags, team = () => g.team(), last = () => team()[0];
-  s.timers = []; s.phantoms = []; s.relief.on = false; s.power = 'main'; s.lights = {}; s.emOut = {}; s.torch = null; s.todo = []; s.over = id; f.ended = id; g.clearHooks();
+  s.timers = []; s.phantoms = []; s.relief.on = false; s.power = 'main'; s.lights = {}; s.emOut = {}; s.torch = null; s.todo = []; s.over = id; s.goal = null; f.ended = id; g.clearHooks();
   if (id === 'nextturn') {
     io.fx('taken'); await io.wait(1600); s.dawn = 0; s.t = 0; f.nameless = false; await io.card({ time: '22:00', title: 'Next turn', n: 0 }, g);
     s.visitors = [{ id: 'maureen', pos: [21, 9], face: [-1, 0] }]; s.units.you.active = false; for (const u of Object.values(s.units)) if (u.id !== 'you') { u.active = !(f.lost || []).includes(u.id); g.place(u.id, PEOPLE[u.id].spot, [0, -1]); } io.sync(g); io.music('calm');

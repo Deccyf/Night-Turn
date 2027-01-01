@@ -67,6 +67,7 @@ export class UI {
   sync(g) {
     if (g.dead) return; this.g = g; this.mug(g); const late = g.s.chapter >= 4 && g.s.power !== 'main'; if (late !== !!this.isNight) this.night(late); this.sc.sync(g); $('clock').textContent = g.s.flags.clock || clock(g.s.t); document.body.dataset.level = g.level; document.body.dataset.power = g.s.power;
     $('todo').classList.toggle('board', !!this.onBoard(g)); if (this.onBoard(g)) { $('todo').innerHTML = this.boardHtml(g); $('todo').hidden = false; } else $('todo').innerHTML = g.s.todo.map(t => `<li class="${t.done ? 'done' : ''} ${t.k || ''}">${esc(t.text)}</li>`).join(''); if (!this.onBoard(g)) $('todo').hidden = !g.s.todo.length;
+    $('goal').textContent = g.s.goal || ''; $('goal').hidden = !g.s.goal || !!g.s.flags.early;
     this.order(g); this.drawTeam(g); this.drawBook(); if (g.s.chapter >= 4 && !['none'].includes(this.snd.want)) this.mood(g);
   }
   mood(g) { const r = g.s.relief; if (g.s.chapter === 6) return; this.snd.scene(!r.on ? this.snd.want : ['control', 'desk'].includes(r.room) ? 'near' : ['main', 'half'].includes(g.s.power) ? 'night' : 'dark'); }
@@ -291,6 +292,8 @@ export class UI {
   }
   async climb(id) { if (this.sc.map === 'room') this.sc.focus([6, 6]); await Promise.race([this.sc.walk(id, [[3, 6]], { up: true }), sleep(9000)]); }
   cut() { this.sc.cutNow = true; }
+  // What you're trying to do now. It lights up when it changes, and then it just stays there.
+  goal(text) { const e = $('goal'); if (!text) return; e.classList.remove('fresh'); void e.offsetWidth; e.classList.add('fresh'); }
   tray(id, who, till) { this.sc.tray(id, who, till); if (who?.length) for (let i = 0; i < 3; i++) this.snd.burst(2600 + i * 420, 0.03, 0.03, i * 0.13); }
   handMug(from, to) { this.sc.mug(from, to); this.snd.burst(1900, 0.04, 0.06); this.snd.burst(3100, 0.03, 0.03, 0.05); }
   goDown(id) { this.sc.walk(id, [[3, 6]], { down: true }); }

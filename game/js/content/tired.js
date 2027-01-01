@@ -42,7 +42,7 @@ const FREE = ['breathe', 'clock', 'badge', 'jay', 'toast', 'plant', 'train', 'sm
 // Asked at the start of every turn of yours. Returns true if something did.
 export async function strange(g) {
   const s = g.s, e = energy(g); if (g.only || unfit(g) || e >= 56 || s.power === 'off' || s.atGate || g.roomOf(g.you) !== 'control' || s.relief.on && ['control', 'desk'].includes(s.relief.room) || g.team().some(u => u.fading)) return false;
-  const o = s.weird ||= { n: 0, next: s.t + 3 + g.rnd() * 9, seen: [] }; if (s.t < o.next || o.n >= 6 || s.timers.some(t => !t.tick && t.t - s.t < 1.5) || (s.board || []).filter(i => i.state === 'open').length > 2) return false;
+  const o = s.weird ||= { n: 0, next: s.t + 3 + g.rnd() * 9, seen: [] }; if (s.t < o.next || o.n >= 6 || !g.calm(1)) return false;
   let past = [], b = s.before; while (b) { past.push(...(b.weird || [])); b = b.before; } const who = here(g)[0];
   let l = (e >= 44 ? FREE : Object.keys(TIRED)).filter(k => !o.seen.includes(k) && (who || !NEED.includes(k))); const fresh = l.filter(k => !past.includes(k)); if (fresh.length) l = fresh; if (!l.length) return false;
   const k = l[Math.floor(g.rnd() * l.length)]; o.n++; o.seen.push(k); o.next = s.t + 12 + g.rnd() * 16 + e * 0.15; g.stats.weird = (g.stats.weird || 0) + 1; await TIRED[k](g, who?.id); return true;

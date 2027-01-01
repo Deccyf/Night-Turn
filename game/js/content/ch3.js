@@ -9,7 +9,7 @@ export async function chapter3(g) {
   g.place('you', 'duty'); g.place('graham', 'fleet', [0, -1]); g.place('priya', 'crew', [0, -1]); g.place('callum', 'info', [0, -1]);
   for (const [id, u] of Object.entries(s.units)) { u.ready = 0; u.uses = { graham: 1, priya: 0, callum: -1, you: -2 }[id]; u.fear = Math.min(u.fear, 24); }
   s.line.trains = []; if (f.log === 'a11') s.line.roads[8] = '017'; g.drift(1);
-  io.sync(g); await io.card({ time: '00:55', title: 'The old unit calls in', n: 3 }, g); io.music('calm');
+  io.sync(g); await io.card({ time: '00:55', title: 'The old unit calls in', n: 3 }, g); await g.goal('Look after things until you\u2019re relieved'); io.music('calm');
 
   await io.map('line', g, 2);
   await g.say('dez', 'Evening, boss. That\u2019s them all in, and the doors are shut. It\u2019s [[00:55]], I\u2019m leaning on unit [[oh-oh-four]] on [[road seven]], and I\u2019m eating a pasty. It doesn\u2019t get better than this.', { ...P, facts: [17] });
@@ -46,7 +46,7 @@ export async function chapter3(g) {
       await g.you_('[[5Z19]] can\u2019t [[repeat]] a message back.', 'It couldn\u2019t [[repeat]] it. [[5Z19]]. It couldn\u2019t say it back.', '[[5Z19]] didn\u2019t [[repeat]] it. Why didn\u2019t it repeat it?', { facts: [19] }); g.conf(4); } },
     { id: 'bye', s: 'Received. Stand by.', run: async g => { await z('Received. Stand by.', { quiet: true }); f.unasked = true; g.fearAll(4); } }] });
 
-  s.todo = [{ id: 'what', text: 'Find out what 5Z19 is' }, { id: 'where', text: 'Decide where it goes' }]; hooks(g, done); g.openIssue = g => g.decide(seven(g, done)); io.sync(g);
+  await g.goal('Find out who\u2019s asking for a road'); s.todo = [{ id: 'what', text: 'Find out what 5Z19 is' }, { id: 'where', text: 'Decide where it goes' }]; hooks(g, done); g.openIssue = g => g.decide(seven(g, done)); io.sync(g);
   g.when('01:21', '', async g => { io.fx('ring', 'desk'); await g.say('wendy', `Saltry panel. I have a train with no lights on it. It is not in my book.${f.unasked ? ' I gave [[Five Zulu One Nine]] a message, and it could not [[repeat]] it. I have never known that.' : ' I gave it a message. It breathed.'}`, { ...P, facts: f.unasked ? [19] : [] }); });
   g.when('01:34', '', async g => { if (!f.seven) { g.openIssue = null; await z('Requesting road seven.', { quiet: true }); await g.decide(seven(g, done)); g.conf(-3); } });
   await g.phase({ until: at('01:36'), done: () => !!f.seven });

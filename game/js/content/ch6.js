@@ -10,7 +10,7 @@ export async function chapter6(g) {
   s.chapter = 6; s.t = at('05:12'); s.power = 'main'; s.lights = {}; s.emOut = {}; s.iso = {}; s.timers = []; s.visitors = []; s.phantoms = []; s.todo = []; s.phones = true; s.torch = null; g.clearHooks(); f.roof = true; s.dawn = 0.25;
   for (const u of Object.values(s.units)) { u.ready = 0; u.fear = Math.min(u.fear, 22); u.lured = null; if (u.active && u.id !== 'you') g.place(u.id, PEOPLE[u.id].spot, [0, -1]); }
   g.place('you', 'duty'); s.units.you.face = [0, -1]; s.relief.on = false; g.drift(1); s.line.trains = f.seven === 'give' && !g.noted(17) ? [] : [{ id: '5Z19', unit: '019', at: 2, to: 2, state: 'held' }];
-  io.sync(g); await io.card({ time: '05:12', title: 'First train', n: 6 }, g); io.music('hum');
+  io.sync(g); await io.card({ time: '05:12', title: 'First train', n: 6 }, g); await g.goal('Get the first train away'); io.music('hum');
 
   // what's true about the first train depends on the whole night
   const real = () => !!(f.ready && f.points && f.driver && !g.isAltered(27) && !g.isAltered(31));
@@ -18,12 +18,12 @@ export async function chapter6(g) {
   if (f.ready) await g.say('dez', 'Unit [[sixteen]]\u2019s released, boss, at [[05:12]]. The lights are on, the heaters are on, and it smells of nothing at all. It\u2019s all yours.', { ...P, facts: [35] });
   else { await g.say('wendy', 'Saltry panel. I am expecting your first train, Control. I should like it to be on time.', P); }
   await io.map('room', g);
-  s.todo = [...(f.points ? [] : [{ id: 'points', text: 'Get the points released' }]), ...(f.ready ? [] : [{ id: 'six', text: 'Get 016 ready' }]), ...(f.driver ? [] : [{ id: 'drv', text: 'Find a driver' }]), { id: 'out', text: 'Get the 05:48 out' }];
+  s.todo = [...(f.points ? [] : [{ id: 'points', text: 'Get the points released' }]), ...(f.ready ? [] : [{ id: 'six', text: 'Get 016 ready' }]), ...(f.driver ? [] : [{ id: 'drv', text: 'Find a driver' }])];
   if (some()) await g.say(some().id, { graham: 'There\u2019s three quarters of an hour to go, and then it\u2019s somebody else\u2019s railway.', priya: 'It\u2019s very quiet, isn\u2019t it? Nobody say it\u2019s quiet.', callum: 'I\u2019ve written a good morning announcement. It just says good morning. I\u2019m quite proud of it.' }[some().id]);
 
   // It isn't gone. It has a turn at one minute to six, and it's waiting for it.
   s.relief.on = true; s.relief.room = 'roof'; s.relief.held = 1e8; s.relief.next = at('05:59'); hooks(g);
-  if (s.todo.length > 1) await g.phase({ until: at('05:36'), done: () => f.points && f.ready && f.driver });
+  if (s.todo.length) await g.phase({ until: at('05:36'), done: () => f.points && f.ready && f.driver });
   s.timers = []; if (s.over) return nextTurn(g);
   await g.pass(Math.max(s.t, at('05:38'))); s.dawn = 0.45; io.sync(g);
 
@@ -46,7 +46,7 @@ export async function chapter6(g) {
   const o = s.todo.find(t => t.id === 'out'); if (o) o.done = true;
 
   // ---- 05:50 ----
-  await g.pass(Math.max(s.t, at('05:50'))); s.todo = []; s.dawn = 0.7; io.sync(g);
+  await g.goal('Hand over to the right person'); await g.pass(Math.max(s.t, at('05:50'))); s.todo = []; s.dawn = 0.7; io.sync(g);
   if (g.team().length || f.lost?.length) await g.decide({ id: 'thanks', prompt: 'Ten minutes. The desk\u2019s a mess.', options: [
     { id: 'names', s: 'Thank them. By name.', run: async g => {
       const here = g.team().map(u => PEOPLE[u.id].full), gone = (f.lost || []).filter(id => g.noted(30) || g.protectedPerson(id)).map(id => PEOPLE[id].full);

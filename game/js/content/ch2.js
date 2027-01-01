@@ -8,7 +8,7 @@ export async function chapter2(g) {
   g.place('you', 'duty'); g.place('graham', 'fleet', [0, -1]); g.place('priya', 'crew', [0, -1]); g.place('callum', 'info', [0, -1]);
   for (const u of Object.values(s.units)) { u.ready = 0; u.fear = Math.min(u.fear, 20); }
   s.line.trains = [{ id: '2P97', unit: '011', at: 4.4, to: 3, state: 'run' }, { id: '2M94', unit: '020', at: 0, to: 0, state: 'off' }]; s.todo = [];
-  io.sync(g); await io.card({ time: '23:30', title: 'Last trains', n: 2 }, g); io.music('calm');
+  io.sync(g); await io.card({ time: '23:30', title: 'Last trains', n: 2 }, g); await g.goal('Get the last train away'); io.music('calm');
 
   await g.say('priya', 'Right, last train. It\u2019s Two Mike Nine Four, the 23:48 off Pell Street, and my driver\u2019s just rung in sick. From the car park. Who rings in sick from the car park?');
   await g.say('callum', 'There\u2019s about sixty people waiting for it. One of them\u2019s got a cake.');
@@ -29,7 +29,7 @@ export async function chapter2(g) {
       await g.say('priya', 'Well, at least I don\u2019t have to wake [[Tom Vane]] up. He\u2019s done [[thirteen]] days in a row, and it\u2019s my name on the bottom of the sheet.', { facts: [14] });
     } }] });
 
-  s.todo.push({ id: 'home', text: 'Get the people home from Cold Ashing' }, { id: 'log', text: 'Get the log straight' }); const hide = s.todo; s.todo = hide.filter(t => t.id === 'cover'); io.sync(g);
+  s.todo.push({ id: 'log', text: 'Get the log straight' }); const hide = s.todo; s.todo = hide.filter(t => t.id === 'cover'); io.sync(g);
   hooks(g, done);
 
   g.when('23:41', '', async g => {
@@ -39,10 +39,18 @@ export async function chapter2(g) {
     await io.map('room', g);
     await g.say('priya', 'And before anybody asks, [[Ellen Sharrock]] has to finish by [[01:15]]. I don\u2019t make the rules. Well, I do. But not that one.', { facts: [12] });
     await g.say('callum', 'Sorry, did she say unit eleven? Only, I\u2019ve got unit twelve down there.');
-    s.todo = hide; f.failed = true; g.openIssue = g => g.decide(ashing(g, done)); io.sync(g); g.conf(-2);
+    s.todo = hide; f.failed = true; await g.goal('Get everybody home from Cold Ashing'); g.openIssue = g => g.decide(ashing(g, done)); io.sync(g); g.conf(-2);
   });
-  g.when('23:52', '', async g => {
-    io.fx('ring', 'desk');
+  g.when('23:53', '', async g => {
+    await g.say('graham', 'That\u2019s two trains down in one night. Funny how it\u2019s the same driver.');
+    await g.say('priya', 'Don\u2019t you dare, Graham. Who sent her out with a bad door? And then with flat batteries? That wasn\u2019t Ellen. That was fleet.', { mood: 'cold' });
+    await g.decide({ id: 'argue', prompt: 'They\u2019re both looking at you.', options: [
+      { id: 'graham', s: 'Graham\u2019s got a point. Leave it.', run: async g => { g.trust('graham', 11); g.trust('priya', -8); await g.say('priya', 'Fine. I\u2019m leaving it. Look at me, leaving it.', { mood: 'cold' }); } },
+      { id: 'priya', s: 'Priya\u2019s got a point. Leave it.', run: async g => { g.trust('priya', 11); g.trust('graham', -8); await g.say('graham', 'Right you are.', { mood: 'cold' }); } },
+      { id: 'both', s: 'You can have this out in the car park at six. Not now.', needs: 'bold', run: async g => { g.trust('priya', 4); g.trust('graham', 4); g.conf(2); await g.say('graham', 'Fair enough.'); await g.say('priya', 'He started it.', { auto: 'quip' }); } }] });
+  }, { wait: () => !f.ashingDone, by: at('00:16') });
+  g.when('23:58', '', async g => {
+    f.points0 = true; io.fx('ring', 'desk');
     await g.say('wendy', 'Saltry panel. It is not good news, I am afraid. My [[points]] at [[Saltry Junction]] have failed, and I have [[secured]] them for the main line until [[04:30]]. Nothing moves in or out of Eastmere until then.', { ...P, facts: [11] });
     await g.say('graham', 'Nothing\u2019s due in or out till the morning anyway. It\u2019s the morning that worries me.');
     await g.decide({ id: 'wake', prompt: 'The on-call manager is asleep at home.', options: [
@@ -51,20 +59,12 @@ export async function chapter2(g) {
         await g.you_('The points at Saltry, nobody, and because you\u2019d want to know.', 'It\u2019s the points at Saltry. Nobody\u2019s hurt. I just thought you\u2019d want to know?', 'It\u2019s the points at Saltry. I\u2019m sorry. I\u2019m really sorry to wake you.');
         await g.say('gordon', 'I do want to know. I don\u2019t have to like it. Put it in the log, because if it\u2019s not in the log, it didn\u2019t happen.', P); } },
       { id: 'no', s: 'Let him sleep.', run: () => { f.woke = false; } }] });
-  });
-  g.when('23:57', '', async g => {
-    await g.say('graham', 'That\u2019s two trains down in one night. Funny how it\u2019s the same driver.');
-    await g.say('priya', 'Don\u2019t you dare, Graham. Who sent her out with a bad door? And then with flat batteries? That wasn\u2019t Ellen. That was fleet.', { mood: 'cold' });
-    await g.decide({ id: 'argue', prompt: 'They\u2019re both looking at you.', options: [
-      { id: 'graham', s: 'Graham\u2019s got a point. Leave it.', run: async g => { g.trust('graham', 11); g.trust('priya', -8); await g.say('priya', 'Fine. I\u2019m leaving it. Look at me, leaving it.', { mood: 'cold' }); } },
-      { id: 'priya', s: 'Priya\u2019s got a point. Leave it.', run: async g => { g.trust('priya', 11); g.trust('graham', -8); await g.say('graham', 'Right you are.', { mood: 'cold' }); } },
-      { id: 'both', s: 'You can have this out in the car park at six. Not now.', needs: 'bold', run: async g => { g.trust('priya', 4); g.trust('graham', 4); g.conf(2); await g.say('graham', 'Fair enough.'); await g.say('priya', 'He started it.', { auto: 'quip' }); } }] });
-  });
+  }, { wait: () => !f.ashingDone, by: at('00:20') });
   if (f.last === 'hold') g.when('00:06', '', async g => {
     if (!f.covering) { g.trust('priya', -6); g.conf(-4); await g.say('priya', 'Nobody\u2019s asked me to ring Ruth Amey, so I\u2019ve rung her anyway. You\u2019re welcome.', { mood: 'cold' }); }
     s.line.trains[1].state = 'run'; s.line.trains[1].to = 5; f.covered = true; done('cover');
     await g.say('priya', 'That\u2019s the [[last train]] away, at [[00:06]], with Ruth Amey driving. She called me something I can\u2019t repeat, and then she put her shoes on.', { facts: [8] });
-    await g.say('wendy', 'Saltry panel. Your last train is eighteen minutes late, Control, and it will have to creep past my failed points. I am sorry about that. It is very dark out here.', P); g.fear('callum', 9);
+    await g.say('wendy', 'Saltry panel. Your last train has gone by, eighteen minutes late. The driver waved. I do not think that it was a friendly wave.', P); g.fear('callum', 9);
   });
   g.when('00:02', '', async g => {
     if (f.ashingDone) return;
@@ -74,12 +74,13 @@ export async function chapter2(g) {
       { id: 'shortly', s: '\u201cShortly.\u201d', lie: true, run: async g => { f.honest = false; await g.say('callum', '\u201cShortly.\u201d Okay. I hate saying \u201cshortly\u201d. It always turns into an hour.'); } }] });
   });
   g.when('00:09', '', async g => { if (!f.ashing) { await g.say('ellen', 'We\u2019re still here. It\u2019s getting cold. A little boy\u2019s just asked me if the train\u2019s dead. I said it was asleep.', P); g.openIssue = null; await g.decide(ashing(g, done)); g.conf(-4); } });
-  g.when('00:19', '', g => logIt(g, done));
-  await g.phase({ until: at('00:40'), quiet: () => (f.ashingDone || !f.failed) && (f.last !== 'hold' || f.covered), done: () => f.ashingDone && f.log && (f.last !== 'hold' || f.covered) && s.t >= at('00:12') });
+  g.when('00:08', '', g => logIt(g, done), { wait: () => !f.ashingDone || !f.points0, by: at('00:30') });
+  await g.phase({ until: at('00:40'), quiet: () => (f.ashingDone || !f.failed) && (f.last !== 'hold' || f.covered), done: () => f.ashingDone && f.log && f.points0 && (f.last !== 'hold' || f.covered) && s.t >= at('00:12') });
   if (s.over) return; s.timers = []; if (!f.ashingDone) { f.ashingDone = true; await g.say('callum', 'That\u2019s [[everyone off]] now, all [[forty]] of them. That took a while, didn\u2019t it?', { facts: [10] }); } if (!f.log) await logIt(g, done);
   s.todo = []; const got = f.ashing === 'assist' || f.ashing === 'talk' && !f.ellenOut, by = got ? 5 : 3; s.line.trains = got ? [{ id: '2P97', unit: '011', at: 5, to: 5, state: 'off' }] : [{ id: '2P97', unit: '011', at: 3, to: 3, state: 'off' }]; io.sync(g);
 
   // after everyone's gone
+  await g.goal('Look after things until you\u2019re relieved');
   await g.pass(Math.max(s.t, at('00:34')));
   if (f.ashing !== 'assist') {
     await g.say('ellen', (got ? 'I’m at Merrowby. ' : '') + 'They\u2019ve all gone home, so it\u2019s just me and the train now. Would you mind if I sat in the waiting room? There\u2019s a heater in there.', P);
@@ -95,11 +96,12 @@ export async function chapter2(g) {
       await g.say(null, '', { ...P, ms: 2600, nobody: true, quiet: true }); await g.you_('Control. Who\u2019s this?', 'Hello? Control. Who\u2019s this?', 'Hello? Who\u2019s there?');
       await g.say(null, '', { ...P, ms: 1500, nobody: true, quiet: true }); await g.say(null, s.said[s.said.length - 1].text, { ...P, nobody: true, quiet: true }); io.fx('click'); g.conf(-1); await g.walkTo('you', 'duty'); s.units.you.face = [0, -1]; } },
     { id: 'leave', s: 'Let it ring.', run: async g => { f.kphone = 'leave'; g.fearAll(7); io.caption('fourteen rings, then nothing', 'dark'); await io.wait(1500); } }] });
-  io.music('calm');
+  io.music('calm'); await g.pass(at('00:45'));
   await g.say('priya', 'That\u2019s Tom finished for the night. Not that he\u2019d ever say so. Shall I get him a taxi home, or a bed at the depot?');
   await g.decide({ id: 'tom', prompt: 'It\u2019s late, and the morning isn\u2019t far off.', options: [
     { id: 'home', s: 'Get him home.', run: async g => { g.trust('priya', 6); await g.say('tom', 'A taxi? Just for me? Oh, thank you. When am I back in? No, don\u2019t tell me.', P); } },
     { id: 'bed', s: 'A bed at the depot. We might need him.', run: async g => { f.tomBed = true; g.trust('priya', -4); await g.say('tom', 'That\u2019s very kind. Is there a blanket? It\u2019s all right if there isn\u2019t. I\u2019ll keep my boots by the door.', P); } }] });
+  await g.pass(at('00:50'));
   if (f.ellenRest) { await io.map('line', g, by); await g.say('ellen', 'Control? It\u2019s probably nothing. There\u2019s a train in the other platform, with no lights on. I don\u2019t think it was there when I sat down.', P); await g.say('callum', 'There isn\u2019t a train in the other platform. I\u2019m looking right at it. There\u2019s just her.', { mood: 'unsure' }); g.fearAll(3); await io.map('room', g); }
   else await g.say('callum', 'So that\u2019s everybody home. We apologise for the\u2026 no, we don\u2019t. I\u2019ve stopped. I\u2019ve finished apologising.');
   await io.map('line', g, 2); io.fx('zsignal'); io.music('none'); await io.wait(1500); await io.map('room', g);
@@ -120,7 +122,7 @@ function hooks(g, done) {
   g.announceNow = async () => { await g.say('callum', f.last === 'cancel' ? 'We\u2019re sorry that the 23:48 to Merrowby has been cancelled. We\u2019re really sorry. This is a real person.' : 'This is a message for customers at Cold Ashing. We know you\u2019re cold, and we\u2019re really sorry. We\u2019re getting you out.', { style: 'tannoy' }); g.fear('callum', -12); g.trust('callum', 2); return true; };
   g.places = () => [
     { id: 'ellen', name: 'Ellen Sharrock, driver of 2P97', run: g => g.say('ellen', !f.failed ? 'All fine. Rain on the glass. Two Papa Nine Seven.' : f.ashingDone ? 'Nothing to report. It\u2019s very quiet without them.' : 'We\u2019re still sat here. Somebody\u2019s started a song, and somebody else has asked them to stop.', P) },
-    { id: 'wendy', name: 'Wendy Strake, Saltry panel', run: g => g.say('wendy', s.t >= at('23:52') ? 'Saltry panel. The points are secured, and they will stay secured. It is in my book, in red.' : 'Saltry panel. All quiet, Control. I should like it to stay that way.', P) },
+    { id: 'wendy', name: 'Wendy Strake, Saltry panel', run: g => g.say('wendy', f.points0 ? 'Saltry panel. The points are secured, and they will stay secured. It is in my book, in red.' : 'Saltry panel. All quiet, Control. I should like it to stay that way.', P) },
     { id: 'dez', name: 'Dez Morrow, Eastmere depot', run: g => g.say('dez', f.failed ? 'Twelve? Twelve\u2019s here, boss. It\u2019s on road eight. I could go and lick it.' : 'All in and tucked up, boss. It\u2019s like a car park down here.', P) }];
   g.search = async (u, room) => g.say('you', { kitchen: 'Kettle. Mugs. A phone on the wall, with a dial. I don\u2019t think it\u2019s connected to anything.', stairs: 'The stairs go down. There\u2019s a ladder going up, and a hatch, with a padlock on it.', equip: 'Racks. Breakers. A humming noise that stops when I stop.', corridor: 'Old lino. One square of it\u2019s been put down the wrong way round.' }[room] || 'The rota. My name, and the blank line. I\u2019d swear it was ruled in pencil before. It\u2019s ink.');
 }
