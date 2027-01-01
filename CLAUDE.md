@@ -110,6 +110,7 @@ node tools/n3shots.mjs 1280 720               # photographs the board, the old n
 node tools/earlyweb.mjs 1280 720              # plays the early turn in the real page by doing what the yellow box says
 node tools/early.mjs                          # the early turn's words, and what Maureen says about it
 node tools/leave.mjs                          # leaves nights at awkward moments, and makes sure nothing from them turns up later
+node tools/stuck.mjs                          # a question can always be answered, whichever screen you were on when it was asked
 node tools/padweb.mjs                         # plays the early turn with nothing but a controller
 node tools/pagecheck.mjs                      # opens the page the way GitHub serves it, then again with no internet (needs it served at localhost:8790/Night-Turn/)
 node tools/menu.mjs                           # photographs the menu, the list of nights and the credits
