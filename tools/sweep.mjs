@@ -2,7 +2,7 @@
 import { Bot, NIGHT2, NIGHT3, NIGHT4 } from './bot.mjs'; import { Game, clock, at } from '../game/js/core/game.js'; import { PEOPLE, TEAM } from '../game/js/content/people.js'; import { record } from '../game/js/core/record.js'; import { tileAt } from '../game/js/core/map.js'; import { ABILITIES } from '../game/js/core/abilities.js';
 import { chapter1 } from '../game/js/content/ch1.js'; import { chapter2 } from '../game/js/content/ch2.js'; import { chapter3 } from '../game/js/content/ch3.js'; import { chapter4 } from '../game/js/content/ch4.js'; import { chapter5 } from '../game/js/content/ch5.js'; import { chapter6 } from '../game/js/content/ch6.js'; import { earlyTurn } from '../game/js/content/early.js'; import { dayTwo, dayThree, dayFour } from '../game/js/content/day.js';
 const [, , N = '60', show = ''] = process.argv, CH = [null, [chapter1, chapter2, chapter3, chapter4, chapter5, chapter6], [async g => { await dayTwo(g); await NIGHT2[0](g); }, ...NIGHT2.slice(1)], [async g => { await dayThree(g); await NIGHT3[0](g); }, ...NIGHT3.slice(1)], [async g => { await dayFour(g); await NIGHT4[0](g); }, ...NIGHT4.slice(1)]];
-const bad = new Map(), picks = new Map(), used = new Map(), times = new Map(), again = new Map(), ends = {}, seenOpt = new Map(); let where = '';
+const bad = new Map(), picks = new Map(), used = new Map(), times = new Map(), again = new Map(), twice = new Set(), ends = {}, seenOpt = new Map(); let where = '';
 const flag = (k, t) => { const x = k + ': ' + t; const b = bad.get(x) || { n: 0, where }; b.n++; bad.set(x, b); };
 const STYLE = ['speech', 'phone', 'radio', 'tannoy', 'gate', 'help', 'empty', 'relief', 'dream'], MOOD = [undefined, null, 'calm', 'unsure', 'scared', 'cold', 'talk', 'steady', 'shaken'], WEIRD = /undefined|NaN|null|\[object|\{\w+\}|\$\{|\\u|  | ,| \.|\.\.(?!\.)|\?\?|,\./;
 const text = (t, w) => { if (typeof t !== 'string') return flag('not text', w + ' ' + t); if (WEIRD.test(t)) flag('odd text', w + ' ' + t); if ((t.match(/\[\[/g) || []).length !== (t.match(/\]\]/g) || []).length) flag('brackets', t); };
@@ -25,9 +25,11 @@ class Sweep extends Bot {
     if (o.wrong && t && !/^pax/.test(o.who || '') && !/^This is a staff ann|reason for visiting|Not tonight|^(Graham Tull|Priya Raman|Callum Reeve)\.|John Pellow, at|Thirteen roads, and|^That is correct. Points released/.test(t) && t.split(/(?<=[.?!])\s+/).some(q => !this.all.has(q) && ![...this.all].some(a => a.includes(q.replace(/^You\u2019ll/, 'you\u2019ll'))))) flag('never been said', `${o.who}: ${t.slice(0, 120)}`);
     if (!o.wrong && !o.quiet && t) { const k = (o.who || '-') + ': ' + t, n = (this.here.get(k) || 0) + 1; this.here.set(k, n); if (n > 1) again.set(k, Math.max(again.get(k) || 0, n)); }
     if (/\b(nearly|gone|half past|quarter|ten to|twenty|minutes|hour|o\u2019clock|midnight|half (four|five|ten))\b/i.test(t) && !o.wrong && !o.quiet) { const k = (o.who || '-') + ': ' + t, x = times.get(k) || [1e9, -1e9, s.night || 1]; x[0] = Math.min(x[0], s.t); x[1] = Math.max(x[1], s.t); times.set(k, x); }
+    if (this.just && o.who === 'you' && t) twice.add(`${this.just}  ||  ${t}`); this.just = null;
     if (t) { this.all.add(t); for (const q of t.split(/(?<=[.?!])\s+/)) this.all.add(q); }
     for (const f of o.facts || []) if (this.rnd() < 0.5 && !g.noted(f) && g.s.book.length < 30) { const n = g.write([...o.text.matchAll(/\[\[(.+?)\]\]/g)].map(m => m[1]).concat(PEOPLE[o.who]?.full || []).join(' ') || t); }
   }
+  async voice(t, g) { text(t, 'said ' + t); this.trace.push(`you say: ${t}`); this.all.add(t); for (const q of t.split(/(?<=[.?!])\s+/)) this.all.add(q); this.just = t; }
   least(id, opts) { if (!seenOpt.has(id)) seenOpt.set(id, new Set()); for (const x of opts) seenOpt.get(id).add(x.id); const m = picks.get(id) || new Map(); picks.set(id, m); const l = opts.map(o => [m.get(o.id) || 0, this.rnd(), o.id]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); const pick = this.rnd() < 0.75 ? l[0][2] : l[Math.floor(this.rnd() * l.length)][2]; m.set(pick, (m.get(pick) || 0) + 1); return pick; }
   async choose(o, g) {
     text(o.prompt, 'prompt ' + o.id); if (!o.prompt && !['out'].includes(o.id)) flag('no prompt', o.id); if (!o.options.length) flag('no options', o.id); if (new Set(o.options.map(x => x.id)).size !== o.options.length) flag('two options the same', o.id); if (new Set(o.options.map(x => x.text)).size !== o.options.length) flag('two answers read the same', o.id + ' ' + o.options.map(x => x.text).join(' | ')); if (o.options.length > 9) flag('too many options', o.id);
@@ -67,3 +69,4 @@ if (show === 'times') for (const [k, v] of [...times].sort((a, b) => a[1][2] - b
 if (show === 'repeats') for (const [k, v] of [...again].sort((a, b) => b[1] - a[1])) console.log(v + 'x', k);
 if (show === 'options') for (const [k, m] of picks) console.log(k, [...m].map(([a, b]) => a + ':' + b).join(' '));
 process.exitCode = bad.size ? 1 : 0;
+if (process.argv.includes('twice')) { console.log('ANSWERS FOLLOWED BY SOMETHING ELSE YOU SAY:'); for (const x of twice) console.log(' ' + x); }

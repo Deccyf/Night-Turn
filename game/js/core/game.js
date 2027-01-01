@@ -20,6 +20,17 @@ export const clock = t => { const m = ((22 * 60 + Math.floor(t)) % 1440 + 1440) 
 export const at = s => { const [h, m] = s.split(':').map(Number); return ((h * 60 + m) - 22 * 60 + 1440) % 1440; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+// Answers that are things you do, and not things you say.
+const DOING = /^(Face the|Let it (ring|flash|go)\b|Let it bang|Let him sleep|Look (in it|away|at the calendar)|Say (nothing|who it is)|Pick it up|Answer it|Go and |Wake him|Wake up|Ask (him|Tom|for|Callum to)|Leave (it|him)( be| alone| where| until| as| on|\.?$)|Prop it|Shut (it|the)|Count them|Open the door to|Keep (the door|every|them)|Slide it|I\u2019ll take it$|Give (it|the) |Put (him|the phone|it in|it down|them)|Hang up|Wave|Hold your notebook|Step down|Go back up|Don\u2019t (say|read)|Sit (there|up)|Strike|Write |Mine\u2019s already|Thank them|Clear the|Hand over to|Read (it|him)|Tear the|Ignore|Bin it|Rule it|Sign it|Ring the on-call|Make a tea|None of them|Tonight\.|Run it\. On time|Get a|Turn (it|your)|Say something else\.?$)/;
+// You've rung somebody twice, and nothing's changed. They say so, instead of saying the same thing again word for word.
+const STILL = {
+  wendy: ['Saltry panel. It is all exactly as it was when you last rang.', 'Saltry panel. Nothing has changed here. I should have rung you if it had.', 'Saltry panel. You are very thorough tonight. Nothing has changed.'],
+  ellen: ['It\u2019s just the same here as the last time you rang. It\u2019s nice to hear a voice, though.', 'There\u2019s nothing new to tell you. I\u2019ll ring you if there is, I promise.'],
+  dez: ['It\u2019s the same as last time, boss. I\u2019d have rung you.', 'Nothing\u2019s changed down here since you last rang, boss.', 'You do worry, boss. It\u2019s all the same down here.'],
+  len: ['Astley. I\u2019ve got nothing new for you since last time.', 'Astley. You\u2019ve rung me about this already, you know. It hasn\u2019t changed.'],
+  gordon: ['Garrod. One, it\u2019s you again. Two, nothing\u2019s changed. And three, goodnight.', 'Garrod. One, I\u2019ve already told you. Two, I was asleep.'],
+  tom: ['It\u2019s just the same here. Thank you for checking, though.'],
+};
 export class Game {
   constructor(io, opts = {}) {
     this.io = io; this.opts = { difficulty: 'normal', scares: true, ...opts };
@@ -132,12 +143,19 @@ export class Game {
     if (typeof text === 'object') text = text[{ steady: 's', unsure: 'u', shaken: 'k' }[this.level]] ?? text.s;
     text = text.replaceAll('{you}', this.first).replaceAll('{full}', this.s.name);
     this.heard(o.facts); this.refreshInk();
+    if (this.rung) { if (who === this.rung && STILL[who] && !o.wrong && !o.quiet && !o.facts?.length && text.length > 24 && this.s.said.some(l => l.who === who && l.text === text)) text = this.vary('still' + who, STILL[who]); if (who !== 'you') this.rung = null; }
     const plain = text.replace(/\[\[|\]\]/g, '') + (o.finish || '');
+    if (who === 'you' && !o.wrong && this.said_ === plain) { this.said_ = null; return; } this.said_ = null;
     this.stats.words += plain.split(/\s+/).length;
     if (TEAM.includes(who) && !this.unit(who).active && !this.unit(who).outside && !o.wrong && !o.quiet && (!o.style || o.style === 'speech')) { if (this.s.night !== 3 || !this.s.board?.length) { this.io.ghost?.(who, plain); return; } who = [...this.team()].sort((a, b) => b.trust - a.trust)[0]?.id || 'you'; } // somebody who's gone never answers
     if (who !== 'relief' && !o.quiet && !o.odd) this.s.said.push({ who, text: plain, style: o.style || 'speech', facts: o.facts || [] });
     await this.io.say({ who, text, ...o }, this);
     if (o.fear) this.fear(who, o.fear);
+  }
+  // What you picked, said out loud, so that whoever's next has something to answer. Not if it's a thing you do, and not if you're about to say it anyway.
+  async voice(d, id, text) {
+    if (d.quiet || !this.you.active || /^(when_|o_|out_|self|seat|tea$|awake)/.test(d.id) || DOING.test(text) || !/[a-z]{2}/.test(text)) return;
+    this.said_ = text; if (text.split(' ').length > 4) this.s.said.push({ who: 'you', text, style: 'speech', facts: [] }); await this.io.voice?.(text, this);
   }
   you_(s, u, k, o) { return this.say('you', { s, u: u ?? s, k: k ?? u ?? s }, o); }
 
@@ -165,7 +183,7 @@ export class Game {
     if (o.lie) this.conf(-7);
     if (o.own) this.conf(6);
     if (o.contra && this.noted(o.contra)) this.conf(-9);
-    alsoAwake(this, d.id, o.id); this.s.choices[d.id] = o.id; if (o.id === 'up') habit(this, 'phone', 0.8);
+    await this.voice(d, o.id, (o[key] ?? o.s).replaceAll('{you}', this.first)); alsoAwake(this, d.id, o.id); this.s.choices[d.id] = o.id; if (o.id === 'up') habit(this, 'phone', 0.8);
     if (o.run) await o.run(this);
     this.io.sync(this);
     return o.id;
@@ -233,7 +251,7 @@ export class Game {
       if (directorDue(this)) { await director(this); this.io.sync(this); if (s_over(this)) break; continue; }
       const n = this.nextUp(); if (!n || n.t >= until) { await this.pass(until === 1e9 ? this.s.t : until); break; }
       if (this.s.night === 3 && n.kind === 'unit' && !this.s.board.some(i => i.state === 'open') && !(n.ref.id === 'you' && breather(this))) { n.ref.ready = Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t)) + 0.5; continue; } // nothing on the board: straight on to whatever's next
-      const still = quiet && n.kind === 'unit' && !this.s.visitors.some(v => v.false) && !this.team().some(u => u.fear > 62), soon = still && Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t));
+      const still = (typeof quiet === 'function' ? quiet(this) : quiet) && n.kind === 'unit' && !this.s.visitors.some(v => v.false) && !this.team().some(u => u.fear > 62), soon = still && Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t));
       if (still && n.ref.id !== 'you') { n.ref.ready = soon + 2; continue; }
       await this.pass(n.t);
       if (n.kind === 'timer') { this.s.timers = this.s.timers.filter(x => x !== n.ref); const w = n.ref.who; if (this.s.chapter >= 4 && TEAM.includes(w) && !this.unit(w).active) this.io.caption('nobody can remember who was doing that', 'dark'); else await n.ref.fn(this); }

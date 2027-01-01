@@ -48,15 +48,15 @@ function finishLater(g, i, u, m) {
 const TAKE = {
   you: ['Leave that one with me.', 'I\u2019ll ring them.', 'Mine.', 'I\u2019ve got this one.', 'Put me down for that.'],
   graham: ['On it.', 'Got that.', 'Give me that one.', 'I\u2019ll have it.', 'Go on, then.', 'That\u2019s mine.'],
-  priya: ['Whose is that? It\u2019s mine now.', 'Am I doing this one? I\u2019m doing this one.', 'Who do I ring? I know who I\u2019ll ring.', 'Can it wait? It can\u2019t wait. I\u2019ll do it.', 'Do I want this one? No. Have I got it? Yes.'],
-  callum: ['I\u2019ll do that one. I\u2019ve started, so.', 'Okay. That\u2019s me.', 'I can take that.', 'I\u2019ll have a go at that.', 'That\u2019s mine. Sorry, is it mine? It\u2019s mine.'],
+  priya: ['That one\u2019s mine now.', 'I suppose I\u2019m doing this one.', 'I know who to ring about that.', 'That can\u2019t wait. I\u2019ll do it.', 'I don\u2019t want this one, but I\u2019ve got it.'],
+  callum: ['I\u2019ll do that one. I\u2019ve started, so.', 'Okay. That\u2019s me.', 'I can take that.', 'I\u2019ll have a go at that.', 'That\u2019s mine, I think. Yes, it\u2019s mine.'],
 };
 const s_ch = g => { g.s.flags.chaseT = g.s.t + 14; };
 const CHASE = [n => `Is \u201c${n}\u201d done yet? Why not? What do you need? Then have it.`, n => `\u201c${n}.\u201d Who\u2019s on that? How long? Can it be less than that?`, n => `Who\u2019s got \u201c${n}\u201d? Are they waiting for somebody to ring back? Stop waiting. Ring them again.`, n => `What\u2019s holding up \u201c${n}\u201d? One person? What\u2019s their number? Give it to me.`, n => `Can I say something about \u201c${n}\u201d? It\u2019s been a while, hasn\u2019t it? That\u2019s all I wanted to say.`, n => `Do you want me to be horrible to somebody about \u201c${n}\u201d? I don\u2019t mind. I\u2019m good at it.`];
 // Deciding not to. It's an honest answer, and somebody still pays for it.
 export async function letGo(g) {
   const l = open(g).sort((a, b) => a.at - b.at), id = await g.io.pickIncident?.(l, null, g), i = l.find(x => x.id === id); if (!i) return false;
-  if (i.false) { i.state = 'old'; show(g); await g.say('you', { s: 'That\u2019s not a job. Take it off.', u: 'I don\u2019t think that one\u2019s real. Take it off.', k: 'That isn\u2019t. That isn\u2019t anywhere. Take it off.' }); g.conf(6); g.trustAll(2); g.s.flags.spotted = (g.s.flags.spotted || 0) + 1; await i.drop?.(g); return true; }
+  if (i.false) { i.state = 'old'; show(g); await g.say('you', { s: 'That\u2019s not a real job. Take it off the board.', u: 'I don\u2019t think that one\u2019s real. Can we take it off the board?', k: 'That isn\u2019t real. That isn\u2019t anywhere. Take it off.' }); g.conf(6); g.trustAll(2); g.s.flags.spotted = (g.s.flags.spotted || 0) + 1; await i.drop?.(g); return true; }
   i.state = 'dropped'; (g.s.flags.dropped ||= []).push(i.id); show(g); await g.say('you', { s: `We\u2019re not doing \u201c${i.name}\u201d. Tell them it\u2019s a no, and tell them now.`, u: `We can\u2019t do \u201c${i.name}\u201d. Somebody needs to tell them.`, k: 'We can\u2019t. We can\u2019t do that one. Sorry.' }); await i.drop?.(g); g.conf(-1); return true;
 }
 // The fifth line. It's always free, it never makes a mistake, and it doesn't ask for anything. Not tonight.
@@ -69,8 +69,8 @@ export async function giveIt(g, it) {
 async function cost(g, n, i) {
   const s = g.s, f = s.flags, io = g.io;
   if (n === 1) { s.sits = { pos: [23, 9], as: 'relief' }; io.sync(g); io.caption('somebody\u2019s standing at the end of your desk. nobody else has looked up', 'dark'); }
-  else if (n === 2) { s.line.dark = [i.false ? 4 : i.st ?? 4]; io.sync(g); await g.say('wendy', `Saltry panel. ${i.st != null && !i.false ? i.place : 'Thornholt'} has gone very quiet. The lamps are out, and I cannot raise anybody there. But everything is running to time.`, { style: 'phone' }); g.fearAll(5); }
-  else if (n === 3) { const u = [...g.team()].sort((a, b) => a.trust - b.trust)[0]; if (u) { u.chair = true; g.fear(u, 16); await g.say(u.id, { graham: 'Everything I pick up\u2019s already been done. By who?', priya: 'I\u2019ve just gone to ring somebody, and they said they\u2019ve already spoken to me. Did I ring them? I didn\u2019t ring them.', callum: 'I went to do an announcement, and it had already been done. In my voice. It was better than I\u2019d have done it.' }[u.id], { mood: 'scared' }); } }
+  else if (n === 2) { s.line.dark = [i.false ? 4 : i.st ?? 4]; io.sync(g); await g.say('wendy', `Saltry panel. ${i.st != null && !i.false ? i.place : 'Thornholt'} has gone very quiet. The lamps are out, and I cannot raise anybody there. Everything is running to time.`, { style: 'phone' }); g.fearAll(5); }
+  else if (n === 3) { const u = [...g.team()].sort((a, b) => a.trust - b.trust)[0]; if (u) { u.chair = true; g.fear(u, 16); await g.say(u.id, { graham: 'Everything that I pick up\u2019s already been done. Who\u2019s doing it?', priya: 'I\u2019ve just gone to ring somebody, and they said that they\u2019ve already spoken to me. I never rang them.', callum: 'I went to do an announcement, and it\u2019d already been done, in my voice. It was better than I\u2019d have done it.' }[u.id], { mood: 'scared' }); } }
   else if (n === 4) { g.decay(); g.decay(); if (!(await g.rub())) io.caption('somebody has tidied your notebook', 'dark'); }
   else { const u = g.team().filter(u => !u.fading).sort((a, b) => a.trust - b.trust)[0]; if (u) await g.fade(u.id); }
 }

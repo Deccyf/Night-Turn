@@ -174,17 +174,20 @@ export class UI {
       $('who').textContent = nm; $('via').textContent = o.via ? o.via : atGate ? 'at the gate' : { phone: 'on the phone', tannoy: 'over the speakers', radio: 'on the radio' }[st] || ''; const box = $('text'); box.textContent = ''; const tx = el('span'), rest = el('span', 'rest', esc(plain)); box.append(tx, rest); $('more').hidden = true; this.placeBubble();
       if ((st === 'phone' || st === 'radio') && o.who !== 'you' && !o.wrong) this.snd.static(st === 'radio' ? 0.9 : 0.35);
       this.sayMap = this.sc.map; this.sayWho = nm || (st === 'tannoy' ? 'The speakers' : 'Somebody'); let typing = true, full = () => { typing = false; };
-      const end = () => { this.waitPress = null; b.hidden = true; this.sc.talking = null; this.now = null; this.drawChips(); if (this.bookMode === 'note' && this.bookOpen) this.drawBook(); res(); };
+      let over = false; const end = () => { if (over || this.run !== run) return; over = true; this.waitPress = null; b.hidden = true; this.sc.talking = null; this.now = null; this.drawChips(); if (this.bookMode === 'note' && this.bookOpen) this.drawBook(); res(); };
       if (o.ms) { this.waitPress = null; this.caption(st === 'phone' ? 'nothing on the line' : 'no sound at all', 'dark'); await sleep(o.ms); if (this.run !== run) return; return end(); }
       this.waitPress = () => { if (typing) full(); };
-      const sp = o.slow ? 170 : this.set.instant ? 0 : 21; b.classList.toggle('saying', !!sp); for (let i = 0; i < plain.length && typing; i++) { if (i === flips) this.flip(live); this.put(tx, plain[i], real && (this.g_ > 0.6 || o.mood === 'scared')); rest.textContent = plain.slice(i + 1); if (sp) { if (i % 2 === 0 && plain[i] !== ' ') this.snd.tick(o.who); await sleep(/[.,?!]/.test(plain[i]) ? sp * 5 : sp); while (this.run === run && (this.paused || this.elsewhere('say'))) await sleep(80); if (this.run !== run) return; } }
+      const sp = o.slow ? 170 : this.set.instant ? 0 : o.auto ? 11 : 17, n = plain.split(/\s+/).length; b.classList.toggle('saying', !!sp); for (let i = 0; i < plain.length && typing; i++) { if (i === flips) this.flip(live); this.put(tx, plain[i], real && (this.g_ > 0.6 || o.mood === 'scared')); rest.textContent = plain.slice(i + 1); if (sp) { if (i % 2 === 0 && plain[i] !== ' ') this.snd.tick(o.who); await sleep(o.slow ? (/[.,?!]/.test(plain[i]) ? sp * 5 : sp) : /[.?!]/.test(plain[i]) && i < plain.length - 1 ? sp * 9 : plain[i] === ',' ? sp * 4 : sp); while (this.run === run && (this.paused || this.elsewhere('say'))) await sleep(80); if (this.run !== run) return; } }
       typing = false; b.classList.remove('saying'); rest.textContent = ''; if (tx.textContent !== plain) { tx.textContent = ''; for (const c of plain) this.put(tx, c, real && this.g_ > 0.6); }
       // Tired: two words land the wrong way round, and put themselves right while you're looking. Never a name or a number.
       if (g.woozy > 0.02 && this.set.woozy && real && !o.finish && !o.swap && o.who !== 'you' && Math.random() < 0.05 + g.woozy * 0.17) { const w = plain.split(' '), ok = x => /^[a-z\u2019]{3,}$/.test(x), at = w.map((x, i) => i).filter(i => i > 0 && i < w.length - 2 && ok(w[i]) && ok(w[i + 1])); if (at.length) { const i = at[Math.floor(Math.random() * at.length)], v = [...w]; [v[i], v[i + 1]] = [v[i + 1], v[i]]; tx.textContent = v.join(' '); setTimeout(() => { if (!b.hidden && tx.textContent === v.join(' ')) { tx.textContent = plain; this.snd.burst(5200, 0.02, 0.03); } }, 1300); } }
       if (o.finish) { await sleep(900); this.snd.scene('none'); this.caption('that wasn\u2019t your voice', 'dark'); const s = el('em', 'theirs'); tx.append(s); for (const c of o.finish) { s.textContent += c; await sleep(110); } if (this.run !== run) return; }
       if (o.swap) setTimeout(() => { if (!b.hidden && tx.textContent.includes(o.swap[0])) { tx.textContent = tx.textContent.replace(o.swap[0], o.swap[1]); this.snd.burst(4200, 0.03, 0.05); } }, 1500);
       if (o.hold) { this.waitPress = () => this.nudge(); while (!o.hold()) { await sleep(120); if (this.run !== run) return; } await sleep(900); if (this.run !== run) return; return end(); } // the early turn only: they wait until you've done it
+      if (o.auto) { this.waitPress = end; await sleep(380 + n * (this.set.instant ? 120 : 62)); return end(); }
       $('more').hidden = false; this.waitPress = end;
+      // Conversations can run on by themselves. Anything worth writing down still waits for you.
+      if (this.set.flow && !tk.length && !o.slow) { const long = 900 + n * (this.set.instant ? 300 : 170); let t = 0; while (t < long && !over) { await sleep(120); if (this.run !== run) return; if (!this.paused && !this.bookOpen && !this.settingsOpen && !this.elsewhere('say')) t += 120; } if (!over && this.waitPress === end) end(); }
       if (o.teach) this.hint(o.teach);
     });
   }
@@ -292,6 +295,8 @@ export class UI {
   handMug(from, to) { this.sc.mug(from, to); this.snd.burst(1900, 0.04, 0.06); this.snd.burst(3100, 0.03, 0.03, 0.05); }
   goDown(id) { this.sc.walk(id, [[3, 6]], { down: true }); }
 
+  // You, saying what you've just picked. It doesn't wait to be clicked: you've read it already.
+  voice(text, g) { return this.say({ who: 'you', text, auto: true }, g); }
   // ---------- the notebook ----------
   toggleBook() { if (this.titleOn || !this.g) return; if (this.bookOpen) return this.closeBook(); if (this.laid('book')) return; habit(this.g, 'book', 0.3); this.openBook('note'); }
   openBook(mode, prompt) {

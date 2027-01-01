@@ -3,7 +3,7 @@
 // Nothing here ever happens in the early turn, after it gets light, or in the last half hour of a night.
 import * as M from '../core/map.js';
 import { PEOPLE, TEAM } from './people.js';
-const START = { 1: 100, 2: 90, 3: 82, 4: 76 }, DRAIN = { 1: 0.125, 2: 0.2, 3: 0.26, 4: 0.3 }, CUP = [36, 30, 24, 18, 13], HOME = { you: 'duty', graham: 'fleet', priya: 'crew', callum: 'info' };
+const START = { 1: 100, 2: 90, 3: 82, 4: 76 }, DRAIN = { 1: 0.24, 2: 0.32, 3: 0.4, 4: 0.44 }, CUP = [36, 30, 24, 18, 13], HOME = { you: 'duty', graham: 'fleet', priya: 'crew', callum: 'info' };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), night = g => g.s.night || 1;
 export const SPENT = 14, DOZY = 24;
 export function energy(g) { const s = g.s; if (s.energy == null) s.energy = START[night(g)] - (s.tired || 0) * 6; return s.energy; }
@@ -29,9 +29,9 @@ function cup(g) { const s = g.s, n = s.cups = (s.cups || 0) + 1, all = CUP[Math.
 // Give up on a kettle that's already on: whoever went comes back.
 const spill = g => { const b = g.s.brew, u = b && g.unit(b.by); g.s.brew = null; if (!u) return; if (u.job === 'coffee') u.job = null; if (u.active && !u.fading && g.roomOf(u) === 'kitchen') g.place(b.by, HOME[b.by]); };
 const away = u => !u.active || u.outside || u.fading || u.lured;
-// Back from the kitchen with a tray: one for everybody who's about, and home last.
+// Back from the kitchen with a tray: one for everybody who's about, and home last. Only the first time, though. After that it comes straight to you, or it drags.
 async function round(g, u) {
-  const s = g.s, io = g.io, to = Object.keys(HOME).map(id => g.unit(id)).filter(x => x && x !== u && x.active && !x.fading && !x.outside && g.roomOf(x) === 'control'), grid = g.grid(); io.tray?.(u.id, [...to.map(x => x.id), u.id]);
+  const s = g.s, io = g.io, to = Object.keys(HOME).map(id => g.unit(id)).filter(x => x && (x.id === 'you' || !s.cups) && x !== u && x.active && !x.fading && !x.outside && g.roomOf(x) === 'control'), grid = g.grid(); io.tray?.(u.id, [...to.map(x => x.id), u.id]);
   while (to.length) {
     const taken = new Set([...Object.values(s.units).filter(x => x.active && x !== u).map(x => x.pos.join()), ...s.visitors.map(v => v.pos.join())]), ways = [];
     for (const x of to) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1]]) { const q = [x.pos[0] + dx, x.pos[1] + dz]; if (!grid.get(q.join())?.walk || taken.has(q.join())) continue; const p = M.path(grid, u.pos, q, g.blocker(u)); if (p) ways.push([p.length, x, p]); }
@@ -52,11 +52,11 @@ async function poured(g) {
   cup(g);
 }
 const HERE = {
-  graham: ['There\u2019s your coffee. Don\u2019t ask what\u2019s in it.', 'Black coffee. We\u2019re out of milk again.', 'One coffee. I had to wash the mug. I had to find it first.'],
-  priya: ['Coffee. Is it hot? It was. Drink it.', 'Coffee, two sugars. Did you ask for two sugars? You did not. You need them.', 'Here. That coffee\u2019s for you, and this one\u2019s for me, and nobody\u2019s talking to me until it\u2019s gone.'],
+  graham: ['There\u2019s your coffee. Don\u2019t ask what\u2019s in it.', 'Here\u2019s your coffee. It\u2019s black, because we\u2019re out of milk again.', 'Here\u2019s your coffee. I had to wash the mug, and I had to find it first.'],
+  priya: ['Here\u2019s your coffee. It was hot when I started out. Drink it anyway.', 'Here\u2019s your coffee, with two sugars in it. I know you didn\u2019t ask for two sugars. You need them.', 'That coffee\u2019s for you, and this one\u2019s for me, and nobody\u2019s talking to me until it\u2019s gone.'],
   callum: ['I made you a coffee. I made it quite strong. Is that all right?', 'Here\u2019s your coffee. I put a biscuit with it.', 'It\u2019s instant coffee. I\u2019m sorry. It\u2019s all instant.'],
 };
-const GOING = { graham: ['Go on, then.', 'My turn, is it?', 'Again? Right.'], priya: ['Am I the kettle now? Fine. I\u2019m the kettle.', 'Do you want one? Do I want one? We both want one.', 'How many coffees is that? Never mind. I\u2019ve stopped counting mine.'], callum: ['I\u2019ll go. I don\u2019t mind going.', 'I was going to ask you if you wanted one.', 'I\u2019ll be quick. I\u2019ll be really quick.'] };
+const GOING = { graham: ['Go on, then.', 'My turn, is it?', 'Again? Right.'], priya: ['Oh, so I\u2019m the kettle now, am I? Fine. I\u2019m the kettle.', 'I want one as well, so yes. I\u2019ll do us all one.', 'How many is that you\u2019ve had now? Never mind. I\u2019ve stopped counting mine.'], callum: ['I\u2019ll go. I don\u2019t mind going.', 'I was going to ask you if you wanted one.', 'I\u2019ll be quick. I\u2019ll be really quick.'] };
 
 export const AWAKE = {
   coffee: { name: 'Coffee', min: 1, text: 'Go yourself, or send somebody. It takes eight minutes to make and a while to work, so don\u2019t leave it too late.', why: g => g.s.brew ? 'The kettle\u2019s on' : ['off', 'emergency'].includes(g.s.power) ? 'No power for the kettle' : g.s.relief.on && g.s.relief.room === 'kitchen' ? 'Not with that in there' : energy(g) > 93 ? 'You\u2019re wide awake' : '',
@@ -96,5 +96,5 @@ export async function nap(g) {
   const s = g.s, e = energy(g); if (safe(g) || e >= DOZY || s.t < (s.napT || 0) || night(g) === 1 && s.chapter < 3 || g.rnd() > (DOZY - e) / DOZY * 0.8) return;
   const n = 6 + Math.floor(g.rnd() * 10); s.napT = s.t + n + 16; g.stats.naps = (g.stats.naps || 0) + 1; await g.io.nap?.(true, g); await g.pass(s.t + n); top(g, 6); g.conf(-3); await g.io.nap?.(false, g);
   const l = g.team().filter(u => !u.outside && !u.fading && !g.frozen(u) && g.roomOf(u) === 'control'), u = l[Math.floor(g.rnd() * l.length)];
-  if (u && !s.relief.on) { g.trust(u.id, -2); await g.say(u.id, g.vary('nap' + u.id, { graham: ['You dropped off. I answered your phone.', 'That was more than a blink.', 'Go and get a coffee, before you fall off that chair.'], priya: ['Were you asleep? You were asleep. Shall I pretend that I didn\u2019t see it?', 'Is that you awake? Good. You missed two phone calls and me.', 'Do you know that you talk in your sleep? You said \u201cplatform\u201d.'], callum: ['You had your eyes shut for quite a long time. I didn\u2019t know if I should say anything.', 'Are you back? I put a cushion there, in case you went sideways.', 'I think you fell asleep. Only a bit. Only for a bit.'] }[u.id])); } else g.io.caption('you weren\u2019t asleep. you only blinked', 'dark');
+  if (u && !s.relief.on) { g.trust(u.id, -2); await g.say(u.id, g.vary('nap' + u.id, { graham: ['You dropped off. I answered your phone.', 'That was more than a blink.', 'Go and get a coffee, before you fall off that chair.'], priya: ['Were you asleep just then? You were, weren\u2019t you? Shall I pretend that I didn\u2019t see it?', 'Is that you awake? Good. You missed two phone calls and me.', 'Do you know that you talk in your sleep? You said \u201cplatform\u201d.'], callum: ['You had your eyes shut for quite a long time. I didn\u2019t know if I should say anything.', 'Are you back? I put a cushion there, in case you went sideways.', 'I think you fell asleep. It was only for a bit, though.'] }[u.id])); } else g.io.caption('you weren\u2019t asleep. you only blinked', 'dark');
 }

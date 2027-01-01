@@ -51,7 +51,7 @@ export async function comeUp(g, v, o) {
   e.alone = who === 'alone'; if (e.alone) { s.flags.alone = (s.flags.alone || 0) + 1; g.trustAll(-2); }
   return e;
 }
-const ASK = { graham: ['Graham. You\u2019re with them.', 'Graham, would you mind?'], priya: ['Priya, go with them.', 'Priya, could you?'], callum: ['Callum, stay with them.', 'Callum, is that all right?'] };
+const ASK = { graham: ['Graham, you\u2019re with them.', 'Graham, would you mind?'], priya: ['Priya, go with them.', 'Priya, could you?'], callum: ['Callum, stay with them.', 'Callum, is that all right?'] };
 // Still up here? You can show a real visitor out before they've finished, and then whatever they'd come for doesn't happen.
 export const upHere = (g, id) => g.s.visitors.some(v => v.id === id && !v.false);
 export async function goOut(g, id, unseen) {
@@ -62,7 +62,7 @@ function signOut2(g, e) { e.out = g.s.t; g.io.fx('sign'); g.io.sync(g); }
 // Send somebody down instead. They're out of the room for a few minutes, and nothing goes in the book.
 export async function sendDown(g, id, mins = 8) { const u = g.unit(id); if (!u?.active) return false; const p = M.path(g.grid(), u.pos, M.SPOTS.landing, g.blocker(u)); if (p && p.length > 1) await g.walk(u, p); u.ready = g.s.t + mins; u.busy = g.s.t + mins; return true; }
 export async function whoDown(g, q = 'Who goes down?') { const l = g.team().filter(u => !g.frozen(u) && !u.outside && !u.fading); if (!l.length) return null; return g.decide({ id: 'down_' + g.s.t, prompt: q, options: l.map(u => ({ id: u.id, s: DOWN[u.id][0], u: DOWN[u.id][1] })) }); }
-const DOWN = { graham: ['Graham. Would you go down?', 'Graham, could you go down?'], priya: ['Priya, would you go down?', 'Priya, could you pop down?'], callum: ['Callum, would you run down?', 'Callum, do you mind running down?'] };
+const DOWN = { graham: ['Graham, would you go down?', 'Graham, could you go down?'], priya: ['Priya, would you go down?', 'Priya, could you pop down?'], callum: ['Callum, would you run down?', 'Callum, do you mind running down?'] };
 
 // ---------- how many people are in the building ----------
 export async function count(g, id, prompt = 'How many people are in the building?') {
@@ -89,7 +89,7 @@ const ROOMS = { stairs: 'the stairwell', corridor: 'the corridor', control: 'the
 export async function showOut(g, u) {
   const s = g.s, v = s.visitors.filter(v => v.guest).sort((a, b) => M.dist(a.pos, u.pos) - M.dist(b.pos, u.pos))[0]; if (!v) return false; const nm = PEOPLE[v.id].first;
   if (v.false) {
-    await g.say(u.id, { you: { s: 'You\u2019re dry. It\u2019s been raining all night, and you\u2019re dry. Out.', u: 'You\u2019re not wet. Why aren\u2019t you wet? You need to go.', k: 'Please go. Please, will you go?' }, graham: 'Out. That way. Mind the step.', priya: 'Are you on my sheet? No. Then where are you going? Down there.', callum: 'I\u2019m going to have to ask you to leave. I\u2019m sorry. I\u2019m not sorry.' }[u.id]);
+    await g.say(u.id, { you: { s: 'It\u2019s been raining all night, and you\u2019re dry. Out.', u: 'You\u2019re not wet. Why aren\u2019t you wet? You need to go.', k: 'Please go. Please, will you go?' }, graham: 'Out you go. It\u2019s that way. Mind the step.', priya: 'You\u2019re not on my sheet, so I know where you\u2019re going. You\u2019re going down there.', callum: 'I\u2019m going to have to ask you to leave. I\u2019m sorry. I\u2019m not actually sorry.' }[u.id]);
     const ok = u.id === 'you' ? g.level !== 'shaken' || g.rnd() < 0.5 : u.trust >= 40 || g.rnd() < 0.5; if (!ok) { await g.say(v.id, said(g), { wrong: true, quiet: true }); g.fear(u, 14); g.conf(-3); return true; }
     const e = book(g).find(x => x.id === v.id && x.false && !x.gone); if (e) { e.gone = true; e.out = s.t; } s.visitors = s.visitors.filter(x => x !== v); g.io.fx('unguest'); g.io.sync(g); g.conf(6); g.trustAll(3); s.flags.shown = (s.flags.shown || 0) + 1; return true;
   }

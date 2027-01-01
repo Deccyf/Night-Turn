@@ -9,9 +9,9 @@ export const word = u => u.trust >= 62 ? 'Trusts you' : u.trust >= 42 ? 'Isn\u20
 export const mean = g => { const t = g.team(); return t.length ? t.reduce((n, u) => n + u.trust, 0) / t.length : 50; };
 
 const OWN = {
-  graham: { away: ['Going to look for myself. Don\u2019t get up.', 'I\u2019ll see to the panel myself. You carry on.'], act: ['Not asking. Doing.', 'Already started. My way.'], tell: ['Writing this down. Times and all.', 'Yes, they\u2019re still here. No. It\u2019s not what I\u2019d have done.'] },
-  priya: { away: ['Am I sitting here waiting to be told? No. I\u2019m not.', 'Where am I going? Out of this room. Why? Guess.'], act: ['Did I ask you? No. Did I need to? No.', 'I\u2019m doing this one. Is that a problem? It isn\u2019t, is it.'], tell: ['Can I talk? Not really. Yes, it\u2019s about the controller. It\u2019s been like this all night.', 'Who do I ring about somebody? Is it you I ring?'] },
-  callum: { away: ['Sorry. I just need to not be in here for a bit.', 'I\u2019m going to go and check something. It\u2019s not a real thing. I just want to go.'], act: ['Sorry, I\u2019ve already done it. I didn\u2019t think you\u2019d mind. I did think you\u2019d mind.', 'I\u2019m just going to do what I\u2019d normally do. If that\u2019s all right. I\u2019ve done it.'], tell: ['Hi. Sorry. It\u2019s about the controller. No. No, they\u2019re right there.', 'I don\u2019t want to get anyone in trouble. I just think somebody should know.'] },
+  graham: { away: ['I\u2019m going to go and look for myself. Don\u2019t get up.', 'I\u2019ll see to the panel myself. You carry on.'], act: ['Not asking. Doing.', 'I\u2019ve already started, and I\u2019m doing it my way.'], tell: ['I\u2019m writing all this down. Times and everything.', 'Yes, they\u2019re still here. No, it\u2019s not what I\u2019d have done, either.'] },
+  priya: { away: ['I\u2019m not sitting here waiting to be told.', 'I\u2019m going out of this room. Guess why.'], act: ['I didn\u2019t ask you, and I didn\u2019t need to.', 'I\u2019m doing this one. That isn\u2019t a problem, is it?'], tell: ['No, I can\u2019t really talk. Yes, it\u2019s about the controller. It\u2019s been like this all night.', 'If I\u2019ve got a worry about somebody, is it you that I ring?'] },
+  callum: { away: ['Sorry, I just need to not be in here for a bit.', 'I\u2019m going to go and check something. It\u2019s not a real thing. I just want to go.'], act: ['Sorry, I\u2019ve already done it. I didn\u2019t think you\u2019d mind. I did think you\u2019d mind.', 'I\u2019m just going to do what I\u2019d normally do. If that\u2019s all right. I\u2019ve done it.'], tell: ['Hi, sorry, it\u2019s about the controller. No, I can\u2019t, they\u2019re right there.', 'I don\u2019t want to get anyone in trouble. I just think somebody should know.'] },
 };
 const HIDE = { graham: 'panel', priya: 'kitchen', callum: 'corridor' };
 
@@ -34,14 +34,14 @@ export const directorDue = g => { const s = g.s, f = s.flags; return s.phones !=
 export async function director(g) { return g.s.flags.warned ? goHome(g) : warning(g); }
 async function warning(g) {
   const s = g.s, f = s.flags, io = g.io; f.warned = true; f.dirT = s.t + 42; io.music('none'); io.fx('ring', 'desk'); await io.wait(900);
-  await g.say('verity', s.before?.warned ? 'Verity Marl. It\u2019s me again. That\u2019s two nights running.' : 'Verity Marl. Operations director. Don\u2019t get up.', P);
-  await g.say('verity', 'Somebody\u2019s rung me about you. One of yours. I won\u2019t tell you which, and you won\u2019t ask.', P);
+  await g.say('verity', s.before?.warned ? 'Verity Marl. It\u2019s me again. That\u2019s two nights running.' : 'It\u2019s Verity Marl, operations director. Don\u2019t get up.', P);
+  await g.say('verity', 'Somebody\u2019s rung me about you, and it was one of yours. I won\u2019t tell you which, and you won\u2019t ask.', P);
   await g.say('verity', 'They say you don\u2019t listen to them. Do you listen to them?', P);
   await g.decide({ id: 'director1', kind: 'big', pure: true, prompt: 'She\u2019s waiting for an answer. She\u2019s very good at it.', options: [
     { id: 'own', s: 'Some of that\u2019s fair. I\u2019ll put it right.', u: 'They might have a point. I\u2019ll try and put it right.', k: 'They\u2019re right. They\u2019re probably right.', run: async g => { for (const u of g.team()) g.trust(u, 11); g.conf(-4); f.told = 0; await g.say('verity', 'Good. That\u2019s the first sensible thing anybody\u2019s said to me tonight.', P); } },
     { id: 'deny', s: 'We\u2019re fine up here. Whoever rang you was mistaken.', u: 'I think there\u2019s been a mix-up?', lie: true, run: async g => { f.told = 1; await g.say('verity', 'I see. Then one of you is lying to me, and I\u2019ll find out which.', { ...P, mood: 'cold' }); } },
     { id: 'help', s: 'Then send me some help.', u: 'Could you send somebody?', needs: 'calm', run: async g => { for (const u of g.team()) g.trust(u, 5); f.told = 1; await g.say('verity', 'There isn\u2019t any help. There\u2019s you, or there\u2019s nobody. That\u2019s what I\u2019m weighing up.', P); } }] });
-  await g.say('verity', 'One more call like that, and you\u2019ll get your coat and go home. You won\u2019t be fit to control. Do you understand me?', { ...P, mood: 'cold' });
+  await g.say('verity', 'If I get one more call like that, you\u2019ll get your coat and go home. You won\u2019t be fit to control. Do you understand me?', { ...P, mood: 'cold' });
   io.fx('click'); io.hint?.('director', g); io.music(s.relief.on ? 'night' : 'hum');
 }
 async function goHome(g) {
@@ -50,10 +50,10 @@ async function goHome(g) {
   await g.say('verity', 'You\u2019re not fit to control. That isn\u2019t an insult. It\u2019s a form, and I\u2019m filling it in. Get your coat.', { ...P, mood: 'cold' });
   await g.decide({ id: 'director2', kind: 'big', pure: true, prompt: 'They\u2019re all looking at their screens. Nobody\u2019s looking at you.', options: [
     { id: 'go', s: 'All right. I\u2019m going.', u: 'All right. Maybe that\u2019s best.', k: 'Can I go home? Can I really?', run: async g => { g.stop(); s.over = 'senthome'; } },
-    { id: 'vouch', s: 'Ask them. Ask any one of them.', if: () => best && best.trust >= 50, run: async g => { await g.say(best.id, { graham: 'Leave them where they are. Seen worse. Seen a lot worse.', priya: 'Are they any good? Yes. Is it a bad night? Yes. Is that their fault? No.', callum: 'Sorry, hello. I\u2019d like them to stay. I\u2019d really like them to stay.' }[best.id]); await g.say('verity', 'Then it\u2019s on your name as well.', P); f.backed = best.id; g.trust(best, 5); g.conf(5); io.fx('click'); io.music(s.relief.on ? 'night' : 'hum'); } },
+    { id: 'vouch', s: 'Ask them. Ask any one of them.', if: () => best && best.trust >= 50, run: async g => { await g.say(best.id, { graham: 'Leave them where they are. I\u2019ve seen worse. I\u2019ve seen a lot worse.', priya: 'They\u2019re good at this. It\u2019s a bad night, that\u2019s all, and it isn\u2019t their fault.', callum: 'Sorry, hello. I\u2019d like them to stay. I\u2019d really like them to stay.' }[best.id]); await g.say('verity', 'Then it\u2019s on your name as well.', P); f.backed = best.id; g.trust(best, 5); g.conf(5); io.fx('click'); io.music(s.relief.on ? 'night' : 'hum'); } },
     { id: 'stay', s: 'No. There\u2019s nobody to hand over to.', u: 'I can\u2019t. There\u2019s nobody to hand over to.', k: 'I can\u2019t. It won\u2019t let me.', run: async g => {
       f.dismissed = true; await g.say('verity', 'Then I\u2019m taking you off the rota. As far as anybody\u2019s concerned, there\u2019s nobody on tonight.', { ...P, mood: 'cold' }); io.fx('click'); g.conf(-9); for (const u of g.team()) g.trust(u, -6);
-      if (low && low.trust < 26 && g.team().length > 1 && s.chapter === 5) { await g.say(low.id, { graham: 'Not staying for this. Night.', priya: 'Am I staying? With you? No.', callum: 'I\u2019m really sorry. I\u2019m going to go home now.' }[low.id], { mood: 'cold' }); await g.walkTo(low.id, 'landing'); low.active = false; low.left = true; if (s.torch === low.id) s.torch = null; f.leftId = low.id; io.sync(g); }
+      if (low && low.trust < 26 && g.team().length > 1 && s.chapter === 5) { await g.say(low.id, { graham: 'I\u2019m not staying for this. Night.', priya: 'Am I staying here, with you? No, I\u2019m not.', callum: 'I\u2019m really sorry. I\u2019m going to go home now.' }[low.id], { mood: 'cold' }); await g.walkTo(low.id, 'landing'); low.active = false; low.left = true; if (s.torch === low.id) s.torch = null; f.leftId = low.id; io.sync(g); }
       io.music(s.relief.on ? 'night' : 'hum'); } }] });
   if (s.over === 'senthome') return endings(g, 'senthome');
 }

@@ -8,19 +8,19 @@ const P = { style: 'phone' };
 export async function nobodyAgrees(g) {
   const s = g.s, io = g.io, f = s.flags; if (!s.units.graham.active || !s.units.callum.active || s.units.graham.lured) return;
   const wrong = g.rnd() < 0.5 ? 'graham' : 'callum', right = wrong === 'graham' ? 'callum' : 'graham', n = id => id === wrong ? 'Fifteen' : 'Fourteen';
-  await g.say('callum', 'Sorry. Did somebody just come in? The front door\u2019s logged. 01:20. One in.');
-  await g.say('graham', `One in. I heard them on the stairs. Counted. ${n('graham')}, then nothing.`);
-  await g.say('callum', `No. Nobody came in. I had the door on my screen the whole time. I was counting the stairs on it. ${n('callum')}. There was nobody on any of them.`);
+  await g.say('callum', 'Sorry, did somebody just come in? Only, it\u2019s in the log for the front door. 01:20. One in.');
+  await g.say('graham', `One in, that\u2019s right. I heard them on the stairs. I counted ${n('graham').toLowerCase()}, and then nothing.`);
+  await g.say('callum', `No, nobody came in. I had the door on my screen the whole time, and I was counting the stairs on it. ${n('callum')}. There was nobody on any of them.`);
   await g.say('graham', 'I know what I heard.', { mood: 'cold' }); await g.say('callum', 'I know what I saw.', { mood: 'scared' });
-  if (s.units.priya.active) await g.say('priya', 'Is one of them lying? No. Look at them. Neither of them\u2019s lying.');
+  if (s.units.priya.active) await g.say('priya', 'Neither of them\u2019s lying. Look at them. They both mean it.');
   const believe = async (id, g) => {
     const other = id === 'graham' ? 'callum' : 'graham'; f.believed = id; f.doubtedWho = other; g.trust(id, 7);
-    await g.say(other, { graham: 'Right.', callum: 'Okay. No, that\u2019s fine. I\u2019ll stop talking, then.' }[other], { mood: 'cold' });
+    await g.say(other, { graham: 'Right.', callum: 'Okay. No, no, that\u2019s fine. I\u2019ll stop talking, then.' }[other], { mood: 'cold' });
     if (id === right) { g.trust(other, -8); f.believedRight = true; }
     else { g.trust(other, -19); f.marked ??= other; }
     // Whoever was right about the door, somebody ought to have looked.
     if (id === 'callum' && right === 'graham') f.inside = true;
-    if (id === 'graham') { const u = s.units.priya; if (u.active) { await g.walkTo('priya', 'landing'); await io.wait(700); await g.say('priya', right === 'graham' ? 'Is there anyone here? No. Is the floor wet? Yes. Is it raining? Not in here.' : 'Is there anyone here? No. Is the door shut? Yes. Is the handle warm? Why\u2019s the handle warm?', { mood: 'scared' }); g.fear('priya', 10); await g.walkTo('priya', 'crew'); u.face = [0, -1]; } }
+    if (id === 'graham') { const u = s.units.priya; if (u.active) { await g.walkTo('priya', 'landing'); await io.wait(700); await g.say('priya', right === 'graham' ? 'There\u2019s nobody here. But the floor\u2019s wet, and it isn\u2019t raining in here.' : 'There\u2019s nobody here, and the door\u2019s shut. Why\u2019s the handle warm, though?', { mood: 'scared' }); g.fear('priya', 10); await g.walkTo('priya', 'crew'); u.face = [0, -1]; } }
   };
   const pick = both => g.decide({ id: 'believe', kind: 'big', prompt: 'They both mean it. You can only back one of them.', options: [
     { id: 'graham', s: 'I believe Graham. Somebody\u2019s in the building.', u: 'I think Graham might be right.', k: 'What if Graham\u2019s right?', run: g => believe('graham', g) },
@@ -28,14 +28,14 @@ export async function nobodyAgrees(g) {
     ...(both ? [{ id: 'write', s: 'Stop. Both of you, write down exactly what you got.', u: 'Could you both just write it down?', needs: 'calm', run: async g => { f.paper = true; for (const u of ['graham', 'callum']) g.trust(u, -3); } }] : [])] });
   if (await pick(true) === 'write') {
     if (g.phaseOn) for (const u of Object.values(s.units)) u.ready = Math.max(u.ready, s.t + 3); await g.pass(s.t + 3);
-    await g.say('you', `Two bits of paper. Same door, same minute. One says ${n('graham').toLowerCase()} stairs. The other says ${n('callum').toLowerCase()}.`); await pick(false);
+    await g.say('you', `I’ve got two bits of paper here, for the same door, at the same minute. One says ${n('graham').toLowerCase()} stairs, and the other says ${n('callum').toLowerCase()}.`); await pick(false);
   }
 }
 // What it cost, later on.
 export async function believedLater(g) {
   const s = g.s, f = s.flags, id = f.doubtedWho; if (!id || !s.units[id].active || s.units[id].fading) return;
-  if (f.believedRight) { await g.say(id, { graham: 'That door. You were right. Went and counted the stairs. Don\u2019t know what it was I heard.', callum: 'About the door. You were right not to believe me. I went and counted the stairs. I don\u2019t know what I was looking at.' }[id]); g.trust(id, 14); g.conf(4); }
-  else await g.say(id, { graham: 'Told you about the door. You had it wrong. Doesn\u2019t matter now.', callum: 'I did tell you about the door. It\u2019s fine. It\u2019s fine.' }[id], { mood: 'cold' });
+  if (f.believedRight) { await g.say(id, { graham: 'You were right about that door. I went and counted the stairs again. I don\u2019t know what it was that I heard.', callum: 'You were right not to believe me about the door. I went and counted the stairs again. I don\u2019t know what I was looking at.' }[id]); g.trust(id, 14); g.conf(4); }
+  else await g.say(id, { graham: 'I told you about that door, and you had it wrong. It doesn\u2019t matter now.', callum: 'I did tell you about the door. It\u2019s fine, though. It\u2019s fine.' }[id], { mood: 'cold' });
 }
 
 // ---------- 2. The night repeats (Chapter 5, 04:21) ----------
@@ -62,7 +62,7 @@ export async function nightRepeats(g) {
   if (good) { await g.say('maureen', '', { ...M, ms: 2200 }); s.altered = s.altered.filter(x => x !== id); g.conf(6); f.repeat = 'caught'; }
   else { f.repeat = 'let'; for (const n of g.linesFor(id)) { n.struck = n.rubbed = true; f.rubbedBy = id; } if (!s.altered.includes(id)) s.altered.push(id); if (id === 2) s.line.roads[13] = '019'; g.conf(-5); }
   io.fx('repeatend', good); f.clock = null; s.visitors = []; s.power = keep.power; s.emOut = keep.em; s.relief.on = keep.relief; s.relief.next = Math.max(s.relief.next, s.t + (good ? 7 : 2)); io.sync(g); io.music('night'); await io.wait(900);
-  const u = g.team().find(u => !g.frozen(u) && !u.fading); if (u) await g.say(u.id, { graham: 'Who are you talking to?', priya: 'Who\u2019s that for? Who are you talking to?', callum: 'Sorry. Who were you talking to?' }[u.id], { mood: 'scared' });
+  const u = g.team().find(u => !g.frozen(u) && !u.fading); if (u) await g.say(u.id, { graham: 'Who are you talking to?', priya: 'Who was that? Who are you talking to?', callum: 'Sorry, but who were you talking to?' }[u.id], { mood: 'scared' });
   if (f.rubbedBy) { io.caption('something in your notebook is missing', 'dark'); await io.wait(1200); }
 }
 
@@ -72,8 +72,8 @@ export const habit = (g, k, n = 1) => { const h = g.s.hab ||= { book: 0, phone: 
 export const leaned = g => Object.entries(g.s.hab || { book: 1 }).sort((a, b) => b[1] - a[1])[0][0];
 export async function itLearns(g) {
   const s = g.s, f = s.flags, io = g.io, u = g.team().find(u => !g.frozen(u) && !u.fading), it = leaned(g); f.leaned = it;
-  if (u) await g.say(u.id, { graham: 'It goes for whatever you lean on. That\u2019s how it got the last one. Always on the phone, he was.', priya: 'Have you noticed what it goes for? Whatever you use the most. What do you use the most?', callum: 'Sorry. I think it\u2019s been watching what we do. I think it goes for whatever you do most.' }[u.id]);
-  else await g.say('you', 'It goes for whatever I lean on. It\u2019s had all night to watch.');
+  if (u) await g.say(u.id, { graham: 'I\u2019ve worked it out. It goes for whatever you lean on. That\u2019s how it got the last one. He was always on the phone.', priya: 'Have you noticed what it goes for? It goes for whatever you use the most. So what have you been using the most?', callum: 'Sorry, but I think that it\u2019s been watching what we do. I think it goes for whatever you do the most.' }[u.id]);
+  else await g.say('you', 'It goes for whatever I lean on, and it\u2019s had all night to watch me.');
   const lock = (k, until) => { (s.lock ||= {})[k] = at(until); };
   const r = await g.decide({ id: 'lean', kind: 'big', prompt: 'What have you leaned on tonight? Whatever it is, put it down till ten to five.', options: [
     { id: 'book', s: 'The notebook.', run: g => lock('book', '04:50') }, { id: 'phone', s: 'The phones.', run: g => lock('phone', '04:50') }, { id: 'cctv', s: 'The cameras.', run: g => lock('cctv', '04:50') }, { id: 'people', s: 'The three of them.', u: 'Them. I keep asking them.', if: g => g.team().length > 0, run: g => lock('people', '04:50') },
@@ -91,7 +91,7 @@ async function comesFor(g, it, safe) {
     const a = await g.decide({ id: 'ownvoice', prompt: 'The desk phone\u2019s ringing. You always answer it.', options: [{ id: 'up', s: 'Pick it up' }, { id: 'leave', s: 'Let it ring', run: g => { g.fearAll(6); s.relief.next += 3; g.conf(2); } }] });
     if (a === 'up') { await g.say('you', own, { ...P, wrong: true, quiet: true }); const n = g.reliefPath()[0]; if (n && n !== 'desk') { s.relief.room = n; await io.relief('move', n, g); } g.conf(-7); }
   } else if (it === 'cctv') { io.fx('cctvyou'); await io.wait(3600); g.conf(-6); g.fearAll(8); s.relief.next = Math.max(s.t + 1, s.relief.next - 3); }
-  else { const u = g.team().filter(u => !u.fading).sort((a, b) => b.uses - a.uses)[0]; if (u) { await g.say(u.id, { graham: 'I keep hearing you ask me things. You\u2019re not the one asking.', priya: 'Did you just ask me something? I heard you. You were right behind me. But you\u2019re over there.', callum: 'Sorry. You already asked me that. You asked me that from the corridor.' }[u.id], { mood: 'scared' }); u.lured = 'kitchen'; g.fear(u, 26); } }
+  else { const u = g.team().filter(u => !u.fading).sort((a, b) => b.uses - a.uses)[0]; if (u) { await g.say(u.id, { graham: 'I keep hearing you ask me things, and it\u2019s not you that\u2019s asking.', priya: 'Did you just ask me something? I heard you, right behind me. But you\u2019re over there.', callum: 'Sorry, but you\u2019ve already asked me that. You asked me from the corridor.' }[u.id], { mood: 'scared' }); u.lured = 'kitchen'; g.fear(u, 26); } }
 }
 // A copied line you never crossed out counts as yours in the morning.
 export function settleCopy(g) {

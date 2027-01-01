@@ -7,6 +7,8 @@ It's planned as four nights in a row, because the owner works four on the bounce
 ## Rules that must not be broken
 
 - **Every line has to make sense by itself.** The owner is a real railway controller and notices. Say "a door fault", not "a door". People can be blunt, nervous or formal, but never leave a sentence hanging. Run `node tools/lines.mjs n4a` to read a chapter as a script before you call it done.
+- **People answer each other.** The first line of an exchange says what it's about, and whoever's next picks that up instead of starting again. Somebody always answers a choice. Full sentences, not clipped ones ("It's a door fault, and it won't shut", not "Door fault. Won't shut."), and nobody asks a question just to answer it themselves. Graham's dry, Priya's quick and asks real questions, Callum runs on and says "only", Wendy's formal and never shortens a word, Dez chats, Gordon counts his points.
+- **What you pick gets said out loud** (`voice()` in `core/game.js`), so write answers as something you'd say. If it's a thing you do instead, its first words need to be in `DOING`.
 - `content/secrets.js` holds things the owner **hasn't been told about**, so they can find them by playing. Don't describe them unless he asks. The same goes for The Relief's name, where the jump scares are, and which note is forged.
 
 - **Never use Hunyuan3D.** Its licence excludes the UK. Check the licence of anything new, and add it to `game/licences.txt`.
@@ -98,6 +100,11 @@ Useful to know:
 - Real people come and go by the stairs: `g.comeIn(id, spot)` brings a visitor up and walks them in, and `io.leave()` walks them out. Never just put a real person in a room. The ones who aren't real are just there, and that's one way you can tell.
 - Two lines in the notebook count as one fact between them if they were written together (`linesFor()` in `core/game.js`). Ask `g.noted(id)` or `g.linesFor(id)`, and don't search the notebook yourself.
 - With the notebook open and nothing typed in it, Space still moves the conversation on.
+- Some lines are looked up by their wording (`s.said.find(...)`), and Night Four repeats earlier ones word for word. Search for a line before you change it, change every copy, and run the sweep.
+- Ring somebody twice with nothing new to say, and they tell you so (`STILL` in `core/game.js`) instead of saying the same thing again.
+- "Conversations" in Settings (`set.flow`) makes bubbles carry on by themselves. Anything with an underlined word in it always waits.
+- The mug empties at `DRAIN` in `content/awake.js`: about two coffees on Night One, and about four on the others. Only the first coffee of a night goes round everybody.
+- `g.phase({ quiet })` can be a function, so a stretch can stop giving you empty turns once its job's done.
 - `g.decide()` is a choice, `g.say()` a bubble, `g.phase()` a stretch of turns, `g.when()` and `g.after()` are timers.
 
 ## Running and testing
@@ -107,7 +114,7 @@ npm install
 npm start                                     # play at http://localhost:8080
 npm run bots                                  # hundreds of nights by three kinds of player: timings, survival, endings
 npm run endings                               # proves Night One's endings can be reached by playing
-node tools/sweep.mjs 60                       # plays 60 whole weeks trying every answer and action, and complains about anything wrong: people talking who aren't there, blank bubbles, lines The Relief never heard, clocks going backwards. Add "times", "repeats" or "never" for lists to read
+node tools/sweep.mjs 60                       # plays 60 whole weeks trying every answer and action, and complains about anything wrong: people talking who aren't there, blank bubbles, lines The Relief never heard, clocks going backwards. Add "times", "repeats", "never" or "twice" for lists to read
 GONE=1 node tools/sweep.mjs 40                # the same, but somebody walks out late on every night
 node tools/tiredshots.mjs 1280 720            # photographs what you see when you're tired, and the drawer. Add names (small,big,train) for just those
 node tools/odds.mjs 100 careful normal        # how nights end, in detail. Also: none, guess; easy, hard
@@ -120,6 +127,7 @@ node tools/n3shots.mjs 1280 720               # photographs the board, the old n
 node tools/earlyweb.mjs 1280 720              # plays the early turn in the real page by doing what the yellow box says
 node tools/lesson.mjs                         # the notebook lesson in the early turn, played by somebody who writes it on two lines and presses Space at Ellen
 node tools/early.mjs                          # the early turn's words, and what Maureen says about it
+node tools/voicecheck.mjs                     # your answers are said out loud, and "Carry on by themselves" works
 node tools/doubt.mjs word first               # plays Word for Word in the real page and photographs it. Also: rang, days, all. "last" instead of "first" picks the other answers
 node tools/tray.mjs                          # makes a coffee in the real page, photographs the tray, and complains if anybody real ever jumps. QUICK=1 skips the coffee
 node tools/names.mjs                         # finds two things on the screen object with the same name

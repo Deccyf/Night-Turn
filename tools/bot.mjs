@@ -70,6 +70,7 @@ export class Bot {
       if (want) { this.sec += 12; const txt = f === 29 ? g.s.name + ' signed on 21:52' : f === 30 ? t : f === 26 ? t : f === 25 ? 'old rota 2011 tarrow' : f === 28 ? 'Graham desk, Priya kitchen, Callum corridor' : g.F(f).text; const n = g.write(txt); if (n && !n.ink) { console.log('NOTE DID NOT COUNT', f, txt); process.exitCode = 1; } }
     }
   }
+  async voice(t) { this.sec += 0.4 + t.split(/\s+/).length * 0.13; this.out('   you say: ' + t); }
   async book() { this.sec += 6; }
   async write(kind, prompt, g) { if (kind === 'message') { this.sec += 14; return this.rnd() < (this.kind === 'careful' ? .97 : this.kind === 'none' ? .8 : .4) ? 'Ivy rang 05:20, she is late, road flooded' : 'hello'; } if (kind === 'line') { this.sec += 10; return 'Keith Tarrow'; } this.sec += 14; this.out('   ## ' + prompt); const ok = this.rnd() < (this.kind === 'careful' ? 0.99 : this.kind === 'none' ? 0.6 : 0.4); return !ok ? 'me' : kind === 'back' ? { graham: 'Graham Tull retires in March', priya: 'Priya Raman counts stairs', callum: 'Callum Reeve cat Tannoy' }[g.s.flags.lost.at(-1)] : kind === 'self' ? g.s.name + ' signed on 21:52' : 'Keith Tarrow 14 March 2011'; }
   async pickNote(g) { this.sec += 5; const f = g.s.book.findIndex(n => n.forged && !n.struck); return f >= 0 ? f : g.s.book.findIndex(n => n.ink && !n.struck); }
