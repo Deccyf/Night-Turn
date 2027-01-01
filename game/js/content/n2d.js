@@ -45,7 +45,7 @@ export async function signingOut(g) {
   if (j === 'up') { f.falseJoan = true; g.fearAll(10); await io.wait(900); io.caption('nobody on the stairs', 'dark'); s.visitors.push({ id: 'joan', pos: [16, 6], face: [1, 0], noShadow: true, false: true }); io.sync(g); await io.wait(1600); await g.say(any() || 'you', { graham: 'That\u2019s not Joan.', priya: 'Joan? Why aren\u2019t you blinking, Joan?', callum: 'Morning. Joan? She\u2019s not blinking.', you: 'Joan?' }[any() || 'you'], { mood: 'scared' }); s.visitors = s.visitors.filter(v => v.id !== 'joan'); io.fx('lightsout'); io.sync(g); await io.wait(700); io.fx('mainsback'); }
 
   // the number, for the last time
-  await g.pass(at('05:50')); s.atGate = { id: 'catt' }; io.sync(g); io.fx('buzz', 1); await io.gate?.({ id: 'catt' }, g); await g.say('catt', 'Catt. Last one. Then I can go home. How many?', G);
+  await g.pass(at('05:50')); s.atGate = { id: 'catt' }; io.sync(g); io.fx('buzz', 1); await io.gate?.({ id: 'catt' }, g); await g.say('catt', 'Catt. One last count, and then I can go home. How many?', G);
   const c = await count(g, 'count4', 'How many people are in the building?'); f.lastCount = c.ok; const extra = falseIn(g).length + (f.falseJoan ? 1 : 0);
   await g.say('catt', extra ? 'Then I\u2019m one over. I\u2019ve been one over all night. I thought it was me.' : c.ok ? 'Then that\u2019s everybody. Do you know, that\u2019s the first night this month it\u2019s come out right?' : 'That isn\u2019t what I\u2019ve got. I\u2019ll put yours. It\u2019s your name on it.', { ...G, mood: c.ok && !extra ? 'calm' : 'cold' }); s.atGate = null; await io.gateEnd?.('away', g); io.sync(g);
 

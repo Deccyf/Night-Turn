@@ -42,7 +42,7 @@ export async function chapter3(g) {
   s.line.trains = [{ id: '5Z19', unit: '019', at: 2, to: 2, state: 'held' }]; io.sync(g); io.music('night');
   await g.decide({ id: 'ask19', prompt: 'It\u2019s waiting for an answer. So is everybody else.', options: [
     { id: 'repeat', s: 'Stand at Saltry Junction and wait for my call. Repeat that back.', u: 'Stand at Saltry Junction and wait for me to call. Could you repeat that back?', k: 'Stay there. Can you. Say that back to me?', run: async g => {
-      await z('', { ms: 4000, quiet: true }); await z(s.said.some(l => l.who === 'graham' && /Same door as Tuesday/.test(l.text)) ? 'Same door as Tuesday.' : 'No such train.', { quiet: true }); await g.say('graham', 'Never said that on the radio.', { mood: 'cold' });
+      await z('', { ms: 4000, quiet: true }); await z(s.said.some(l => l.who === 'graham' && /Same door as Tuesday/.test(l.text)) ? 'Same door as Tuesday.' : 'No such train.', { quiet: true }); await g.say('graham', 'I said that in here. I never said it on the radio.', { mood: 'cold' });
       await g.you_('[[5Z19]] can\u2019t [[repeat]] a message back.', 'It couldn\u2019t [[repeat]] it. [[5Z19]]. It couldn\u2019t say it back.', '[[5Z19]] didn\u2019t [[repeat]] it. Why didn\u2019t it repeat it?', { facts: [19] }); g.conf(4); } },
     { id: 'bye', s: 'Received. Stand by.', run: async g => { await z('Received. Stand by.', { quiet: true }); f.unasked = true; g.fearAll(4); } }] });
 
@@ -55,12 +55,12 @@ export async function chapter3(g) {
   // what it cost
   await g.pass(Math.max(s.t + 4, at('01:40')));
   if (f.seven === 'give' || !g.noted(17)) await vanished(g);
-  else { await io.map('line', g, 2); await g.say('dez', 'Funny thing, boss. I\u2019ve just caught meself holding on to [[oh-oh-four]]. Like it was a dog. [[Road seven]]. Still here.', { ...P, facts: [17], quiet: true }); await io.map('room', g); g.conf(3); }
+  else { await io.map('line', g, 2); await g.say('dez', 'Funny thing, boss. I\u2019ve just caught meself holding on to [[oh-oh-four]]. Like it was a dog. [[Road seven]]. It\u2019s still here.', { ...P, facts: [17], quiet: true }); await io.map('room', g); g.conf(3); }
 
   g.when('01:49', '', g => nobodyAgrees(g));
   g.when('01:58', '', async g => {
     await g.say('callum', 'Do I put nineteen in the log? Only, the log\u2019s official. If it\u2019s in there, it\u2019s real.');
-    await g.decide({ id: 'logz', prompt: 'Unit 368 019.', options: [
+    await g.decide({ id: 'logz', prompt: 'Unit 368 019. Callum\u2019s waiting, with the log open.', options: [
       { id: 'log', s: 'Put it in the log.', run: g => { f.logz = 'log'; g.trust('callum', 3); } }, { id: 'book', s: 'No. I\u2019ll keep it in my notebook.', run: g => { f.logz = 'book'; } }] });
   });
   g.when('02:03', '', g => denial(g));

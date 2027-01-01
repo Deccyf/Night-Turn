@@ -69,7 +69,7 @@ export async function chapter2(g) {
   g.when('00:02', '', async g => {
     if (f.ashingDone) return;
     await g.say('callum', 'Cold Ashing\u2019s asking how long. Do I say an hour? Or do I say \u201cshortly\u201d?');
-    await g.decide({ id: 'shortly', prompt: 'Forty people want to know.', options: [
+    await g.decide({ id: 'shortly', prompt: 'Forty people want to know how long they\u2019ll be stood there.', options: [
       { id: 'real', s: 'An hour. Tell them the truth.', u: 'I think tell them an hour?', run: g => { f.honest = true; g.trust('callum', 6); g.conf(2); } },
       { id: 'shortly', s: '\u201cShortly.\u201d', lie: true, run: async g => { f.honest = false; await g.say('callum', '\u201cShortly.\u201d Okay. I\u2019ve said \u201cshortly\u201d before. It can mean quite a long time.'); } }] });
   });
