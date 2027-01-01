@@ -85,7 +85,7 @@ export const ABILITIES = {
     async run(g, u) {
       if (g.swapUnits) return g.swapUnits(u);
       g.s.swapped = g.s.t + 35;
-      await g.say('graham', 'Twenty-one goes on the washer road. Ten goes in behind it. That leaves no gap, so nothing else can get in.');
+      await g.say('graham', 'Unit twenty-one goes on the washer road. Unit ten goes in behind it. That leaves no gap, so nothing else can get in.');
       g.holdZ(16);
     } },
   isolate: { name: 'Isolate', min: 3, text: 'Cut a room off completely. Nothing gets through for a while. Then it stays dark.', why: (g, u) => g.roomOf(u) === 'equip' ? '' : 'He needs to be in the equipment room',
@@ -119,7 +119,7 @@ export const ABILITIES = {
     async run(g) {
       if (g.sendTaxi) return g.sendTaxi();
       await g.say('priya', 'Who\u2019s awake at Saltry Junction? Nobody. Who could be? Tom, if I ring his mobile. One bar. Go on. Go on.');
-      g.after(9, 'Taxi', async g => { await g.say('priya', 'Tom\u2019s there. He\u2019s stood at the junction with a lamp. Can he see it? He says it won\u2019t come past while he\u2019s looking at it.'); g.s.flags.tom = true; g.holdZ(22); g.conf(2); }, { who: 'priya' });
+      g.after(9, 'Taxi', async g => { await g.say('priya', 'Tom\u2019s there. He\u2019s stood at the junction with a lamp. Can he see the train? He says it won\u2019t come past while he\u2019s looking at it.'); g.s.flags.tom = true; g.holdZ(22); g.conf(2); }, { who: 'priya' });
     } },
   cover: { name: 'Find cover', min: 3, text: 'Get a driver for a train. Lands about three turns later.', why: g => g.canCover?.() ?? 'Every train has a driver',
     async run(g) { return g.findCover(); } },
@@ -151,7 +151,7 @@ export const ABILITIES = {
   dead: { name: 'Dead air', min: 3, text: 'Every line goes silent. The Relief has no voice for a while.', why: g => noPhones(g),
     async run(g) { g.s.dead = g.s.t + 14; g.io.fx('deadair'); await g.say('callum', '\u2026', { style: 'phone' }); if (Object.values(g.s.iso).some(t => t > g.s.t)) { g.s.combos.blackout = true; g.s.relief.held = g.s.t + 18; } g.s.relief.next += 3; } },
 };
-const FACT_AS_SAID = { 1: 'In the morning it\u2019s {a}', 2: 'Roads at Eastmere, {a}', 6: 'Stairs, {a}', 9: 'The one that failed was {a}', 10: 'People off, {a}', 17: 'On road seven, {a}', 22: 'Control room lights, breaker {a}', 27: 'Sixteen\u2019s on {a}', 24: 'Doors in the kitchen, {a}' };
+const FACT_AS_SAID = { 1: 'In the morning it\u2019s {a}', 2: 'Roads at Eastmere, {a}', 6: 'Stairs, {a}', 9: 'The unit that failed was {a}', 10: 'People off, {a}', 17: 'On road seven, {a}', 22: 'Control room lights, breaker {a}', 27: 'Unit sixteen\u2019s on {a}', 24: 'Doors in the kitchen, {a}' };
 const CHANGE = {
   24: ['Has the kitchen always had two doors?', 'How many doors has the kitchen got? Two? Has it?'],
   6: ['There\u2019s fifteen stairs on the plan. I thought someone said a different number.', 'How many stairs? Fifteen. That\u2019s not what I count.'],
@@ -166,7 +166,7 @@ const CHANGE = {
   12: ['Ellen\u2019s down to finish at quarter past two. That can\u2019t be right, can it?', 'Quarter past two? Is Ellen allowed quarter past two? No.'],
   16: ['It says it asked for road four. I thought it was\u2026 no. It says four.', 'Road four? Did it ask for road four?'],
   31: ['The points are showing secured again.', 'Are the points not released? I thought they were released.'],
-  35: ['Sixteen\u2019s down as released at 05:21. Is that what he told us?', 'Released at 05:21? Was it?'],
+  35: ['Unit sixteen\u2019s down as released at 05:21. Is that what he told us?', 'Unit sixteen was released at 05:21? Was it?'],
 };
 async function changed(g, who, all) {
   const s = g.s, list = s.altered.filter(f => !g.noted(f) && CHANGE[f] && !(s.shown ||= []).includes(f)), n = list.slice(0, all ? 3 : 1);
@@ -179,10 +179,10 @@ const STEADY = {
   graham: [[['Graham. Give me a unit number. Any unit number.', 'Unit twenty-one. Bad compressor. Right. Back with you.'], ['Graham. What\u2019s the worst one in the fleet?', 'Unit seven. It\u2019s always unit seven. Right. I\u2019m all right.'], ['Graham. Hands flat on the desk. Breathe out.', 'Breathing. I was doing it before you said.']],
     [['Graham. March, remember. You\u2019ve got till March, and I need you till six.', 'Six. Then March. I can do six.'], ['Graham. Who\u2019s going to look after your lists, if you don\u2019t?', 'Nobody. That\u2019s the trouble. Right. Back with you.']]],
   priya: [[['Priya. Look at me. Who\u2019s in this room? Count them.', 'You, me, them. That\u2019s who\u2019s here. That\u2019s all who\u2019s here. All right.'], ['Priya. Who\u2019s driving the first train?', 'Who\u2019s driving it? Whoever I find. Do I always find somebody? I do. All right.'], ['Priya. Put your feet on the floor. Can you feel the floor?', 'Can I feel it? I can. It\u2019s freezing. Thank you.']],
-    [['Priya. How many stairs? Fourteen. You counted. You always count.', 'Fourteen. It\u2019s fourteen. It\u2019s always fourteen. All right.'], ['Priya. Who holds this place together?', 'Who does? I do. Would it fall over without me? It would. All right.']]],
+    [['Priya. How many stairs? Fourteen. You counted. You always count.', 'Fourteen stairs. It\u2019s always fourteen. All right.'], ['Priya. Who holds this place together?', 'Who does? I do. Would it fall over without me? It would. All right.']]],
   callum: [[['Callum. In your own words. Not the announcement ones.', 'I\u2019m scared. That\u2019s it. That\u2019s the whole announcement. Sorry. I\u2019m all right.'], ['Callum. What did you have for your tea?', 'Beans on toast. I burnt the toast. Sorry. I\u2019m all right now.'], ['Callum. Look at me, and not at the door.', 'Okay. I\u2019m looking at you. That\u2019s better. That\u2019s a bit better.']],
     [['Callum. Tell me about Tannoy. What\u2019s she doing right now?', 'Asleep on the boiler, probably. Sorry. I\u2019m all right.'], ['Callum. Who feeds Tannoy when you\u2019re on nights?', 'Next door. She pretends that nobody\u2019s fed her. Sorry. I\u2019m all right.']]],
 };
-const LAST = [['Graham. It\u2019s your last one. Let\u2019s get you to the end of it.', 'Last one. Right. I\u2019m not going out like this.'], ['Graham. What are you doing on your first morning off?', 'Nothing. Then a bit more of it. Right. Back with you.']];
+const LAST = [['Graham. It\u2019s your last night. Let\u2019s get you to the end of it.', 'Last night. Right. I\u2019m not going out like this.'], ['Graham. What are you doing on your first morning off?', 'Nothing. Then a bit more of it. Right. Back with you.']];
 const EARLY = ['Callum. It\u2019s only six stations. Breathe out.', 'Okay. Breathing out. It\u2019s only six stations. I\u2019m all right.'];
 const roll = (g, list) => { const by = {}; for (const u of list) (by[g.roomOf(u)] ||= []).push(u.id === 'you' ? 'you' : u.id === 'priya' ? 'me' : PEOPLE[u.id].first); return Object.entries(by).map(([r, n]) => `${n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n.at(-1) : n[0]}, in ${ROOM[r] || 'the yard'}`).map(t => t[0].toUpperCase() + t.slice(1)).map(t => t.replace('in the roof', 'on the roof')).join('. '); };

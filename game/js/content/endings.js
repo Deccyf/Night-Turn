@@ -45,11 +45,11 @@ export async function endings(g, id) {
     await io.leave('keith', g); s.visitors = []; io.sync(g); await io.wait(600);
     if (s.units.priya.active) await g.say('priya', 'Twelve, thirteen, fourteen. Is that right? That\u2019s right.'); else await g.say('you', 'Twelve. Thirteen. Fourteen.');
     await io.map('line', g, 2); s.line.trains = [{ id: '5Z19', unit: '019', at: 2, to: 5, state: 'run', lit: true }]; if (f.gone004) s.line.roads[7] = '004'; io.sync(g); await g.say('wendy', 'Saltry panel. Five Zulu One Nine has passed my signal with all its lights on. It was not in my book, so I have put it in.', P); await io.map('room', g);
-    s.visitors = [{ id: 'joan', pos: [16, 6], face: [1, 0] }]; io.fx('doorsteps'); io.sync(g); await g.say('joan', 'Morning. Who was that on the stairs? He held the door for me.');
+    io.fx('doorsteps'); await g.comeIn('joan'); await g.say('joan', 'Morning. Who was that on the stairs? He held the door for me.');
     return io.ending(card(g, id), g);
   }
   // ---- the real Joan takes over ----
-  io.fx('mainsback'); io.music('none'); s.visitors = [{ id: 'joan', pos: [16, 6], face: [1, 0] }]; io.sync(g); await g.pass(at('06:00')); s.dawn = 1; io.sync(g); io.music('morning'); await io.wait(1200);
+  io.fx('mainsback'); io.music('none'); if (!s.visitors.some(v => v.id === 'joan' && !v.false)) { s.visitors = []; io.sync(g); io.fx('doorsteps'); await g.comeIn('joan'); } await g.pass(at('06:00')); s.dawn = 1; io.sync(g); io.music('morning'); await io.wait(700);
   if (f.variant === 'phone') await g.say('joan', 'There was nobody on the stairs. There was wet all down the middle of them, though. Right. Tell me.');
   if (id === 'memory') {
     await g.say('joan', 'Where\u2019s the log? There\u2019s nothing in it. There\u2019s nothing in it at all.'); await g.say('you', 'I remember it.'); await g.say('joan', 'All of it?'); await g.say('you', 'Enough of it.'); await g.say('joan', 'Then you\u2019d better not go forgetting.');

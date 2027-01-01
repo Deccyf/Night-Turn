@@ -11,7 +11,7 @@ export async function searched(g, room) { if ((g.s.night || 1) > 1) return false
   if (room === 'stairs' && s.chapter === 5 && f.lost?.length && !S.stair && s.seen.includes(6)) {
     const id = f.lost.at(-1), X = PEOPLE[id]; io.music('none'); await g.say('you', 'Twelve. Thirteen. Fourteen.'); await io.wait(1300);
     const r = await g.decide({ id: 'stair', kind: 'big', pure: true, prompt: 'There\u2019s one more. Somebody\u2019s standing on it, with their back to you.', options: [{ id: 'name', s: 'Say who it is.' }, { id: 'step', s: 'Step down onto it.' }, { id: 'leave', s: 'Go back up. Don\u2019t count.' }] });
-    if (r === 'name') { const t = await io.write('back', 'Their full name, and one true thing they told you.', g); if (t && N.savesPerson(X, t)) { const u = s.units[id]; f.lost = f.lost.filter(x => x !== id); Object.assign(u, { active: true, gone: false, ghost: false, fading: 0, fear: 40, trust: 78, ready: s.t + 9 }); g.place(id, 'landing', [1, 0]); found(g, 'stair'); g.conf(10); await g.say(id, { graham: 'How long was I stood there?', priya: 'Fourteen. It\u2019s fourteen. How long have I been counting?', callum: 'Sorry. I was just\u2026 I don\u2019t know what I was doing.' }[id], { mood: 'scared' }); await io.wait(300); } else { await io.relief('notsaved', id, g); g.conf(-6); } }
+    if (r === 'name') { const t = await io.write('back', 'Their full name, and one true thing they told you.', g); if (t && N.savesPerson(X, t)) { const u = s.units[id]; f.lost = f.lost.filter(x => x !== id); Object.assign(u, { active: true, gone: false, ghost: false, fading: 0, fear: 40, trust: 78, ready: s.t + 9 }); g.place(id, 'landing', [1, 0]); found(g, 'stair'); g.conf(10); await g.say(id, { graham: 'How long was I stood there?', priya: 'Fourteen stairs. It\u2019s fourteen. How long have I been counting?', callum: 'Sorry. I was just\u2026 I don\u2019t know what I was doing.' }[id], { mood: 'scared' }); await io.wait(300); } else { await io.relief('notsaved', id, g); g.conf(-6); } }
     else if (r === 'step') { g.conf(-10); s.relief.next = s.t + 1; await g.say('you', 'It isn\u2019t there. There\u2019s nothing under my foot.', { mood: 'scared' }); }
     io.music('night'); return true;
   }
@@ -24,7 +24,7 @@ export async function searched(g, room) { if ((g.s.night || 1) > 1) return false
   // Tea, for somebody who's been waiting since 2011.
   if (room === 'kitchen' && s.chapter === 5 && g.noted(21) && !f.mug) {
     const r = await g.decide({ id: 'mug', pure: true, prompt: 'There\u2019s one mug nobody ever uses. It\u2019s been washed up every night anyway.', options: [{ id: 'make', s: 'Make a tea in it.' }, { id: 'leave', s: 'Leave it on the hook.' }] });
-    if (r === 'make') { f.mug = 1; io.caption('a kettle, clicking off', 'soft'); await io.wait(1200); await g.say('you', 'No idea how he took it.', { quiet: true }); } return true;
+    if (r === 'make') { f.mug = 1; io.caption('a kettle, clicking off', 'soft'); await io.wait(1200); await g.say('you', 'I\u2019ve no idea how he took his coffee.', { quiet: true }); } return true;
   }
   if (room === 'roof' && f.mug === 1) {
     f.mug = 2; found(g, 'mug'); await g.say('you', 'I\u2019ve put it down by the chair. It\u2019s stopped steaming already.', { quiet: true }); io.caption('for a while, nothing anywhere moves', 'soft'); await io.wait(1600); s.relief.next = Math.max(s.relief.next, s.t + 16); for (const u of g.team()) g.fear(u, -30); g.conf(8); io.sync(g); return true;

@@ -61,7 +61,7 @@ export async function chapter1(g) {
   g.canDiagnose = () => f.diag ? 'He already has' : g.roomOf(g.unit('graham')) !== 'control' ? 'He needs to be back in the control room' : '';
   g.diagnose = async () => {
     f.diag = true; done('diag');
-    await g.say('graham', '[[Seven]]. Same [[door]] as Tuesday. Take the bag out and it shuts, but the light says it hasn\u2019t. Can\u2019t trust it. Lock it out of use, or take the train off.', { facts: [3] });
+    await g.say('graham', 'Unit [[seven]] again. Same [[door]] as Tuesday. Take the bag out and it shuts, but the light says it hasn\u2019t. Can\u2019t trust it. Lock it out of use, or take the train off.', { facts: [3] });
   };
   g.canTalk = () => !f.diag ? 'He doesn\u2019t know the fault yet' : f.talked ? 'He already has' : f.door ? 'It\u2019s been decided' : '';
   g.talkThrough = async () => {

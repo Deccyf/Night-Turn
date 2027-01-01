@@ -22,13 +22,13 @@ export async function earlyTurn(g) {
   await g.say({ nothing: 'graham', sea: 'callum', shed: 'graham' }[f.off] || 'graham', { nothing: 'Best thing you can do with four days off.', sea: 'Oh, lovely. Will you bring us back some rock?', shed: 'A shed? In four days? It\u2019ll take you eight days. It took me nine.' }[f.off] || 'Best thing you can do with four days off.');
 
   // writing it down
+  // She stays on the line until it's written down, and the yellow box ticks things off as you do them. Six goes, and she lets you off.
   await g.pass(at('13:16')); io.fx('ring', 'desk'); const N = () => g.noted(501);
-  for (let i = 0; i < 5 && !N(); i++) {
-    coach(i < 2 ? `<b>Your notebook</b>This is worth writing down. While she\u2019s talking, open your notebook: ${K().book || 'press N'}. Click the words that matter, then <em>Write it down</em>.` : `<b>Your notebook</b>${K().book || 'Press N'}, click <em>lunch box</em> and <em>Cold Ashing</em>, then <em>Write it down</em>. You can type it yourself, too.`);
-    await g.say('ellen', i ? 'Sorry, you went quiet. It\u2019s my [[lunch box]]. I\u2019ve left it at [[Cold Ashing]].' : 'It\u2019s Ellen Sharrock. I\u2019ve left my [[lunch box]] at [[Cold Ashing]]. It\u2019s blue, and it\u2019s got half a pasty in it. Will you tell whoever\u2019s on next?', { ...P, facts: [501] });
-  }
+  io.noteLesson?.(g, 501, ['lunch box', 'Cold Ashing'], () => N() || s.book.length >= 6);
+  await g.say('ellen', 'It\u2019s Ellen Sharrock. I\u2019ve left my [[lunch box]] at [[Cold Ashing]]. It\u2019s blue, and it\u2019s got half a pasty in it. Will you write that down, and tell Maureen when she takes over from you?', { ...P, facts: [501], hold: () => N() || s.book.length >= 6 });
   if (N()) { coach('<b>That\u2019s it</b>Dark ink means that you\u2019ve got something useful. Faint writing means that it didn\u2019t quite make sense. You\u2019ve got thirty lines a night, so be choosy.'); await g.say('ellen', 'You\u2019re a star. Don\u2019t let Callum eat the pasty.', P); off(); }
-  else { off(); await g.say('ellen', 'Never mind. I\u2019ll ring again. Enjoy your days off.', P); }
+  else { off(); await g.say('ellen', 'Never mind. I\u2019ll ring Maureen and tell her myself. Enjoy your days off.', P); }
+  if (io.bookUp?.()) await coach(`<b>Put it away</b>Close your notebook: ${K().shut || 'press Esc'}. You can open it again whenever you like.`, () => !io.bookUp());
 
   // looking round
   await coach(`<b>Looking round</b>Turn the room: ${K().turn || 'drag with the mouse, or press Q and E'}.`, () => io.turned?.() ?? true);
@@ -66,7 +66,7 @@ export async function earlyTurn(g) {
   await coach(`<b>The camera</b>${K().cctv || 'Press C'} again to put it away.`, () => !(io.camera?.() ?? false)); await g.say('you', 'That was me. Sorry.');
 
   // handing over
-  await g.pass(Math.max(s.t, at('13:56'))); io.fx('doorsteps'); s.visitors = [{ id: 'maureen', pos: [16, 6], face: [1, 0] }]; io.sync(g); await io.wait(700); await g.say('maureen', 'Afternoon, all. Maureen Bask, late turn, and I\u2019ve brought biscuits. Go on, then. What have I got?');
+  await g.pass(Math.max(s.t, at('13:56'))); if (s.units.you.pos.join() !== M.SPOTS.duty.join()) await g.walkTo('you', 'duty'); io.caption('footsteps, coming up the stairs'); await g.comeIn('maureen', 'visitor', { face: [-1, 0] }); await g.say('maureen', 'Afternoon, all. Maureen Bask, late turn, and I\u2019ve brought biscuits. Go on, then. What have I got?');
   coach('<b>Handing over</b>At the end of a turn, somebody takes over from you. They\u2019ll ask, and you tell them what you know. If you wrote it down, it says so next to the answer.');
   const a = await g.decide({ id: 'lunch', kind: 'big', pure: true, prompt: 'Maureen\u2019s got her pen out. \u201cEllen\u2019s left something somewhere. Where is it?\u201d', options: [{ id: 'th', s: 'Her lunch box is at Thornholt.' }, { id: 'ok', s: 'Her lunch box is at Cold Ashing.', facts: [501] }, { id: 'no', s: 'I didn\u2019t catch that. Sorry.' }] });
   await g.say('maureen', a === 'ok' ? 'Cold Ashing. Lovely. I\u2019ll have it sent back, pasty and all.' : 'She rang me as well, so I know that it\u2019s Cold Ashing. That\u2019s what your notebook\u2019s for.');

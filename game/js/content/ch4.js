@@ -13,7 +13,7 @@ export async function chapter4(g) {
   io.sync(g); await io.card({ time: '02:30', title: 'Lights out', n: 4 }, g); io.music('night');
 
   await io.map('line', g, 2);
-  await g.say('dez', 'All tucked in, boss. [[Sixteen]]\u2019s on [[road three]] for your first train, like a sausage in a roll.', { style: 'phone', facts: [27] });
+  await g.say('dez', 'All tucked in, boss. Unit [[sixteen]]\u2019s on [[road three]] for your first train, like a sausage in a roll.', { style: 'phone', facts: [27] });
   if (f.seven === 'give') await g.say('wendy', 'Saltry panel. Five Zulu One Nine is back at my junction. I watched it go in. I did not see it come out.', { style: 'phone' });
   await g.say('wendy', 'Saltry panel. Five Zulu One Nine is asking for a road again. Do you want it held, or do you want it let in?', { style: 'phone' });
   await g.decide({ id: 'z', prompt: '5Z19 is standing at Saltry Junction. Every road at Eastmere is full.', options: [
@@ -28,12 +28,12 @@ export async function chapter4(g) {
   await g.you_('[[Graham]]\u2019s at his [[desk]]. [[Priya]]\u2019s in the [[kitchen]]. [[Callum]] went down the [[corridor]] for the printer. That\u2019s everybody.', '[[Graham]], [[desk]]. [[Priya]], [[kitchen]]. [[Callum]]\u2026 [[corridor]]? Is that everybody?', '[[Graham]]. [[Desk]]. Where\u2019s [[Priya]]? [[Kitchen]]. And [[Callum]]. [[Corridor]].', { facts: [28] });
   await g.say('graham', 'One breaker\u2019ll hold till the panel\u2019s been walked. [[Breaker six]] is the [[control room lights]]. Four\u2019s the phones. Nine\u2019s the equipment room. Pick one.', { facts: [22] });
   await g.decide({ id: 'breaker', kind: 'big', prompt: 'One breaker will hold.', options: [
-    { id: 'lights', s: 'Six. I want to see this room.', u: 'Six? The lights in here?', k: 'The lights. Please, the lights.', facts: [22], run: async g => { s.lights.control = true; s.phones = false; await g.say('graham', 'Six it is. Phones are dead. Depot\u2019s on its own.'); } },
+    { id: 'lights', s: 'Six. I want to see this room.', u: 'Six? The lights in here?', k: 'The lights. Please, the lights.', facts: [22], run: async g => { s.lights.control = true; s.phones = false; await g.say('graham', 'Breaker six it is. Phones are dead. Depot\u2019s on its own.'); } },
     { id: 'phones', s: 'Four. I\u2019m not losing the railway.', u: 'Four. I think we need the phones.', facts: [23], run: async g => { s.phones = true; await g.say('graham', 'Phones it is. Keep the calls short. It\u2019s only a small battery.'); } },
     { id: 'equip', s: 'Nine. Light the panel and fix the lot.', u: 'Nine, then you can see to fix the rest?', facts: [22, 23], run: async g => { s.lights.equip = true; s.phones = false; f.fast = true; await g.say('graham', 'Sensible. Get somebody over there and it\u2019ll go quicker. Phones are dead till then.'); } }] });
   io.sync(g); if (f.tea && s.units[f.tea].active) g.fear(f.tea, -14);
   await g.decide({ id: 'torch', prompt: 'There\u2019s one torch in the cabinet.', options: [
-    { id: 'you', s: 'I\u2019ll take it', run: () => { s.torch = 'you'; } }, { id: 'graham', s: 'Give it to Graham', run: async g => { s.torch = 'graham'; g.trust('graham', 6); await g.say('graham', 'Ta. Hope there\u2019s nothing to point it at.'); } },
+    { id: 'you', s: 'I\u2019ll take it', run: () => { s.torch = 'you'; } }, { id: 'graham', s: 'Give it to Graham', run: async g => { s.torch = 'graham'; g.trust('graham', 6); await g.say('graham', 'Ta for the torch. Hope there\u2019s nothing to point it at.'); } },
     { id: 'priya', s: 'Slide it down the corridor to Priya', run: async g => { s.torch = 'priya'; g.trust('priya', 6); g.fear('priya', -10); await g.say('priya', 'Got it! Is that better? That\u2019s so much better.'); } }] });
   await g.decide({ id: 'stairdoor', prompt: 'At the far end of the corridor, the stairwell door is swinging.', options: [
     { id: 'open', s: 'Prop it open', run: () => { f.propped = true; } }, { id: 'shut', s: 'Shut it', run: () => { f.doorShut = true; } }] });
@@ -114,7 +114,7 @@ async function stairs(g) {
 
 async function ringWendy(g) {
   const s = g.s, l = s.line; g.s.flags.wendyCalls = (g.s.flags.wendyCalls || 0) + 1;
-  await g.say('wendy', g.s.flags.wendyCalls > 1 ? 'Saltry panel. It has crept forward again. Is it to stay where it is?' : 'Saltry panel. It is asking every few minutes now. Is it to stay where it is?', { style: 'phone' });
+  await g.say('wendy', g.s.flags.wendyCalls > 1 ? 'Saltry panel. Five Zulu One Nine has crept forward again. Is it to stay where it is?' : 'Saltry panel. Five Zulu One Nine is asking every few minutes now. Is it to stay where it is?', { style: 'phone' });
   await g.decide({ id: 'zhold', prompt: '5Z19 is at the junction, creeping.', options: [
     { id: 'hold', s: 'It stays there.', u: 'Yes. Can it stay there?', facts: [2, 17], run: async g => { await g.say('wendy', 'Five Zulu One Nine stays at Saltry Junction. That is correct.', { style: 'phone' }); g.holdZ(Math.max(12, 24 - g.s.flags.wendyCalls * 3)); } },
     { id: 'in', s: 'Let it in.', contra: 2, run: async g => { await g.say('wendy', 'Five Zulu One Nine, into the depot. As you wish, Control.', { style: 'phone' }); l.hold = s.t; g.cancel('5Z19 moves'); g.armZ(); } }] });
@@ -130,7 +130,7 @@ async function falseCall(g) {
   const s = g.s, io = g.io, line = [...s.said].reverse().find(l => l.who === 'wendy' && l.style === 'phone' && /Do you want|Is it to stay/.test(l.text))?.text || 'Saltry panel. Five Zulu One Nine is asking for a road again. Do you want it held, or do you want it let in?';
   io.fx('ring', 'desk'); g.stats.falseCalls = (g.stats.falseCalls || 0) + 1;
   if (f_(g).kphone === 'answer' && !f_(g).knew) { f_(g).knew = true; io.caption('you\u2019ve heard this silence before', 'dark'); await io.wait(900); }
-  if (s.t < s.listen) await g.say('callum', 'Don\u2019t. That one. There\u2019s nobody breathing on it.', { mood: 'scared' });
+  if (s.t < s.listen) await g.say('callum', 'Don\u2019t answer that one. There\u2019s nobody breathing on it.', { mood: 'scared' });
   const a = await g.decide({ id: 'pickup', prompt: 'The desk phone is ringing.', options: [{ id: 'up', s: 'Pick it up' }, { id: 'leave', s: 'Let it ring', run: g => { g.fearAll(7); } }] });
   if (a === 'leave') return;
   await g.say('wendy', line, { style: 'phone', quiet: true, wrong: true });
@@ -200,7 +200,7 @@ function events(g) {
   g.when('03:16', '', async g => {
     if (s.power !== 'emergency') return;
     s.power = 'off'; io.fx('batterydead'); io.sync(g); await io.wait(900); g.fearAll(g.noted(23) ? 4 : 16);
-    const u = P('graham').active ? 'graham' : g.team()[0]?.id; if (u === 'graham') await g.say('graham', 'That\u2019s your battery.');
+    const u = P('graham').active ? 'graham' : g.team()[0]?.id; if (u === 'graham') await g.say('graham', 'That\u2019s the battery gone.');
     if (!g.noted(23)) g.conf(-4);
     for (const r in s.lights) s.flick[r] = 1; s.relief.next = Math.min(s.relief.next, s.t + (g.noted(23) ? 3 : 1));
   });

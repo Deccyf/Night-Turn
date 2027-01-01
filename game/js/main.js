@@ -38,6 +38,7 @@ addEventListener('pointermove', e => { ui.awake(); if (e.pointerType !== 'mouse'
 addEventListener('keydown', e => {
   ui.awake(); ui.lit('key', e.code === 'NumpadEnter' ? 'Enter' : e.code, 1);
   const typing = e.target.matches?.('input'); sound.start();
+  if (typing && e.code === 'Space' && e.target.id === 'note' && ui.bookMode === 'note' && !e.target.value.trim()) { e.preventDefault(); if (!e.repeat) ui.advance(); return; } // nothing written yet, so Space still means "next"
   if (typing) { if (e.code === 'Escape') { e.preventDefault(); ui.key('cancel'); } else if ((e.code === 'ArrowUp' || e.code === 'ArrowDown') && e.target.id === 'note') { e.preventDefault(); ui.key(KEYS[e.code]); } return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.repeat && !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { if (KEYS[e.code]) e.preventDefault(); return; }
@@ -90,7 +91,7 @@ async function sitting(g, played) { const r = await Promise.race([played.then(x 
 async function day() {
   const name = mem.get('name') || await ui.name(); if (!name) return; mem.set('name', name); const g = new Game(ui.session(), { difficulty: 'easy', scares: false, name }); window.__nt.g = g; ui.hinted = { notes: 1, turn: 1, trust: 1, light: 1 };
   const r = await sitting(g, earlyTurn(g)); ui.clearAll(); window.__nt.g = null; const was = mem.get('early');
-  if (!r) { if (!was) mem.set('early', { left: true }); return; } mem.set('early', { done: true, ...r });
+  if (!r) { if (!was) mem.set('early', { left: true }); return; } mem.set('early', { done: true, ...r, peg: r.peg || !!was?.peg }); // working it again never undoes anything
   await ui.end(`<div class="fin"><time>14:00</time><h2>Four days off</h2><p>You know how it works now. The nights are different.</p></div><div class="log"><h3>Worth remembering</h3><ol><li>Once somebody\u2019s stopped talking, you can\u2019t hear it again.</li><li>If it matters, write it down. Thirty lines a night.</li><li>One move and one job each turn, and the clock doesn\u2019t stop.</li><li>Calm people down before you need them.</li><li>Look at the camera and The Line now and then.</li></ol></div>`);
 }
 // A list that's part of the menu: no clock or desk buttons, and always a way back. `safe` starts you on Back.
@@ -102,8 +103,8 @@ async function start() {
     const past = [null, ...[1, 2, 3, 4].map(n => mem.get('night' + n))], n1 = past[1], done = [1, 2, 3, 4].filter(n => past[n]).length, next = [1, 2, 3, 4].find(n => !past[n]) || 0;
     ui.tagline = 'You can\u2019t leave until you\u2019re relieved.';
     const FROM = ['', '22:00', '21:46', '21:52', '21:46'], sub = n => n === 1 ? (n1 ? 'Work it again, from 22:00' : 'From 22:00. It takes about an hour') : (past[n - 1]?.left || past[n - 1]?.lost?.length) ? 'They\u2019re back. They don\u2019t know you' : `From ${FROM[n]}`;
-    const early = mem.get('early'), first = !early && !done && !sv, EARLY = { id: 'early', name: 'Your last early turn', text: 'How the game works. About ten minutes' };
-    let c = await ui.title([...(first ? [{ ...EARLY, main: 1 }] : []), ...(sv ? [{ id: 'cont', main: 1, name: 'Carry on', text: title(sv.at) }] : []), ...(next ? [{ id: 'n' + next, main: !sv && !first, name: NAMES[next], text: sub(next) }] : []), { id: 'nights', name: 'Choose a night', text: ends.length ? `Endings seen: ${ends.length} of ${TOTAL}` : 'They\u2019re better in order' }, ...(chs.length > 1 ? [{ id: 'back', name: 'Go back to a chapter', text: 'Pick up from an earlier one' }] : []), { id: 'settings', name: 'Settings and controls' }, ...(been && !been.seen ? [{ id: 'other', name: 'Carry on', text: 'Night of 14 March 2011, 05:59' }] : [])]);
+    const early = mem.get('early'), first = !early && !done && !sv, EARLY = { id: 'early', name: 'Your last early turn', text: early?.done ? 'Work it again. It shows you how the game works' : 'How the game works. About ten minutes' };
+    let c = await ui.title([...(first ? [{ ...EARLY, main: 1 }] : []), ...(sv ? [{ id: 'cont', main: 1, name: 'Carry on', text: title(sv.at) }] : []), ...(next ? [{ id: 'n' + next, main: !sv && !first, name: NAMES[next], text: sub(next) }] : []), ...(first ? [] : [EARLY]), { id: 'nights', name: 'Choose a night', text: ends.length ? `Endings seen: ${ends.length} of ${TOTAL}` : 'They\u2019re better in order' }, ...(chs.length > 1 ? [{ id: 'back', name: 'Go back to a chapter', text: 'Pick up from an earlier one' }] : []), { id: 'settings', name: 'Settings and controls' }, ...(been && !been.seen ? [{ id: 'other', name: 'Carry on', text: 'Night of 14 March 2011, 05:59' }] : [])]);
     if (c === 'nights') { c = await menuList('Which night?', [EARLY, ...[1, 2, 3, 4].map(n => ({ id: 'n' + n, name: NAMES[n], text: past[n] ? 'You\u2019ve worked this one' : n > 1 && !past[n - 1] ? `Better once you\u2019ve worked Night ${WORD[n - 1]}` : `From ${FROM[n]}` }))]); if (!c) continue; }
     if (c === 'early') { await day(); continue; }
     if (c === 'other') { mem.set('been', { seen: 1 }); await ui.notYours(); continue; }

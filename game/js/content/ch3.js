@@ -59,21 +59,21 @@ export async function chapter3(g) {
 
   g.when('01:49', '', g => nobodyAgrees(g));
   g.when('01:58', '', async g => {
-    await g.say('callum', 'Do I put nineteen in the log? Only, the log\u2019s official. If it\u2019s in there, it\u2019s real.');
+    await g.say('callum', 'Do I put unit nineteen in the log? Only, the log\u2019s official. If it\u2019s in there, it\u2019s real.');
     await g.decide({ id: 'logz', prompt: 'Unit 368 019. Callum\u2019s waiting, with the log open.', options: [
       { id: 'log', s: 'Put it in the log.', run: g => { f.logz = 'log'; g.trust('callum', 3); } }, { id: 'book', s: 'No. I\u2019ll keep it in my notebook.', run: g => { f.logz = 'book'; } }] });
   });
   g.when('02:03', '', g => denial(g));
   g.when('02:09', '', async g => {
     io.fx('radio'); await g.decide({ id: 'again', prompt: 'The radio light is flashing. 5Z19 is calling again.', options: [
-      { id: 'up', s: 'Answer it.', run: async g => { f.fed = true; const mine = [...s.said].reverse().find(l => l.who === 'you' && l.text.length < 60)?.text || 'Control.'; await z(mine, { quiet: true }); if (s.t < s.listen) await g.say('callum', 'Sorry. There\u2019s no breathing on that. There\u2019s just the words.'); g.conf(-2); g.fearAll(4); } },
+      { id: 'up', s: 'Answer it.', run: async g => { f.fed = true; const mine = [...s.said].reverse().find(l => l.who === 'you' && l.text.length < 60)?.text || 'Control.'; await z(mine, { quiet: true }); if (s.t < s.listen) await g.say('callum', 'Sorry. I can\u2019t hear anybody breathing on that line. There\u2019s just the words.'); g.conf(-2); g.fearAll(4); } },
       { id: 'ring', s: 'Let it flash.', run: async g => { g.fearAll(11); await g.say('priya', 'Is it going to do that all night? It\u2019s going to do that all night.'); } }] });
   });
   g.when('02:13', '', async g => {
-    await g.say('dez', 'Boss, can I shuffle [[sixteen]] onto [[road three]], for the first train? It\u2019s the only one that doesn\u2019t smell.', { ...P, facts: [27] });
+    await g.say('dez', 'Boss, can I shuffle unit [[sixteen]] onto [[road three]], for the first train? It\u2019s the only one that doesn\u2019t smell.', { ...P, facts: [27] });
     await g.decide({ id: 'berth', prompt: 'Dez wants to move 368 016.', options: [
       { id: 'yes', s: 'Yes. Go on.', run: g => { f.unchecked = true; } },
-      { id: 'repeat', s: 'Say it back to me first.', u: 'Could you say that back to me first?', run: async g => { await g.say('dez', '[[Sixteen]] to [[road three]], first train. See? Not just a pretty face.', { ...P, facts: [27] }); g.conf(3); } }] });
+      { id: 'repeat', s: 'Say it back to me first.', u: 'Could you say that back to me first?', run: async g => { await g.say('dez', 'Unit [[sixteen]] to [[road three]], for the first train. See? Not just a pretty face.', { ...P, facts: [27] }); g.conf(3); } }] });
     s.line.roads[3] = '016'; s.line.roads[11] = '021'; io.sync(g);
   });
   await g.phase({ until: at('02:18') }); if (s.over) return; s.timers = [];
@@ -131,7 +131,7 @@ async function denial(g) {
   if (!s.seen.includes(15)) { f.graham = 'let'; return; }
   await g.decide({ id: 'graham', kind: 'big', prompt: 'You\u2019ve seen it in his handwriting.', options: [
     { id: 'callout', s: 'I\u2019ve read your list, Graham. Tell everybody.', u: 'Graham, I\u2019ve seen the list. It\u2019s in your writing.', facts: [15], run: async g => {
-      f.graham = 'callout'; f.refuse = 2; await g.say('graham', 'Fine. [[Nineteen]]. [[Scrapped]] in [[2011]], with a fault still open on it. You\u2019re not allowed to do that. Did it anyway. That\u2019s my signature.', { facts: [15], mood: 'cold' });
+      f.graham = 'callout'; f.refuse = 2; await g.say('graham', 'Fine. Unit [[nineteen]]. [[Scrapped]] in [[2011]], with a fault still open on it. You\u2019re not allowed to do that. Did it anyway. That\u2019s my signature.', { facts: [15], mood: 'cold' });
       await g.say('priya', 'Who was on that night?'); await g.say('graham', 'Controller asked me to hold it till his relief came. Didn\u2019t hold it.'); await g.say('callum', 'And did they come?'); await g.say('graham', 'No.', { mood: 'cold' });
       g.trust('graham', -26); g.trust('priya', 4); g.trust('callum', 4); } },
     { id: 'alone', s: 'Graham. Kitchen. Bring your tea.', u: 'Graham, could I have a word? In the kitchen?', facts: [15], run: async g => {

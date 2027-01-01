@@ -113,7 +113,7 @@ async function points(g, done, late) {
 }
 async function depot(g, done) {
   const s = g.s, f = s.flags;
-  if (f.ready) return g.say('dez', 'Lights on, heaters on. It\u2019s ready, whoever you are. It\u2019s the nicest thing I\u2019ve looked at all night.', P);
+  if (f.ready) return g.say('dez', 'Lights on, heaters on. Your first train\u2019s ready, whoever you are. It\u2019s the nicest thing I\u2019ve looked at all night.', P);
   if (s.timers.some(t => t.label === '016 ready')) return g.say('dez', 'Give us a minute, boss. It\u2019s like getting a teenager up.', P);
   await g.say('dez', 'Who\u2019s that? Doesn\u2019t matter. You sound like the boss. I\u2019ll get unit sixteen warmed up.', P);
   const wrong = g.isAltered(27);
@@ -122,7 +122,7 @@ async function depot(g, done) {
 async function falseCall(g) {
   const s = g.s, io = g.io, f = s.flags, old = [...s.said].reverse().find(l => l.who === 'dez' && l.style === 'phone' && /boss/.test(l.text) && l.text.length < 120)?.text || 'All in and tucked up, boss.';
   io.fx('ring', 'desk'); g.stats.falseCalls = (g.stats.falseCalls || 0) + 1;
-  if (s.t < s.listen && s.units.callum.active) await g.say('callum', 'Don\u2019t. There\u2019s nobody breathing on that one.', { mood: 'scared' });
+  if (s.t < s.listen && s.units.callum.active) await g.say('callum', 'Don\u2019t answer that one. There\u2019s nobody breathing on it.', { mood: 'scared' });
   const a = await g.decide({ id: 'pickup5', prompt: 'The desk phone is ringing.', options: [{ id: 'up', s: 'Pick it up' }, { id: 'leave', s: 'Let it ring', run: g => { g.fearAll(7); } }] }); if (a === 'leave') return;
   await g.say('dez', old, { ...P, quiet: true, wrong: true });
   await g.decide({ id: 'false5', prompt: '\u2026', options: [
@@ -163,7 +163,7 @@ function events(g, done) {
       { id: 'yes', s: 'Strike a line out of the notebook.', run: async g => { const i = await io.pickNote(g); if (i != null) g.strike(i); } }, { id: 'no', s: 'Keep every word.', run: g => { g.conf(1); } }] });
   });
   // It comes for your own line last. You can write it again, if you've seen it go and you've room.
-  g.when('04:31', '', async g => { if (!g.D.rub || !g.noted(29)) return; for (const n of s.book) if (!n.struck && N.matches(g.factKeys(29), n.text)) { n.struck = true; n.rubbed = true; } await io.relief('rub', 'you', g); io.sync(g); });
+  g.when('04:31', '', async g => { if (!g.D.rub || !g.noted(29)) return; for (const n of g.linesFor(29)) { n.struck = true; n.rubbed = true; } await io.relief('rub', 'you', g); io.sync(g); });
   g.when('04:37', '', g => names(g));
   g.when('04:43', '', g => { if (!f.points) { io.fx('ring', 'desk'); return points(g, done, true); } });
   g.when('04:47', '', g => missing(g));

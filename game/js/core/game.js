@@ -80,7 +80,13 @@ export class Game {
   // ---------- notes ----------
   F(id) { const f = FACTS[id]; return f.dyn ? { ...f, ...f.dyn(this) } : f; }
   factKeys(id) { const f = this.F(id); return { ...f, keys: f.keys.map(g => g.flatMap(k => k === 'YOU' ? ['pp:' + this.s.name] : [k])) }; }
-  noted(id) { const f = this.factKeys(id); return this.s.book.some(n => !n.struck && !n.forged && N.matches(f, n.text)); }
+  noted(id) { return this.linesFor(id).length > 0; }
+  // The lines that count as having written a fact down. Two lines written one after the other, about the same time, can do it between them.
+  linesFor(id, book = this.s.book) {
+    const f = this.factKeys(id), l = book.filter(n => !n.struck && !n.forged), one = l.filter(n => N.matches(f, n.text)); if (one.length) return one;
+    for (let i = l.length - 1; i > 0; i--) for (const j of [i - 1, i - 2]) if (j >= 0 && l[i].t - l[j].t <= 5 && N.together(f, l[j].text, l[i].text)) return [l[j], l[i]];
+    return [];
+  }
   hits(text) { return this.s.seen.filter(id => N.matches(this.factKeys(id), text)); }
   useful() { return this.s.seen.filter(id => this.noted(id)).length; }
   strength() { const a = this.s.seen.length; return a ? this.useful() / a : 0; }
@@ -98,12 +104,12 @@ export class Game {
     text = String(text).trim().slice(0, 90); if (!text || this.s.book.length >= 30) return false;
     for (const id in FACTS) if (FACTS[id].visual && (FACTS[id].night || 1) === (this.s.night || 1) && this.s.chapter >= FACTS[id].ch && N.matches(this.factKeys(id), text)) this.heard([+id]);
     const h = this.hits(text), note = { text, t: this.s.t, struck: false, ink: h.length > 0 };
-    this.s.book.push(note); this.stats.notes++; habit(this, 'book', 1);
+    this.s.book.push(note); this.refreshInk(); this.stats.notes++; habit(this, 'book', 1);
     if (this.phaseOn) { this.you.ready += 2; this.debt = (this.debt || 0) + 2; } else this.s.t += 1;
     this.io.sync(this);
     return note;
   }
-  refreshInk() { for (const n of this.s.book) if (!n.ink && !n.forged) n.ink = this.hits(n.text).length > 0; }
+  refreshInk() { for (const n of this.s.book) if (!n.ink && !n.forged) n.ink = this.hits(n.text).length > 0; if (this.s.book.some(n => !n.ink && !n.struck)) for (const id of this.s.seen) for (const n of this.linesFor(id)) n.ink = true; }
   strike(i) {
     const n = this.s.book[i]; if (!n || n.struck) return false;
     n.struck = true;
@@ -283,6 +289,11 @@ export class Game {
     const from = u.pos; u.pos = [...p[p.length - 1]];
     if (p.length > 1) { const a = p[p.length - 2], b = p[p.length - 1]; u.face = [b[0] - a[0], b[1] - a[1]]; }
     await this.io.walk(u, p, this, from); this.io.sync(this);
+  }
+  // Somebody from outside comes up the stairs and walks in, so that nobody's ever just there. (The ones who aren't real are still just there.)
+  async comeIn(id, to = 'door', o = {}) {
+    const at = M.SPOTS.landing, end = [...(typeof to === 'string' ? M.SPOTS[to] : to)], p = M.path(this.grid(), at, end) || [at, end], a = p[p.length - 2] || at, v = { id, pos: [...at], face: [1, 0], ...o };
+    this.s.visitors.push(v); this.io.sync(this); await this.io.enter?.(id, p, this); v.pos = end; v.face = o.face || [end[0] - a[0], end[1] - a[1]]; this.io.sync(this); return v;
   }
   async walkTo(id, spot) {
     const u = this.unit(id), to = typeof spot === 'string' ? M.SPOTS[spot] : spot, p = M.path(this.grid(), u.pos, to, this.blocker(u)) || [u.pos, to];

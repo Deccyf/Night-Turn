@@ -72,7 +72,7 @@ async function robin(g) {
   const s = g.s, f = s.flags, sent = s.before?.warned || s.before?.dismissed;
   const r = await gate(g, { id: 'robin', name: 'Robin Ash', key: 'robin', kind: 'big', prompt: 'There\u2019s somebody at the gate with an overnight bag.', hello: ['Robin Ash. Agency. I\u2019m here to cover.'],
     asks: [{ id: 'who', s: 'Cover who?', reply: ['You. It just says duty controller. I\u2019m sorry. I thought they\u2019d have told you.'] }, { id: 'when', s: 'When were you booked?', reply: ['It came through tonight. I\u2019d only just got in. I hadn\u2019t taken my shoes off.'] }],
-    look: { by: 'callum', lines: ['Wet. Got a bag. I looked away to write it down, and now I can\u2019t tell you what they look like. Medium. Sorry. They\u2019re just medium.'] },
+    look: { by: 'callum', lines: ['They\u2019re wet. They\u2019ve got a bag. I looked away to write it down, and now I can\u2019t tell you what they look like. Medium. Sorry. They\u2019re just medium.'] },
     check: async (g, v) => { await g.say('priya', sent ? 'I\u2019ve rung the agency. Who booked [[Robin Ash]]? [[Verity Marl]] did. Is that good? What do you think?' : 'I\u2019ve rung the agency. Who booked [[Robin Ash]]? You did. At [[21:52]]. From that [[phone]]. That one, by your hand. Did you? You didn\u2019t.', { facts: [214], mood: 'unsure' }); g.fearAll(4); },
     away: { s: 'I don\u2019t need covering. Go home.', u: 'I think there\u2019s been a mistake. You can go home.' } });
   if (r === 'away') { await g.say('robin', 'That\u2019s all right. I get that a lot.', G); g.conf(2); f.robin = 'away'; return; }
@@ -89,13 +89,13 @@ async function eleven(g) {
     down: { s: 'Stay in the shelter by the gate. We\u2019ll get you taxis.', u: 'There\u2019s a shelter by the gate. Can you wait there, and we\u2019ll get you taxis?' }, up: { s: 'Come up, all of you. Bring the cello.', u: 'You\u2019d better all come up.' }, away: { s: 'I can\u2019t have eleven people in here.', u: 'I\u2019m so sorry. I can\u2019t have eleven people in here.' } });
   if (r === 'away') { await g.say('dunmore', 'No. I don\u2019t suppose you can. I\u2019ll want your name.', { ...G, mood: 'cold' }); await g.say('priya', 'She\u2019s eighty-one. Did you hear that part? Were you listening to that part?', { mood: 'cold' }); g.trustAll(-11); g.setback(6, 'eleven'); f.eleven = 'out'; return; }
   if (r === 'down') { f.eleven = 'taxi'; const u = g.unit('priya'); if (u.active) { u.ready = s.t + 9; await g.say('priya', 'Taxis for eleven, and a cello. Does a cello need a seat? It does. Twelve, then.'); } g.trustAll(2); return; }
-  f.eleven = 'in'; const e = signIn(g, 'dunmore', 'Pat Dunmore, and ten others', { guest: true, many: 11 }); s.visitors.push({ id: 'dunmore', pos: [3, 6], face: [1, 0], guest: true }); g.io.sync(g); g.io.fx('crowd'); await guestTo(g, 'dunmore', [11, 7]);
+  f.eleven = 'in'; const e = signIn(g, 'dunmore', 'Pat Dunmore, and ten others', { guest: true, many: 11 }); g.io.fx('crowd'); await g.comeIn('dunmore', [11, 7], { guest: true });
   await g.say('dunmore', 'We\u2019ll sit along the corridor. Don\u2019t mind us. Is there really a pizza?'); g.trustAll(4); g.fearAll(-6); f.crowd = true; e.with = 'crowd';
 }
 
 // ---------- 02:00 the number again ----------
 async function catt2(g) {
-  const s = g.s, f = s.flags; s.atGate = { id: 'catt' }; g.io.sync(g); g.io.fx('buzz', 1); await g.io.gate?.({ id: 'catt' }, g); await g.say('catt', 'Catt. It\u2019s two o\u2019clock. How many now?', G);
+  const s = g.s, f = s.flags; s.atGate = { id: 'catt' }; g.io.sync(g); g.io.fx('buzz', 1); await g.io.gate?.({ id: 'catt' }, g); await g.say('catt', 'Catt. It\u2019s two o\u2019clock. How many people are in there now?', G);
   const c = await count(g, 'count2', 'How many people are in the building now?'); await g.say('catt', c.ok ? 'Good. We agree. It\u2019s surprising how rarely that happens.' : 'No. I\u2019ve written yours down, and I\u2019ve written mine down underneath.', { ...G, mood: c.ok ? 'calm' : 'cold' });
   await g.say('catt', 'I\u2019ve got one extra window lit. Ground floor. You haven\u2019t got a ground floor, have you? No. Not that anyone uses.', { ...G, mood: 'unsure' }); s.atGate = null; await g.io.gateEnd?.('away', g); g.io.sync(g); g.fearAll(5);
 }

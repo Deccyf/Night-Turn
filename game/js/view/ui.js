@@ -2,7 +2,8 @@
 import { clock } from '../core/game.js';
 import { PEOPLE, TEAM } from '../content/people.js';
 import { ABILITIES, ROOM } from '../core/abilities.js';
-import { SPOTS } from '../core/map.js';
+import * as M from '../core/map.js';
+const SPOTS = M.SPOTS;
 import { portrait } from './portrait.js';
 import { FACES } from './look.js';
 import { habit } from '../content/mind.js';
@@ -135,7 +136,7 @@ export class UI {
       gate: ['Somebody at the gate', 'You can ask them two things, look at them on the camera, or make them wait while somebody checks. It all takes minutes. Then it\u2019s up to you.'],
       board: ['The board', 'Each fault says when it gets worse. On anybody\u2019s turn, pick one up. People are quicker at their own sort of job. On your turn you can also let one go.'],
       mug: ['You\u2019re getting tired', 'The mug by the clock is how awake you are. Choose Coffee on your turn. It takes eight minutes to make and a while to work, so have one before you need it. There’s food in your drawer, too.'],
-      when: ['Which night is it from?', 'Something from another night is word for word what was said then. Something from tonight will have changed. Your old notebooks are in your notebook, along the top.'],
+      when: ['Which night is it from?', 'A phone call from another night is word for word what was said then. A call from tonight will have something different in it. If it\u2019s one of your own people who\u2019s muddled, go by what they\u2019re talking about. Your old notebooks are in your notebook, along the top.'],
       oldbooks: ['Your other three notebooks', 'Open your notebook, and you\u2019ll find them along the top. You can read them. You can\u2019t write in them.'],
       dry: ['There’s one too many', 'It’s been raining all night. Everybody who’s really come in from outside is wet, and casts a shadow.'],
       showout: ['Somebody’s in here', 'Stand within three squares of them on anybody\u2019s turn, and choose \u201cShow them out\u201d.'],
@@ -182,6 +183,7 @@ export class UI {
       if (g.woozy > 0.02 && this.set.woozy && real && !o.finish && !o.swap && o.who !== 'you' && Math.random() < 0.05 + g.woozy * 0.17) { const w = plain.split(' '), ok = x => /^[a-z\u2019]{3,}$/.test(x), at = w.map((x, i) => i).filter(i => i > 0 && i < w.length - 2 && ok(w[i]) && ok(w[i + 1])); if (at.length) { const i = at[Math.floor(Math.random() * at.length)], v = [...w]; [v[i], v[i + 1]] = [v[i + 1], v[i]]; tx.textContent = v.join(' '); setTimeout(() => { if (!b.hidden && tx.textContent === v.join(' ')) { tx.textContent = plain; this.snd.burst(5200, 0.02, 0.03); } }, 1300); } }
       if (o.finish) { await sleep(900); this.snd.scene('none'); this.caption('that wasn\u2019t your voice', 'dark'); const s = el('em', 'theirs'); tx.append(s); for (const c of o.finish) { s.textContent += c; await sleep(110); } if (this.run !== run) return; }
       if (o.swap) setTimeout(() => { if (!b.hidden && tx.textContent.includes(o.swap[0])) { tx.textContent = tx.textContent.replace(o.swap[0], o.swap[1]); this.snd.burst(4200, 0.03, 0.05); } }, 1500);
+      if (o.hold) { this.waitPress = () => this.nudge(); while (!o.hold()) { await sleep(120); if (this.run !== run) return; } await sleep(900); if (this.run !== run) return; return end(); } // the early turn only: they wait until you've done it
       $('more').hidden = false; this.waitPress = end;
       if (o.teach) this.hint(o.teach);
     });
@@ -278,14 +280,24 @@ export class UI {
   async walk(u, p) { if (this.sc.map !== 'room') return; this.sc.focus(p[p.length - 1]); let there = false; await Promise.race([this.sc.walk(u.id, p).then(() => { there = true; }), sleep(4000 + p.length * 1500)]); if (!there) console.warn('gave up waiting for a walk', u.id, p.length, this.sc.woozy); } // the night never waits for ever for somebody to cross a room
   async tooFar(u) { this.sc.active(u.id); this.caption(`${PEOPLE[u.id].first} is too far away to hear you`); if (this.sc.map === 'room') this.sc.focus(u.pos); await sleep(750); }
   async clock(a, b) { const n = Math.min(12, Math.ceil(b - a)); for (let i = 1; i <= n; i++) { $('clock').textContent = clock(a + (b - a) * i / n); await sleep(b - a > 15 ? 60 : 26); } const tr = this.g?.woozy; if (tr && Math.random() < tr * 0.12) { $('clock').textContent = clock(b - 1); await sleep(700); $('clock').textContent = clock(b); } }
-  async leave(id, g) { const v = g.s.visitors.find(v => v.id === id); if (!v) return; const f = await import('../core/map.js'); const p = f.path(g.grid(), v.pos, [6, 6]); if (p) { const w = this.sc.walk(id, p); await Promise.race([w, sleep(2300)]); } this.snd.door(); this.caption('the stairwell door, closing'); }
+  async leave(id, g) { const v = g.s.visitors.find(v => v.id === id); if (!v) return; const p = M.path(g.grid(), v.pos, M.SPOTS.landing); const run = this.run, shut = () => { if (this.run !== run || this.titleOn) return; this.snd.door(); this.caption('the stairwell door, closing'); }; if (!p) return shut(); const w = this.sc.walk(id, p, { down: true }); w.then(shut); await Promise.race([w, sleep(2300)]); } // they're still walking when you carry on
+  // Somebody coming up the stairs and walking in, and somebody going back down them.
+  async enter(id, p) {
+    const look = q => { if (this.sc.map === 'room') this.sc.focus(q); }, end = p[p.length - 1]; look([Math.min(end[0], 9), 6]); const w = this.sc.walk(id, p, { up: true });
+    if (p.length > 8) setTimeout(() => look(end), 2000); await Promise.race([w, sleep(4000 + p.length * 1500)]);
+  }
+  async climb(id) { if (this.sc.map === 'room') this.sc.focus([6, 6]); await Promise.race([this.sc.walk(id, [[3, 6]], { up: true }), sleep(9000)]); }
+  goDown(id) { this.sc.walk(id, [[3, 6]], { down: true }); }
 
   // ---------- the notebook ----------
   toggleBook() { if (this.titleOn || !this.g) return; if (this.bookOpen) return this.closeBook(); if (this.laid('book')) return; habit(this.g, 'book', 0.3); this.openBook('note'); }
   openBook(mode, prompt) {
     this.bookMode = mode; this.bookOpen = true; $('book').hidden = false; $('book').classList.toggle('ask', mode !== 'note'); $('bookprompt').textContent = prompt || ''; $('bookprompt').hidden = !prompt; $('notego').textContent = mode === 'note' ? 'Write it down' : 'Write it'; this.drawBook(); this.drawChips(); this.push($('book')); $('note').focus(); this.snd.pen();
   }
-  closeBook() { if (!this.bookOpen) return; this.oldN = 0; this.bookOpen = false; $('book').hidden = true; $('note').value = ''; this.pop($('book')); const f = this.bookDone; this.bookDone = null; this.bookMode = null; f?.(null); }
+  closeBook() {
+    if (!this.bookOpen) return; const left = $('note').value.trim(), G = this.g; $('note').value = '';
+    if (left && this.bookMode === 'note' && G && !(G.s.book.length >= 30)) { const h = G.hits(left); if (!(h.length && h.every(id => G.noted(id))) && !G.s.book.some(n => !n.struck && n.text === left)) { G.write(left); this.snd.pen(); this.caption('you write that down, and close the notebook'); } } // words clicked and never written down used to vanish
+    this.oldN = 0; this.bookOpen = false; $('book').hidden = true; $('note').value = ''; this.pop($('book')); const f = this.bookDone; this.bookDone = null; this.bookMode = null; f?.(null); }
   book(why, g) { return new Promise(res => { this.bookDone = () => res(); this.openBook('note', 'Maureen\u2019s waiting. Pick out what matters, or type it yourself.'); }); }
   drawChips() { const c = $('chips'), t = this.kept = this.now?.tokens?.length ? this.now.tokens : this.kept || []; const on = this.now ? this.now.tokens : (this.bookPrompted ? t : []); const use = this.bookMode === 'note' && !this.now && this.bookDone ? t : on; c.innerHTML = ''; for (const w of use) { const b = el('button', '', esc(w)); b.type = 'button'; b.onclick = () => { const i = $('note'); i.value = (i.value ? i.value.trimEnd() + ' ' : '') + w; i.focus(); }; c.append(b); } $('chipbox').hidden = !use.length; }
   drawBook() {

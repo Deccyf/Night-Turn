@@ -13,7 +13,7 @@ while (Date.now() - t0 < 2400000) {
   if (s.end) { console.log('FINISHED with a controller', Math.round((Date.now() - t0) / 1000) + 's'); await press(A); await p.waitForTimeout(800); console.log('back on the menu:', await p.evaluate(() => !!document.querySelector('#menu nav button'))); break; }
   if (s.coach && s.coach !== last) { last = s.coach; console.log('*', s.coach.slice(0, 120)); }
   if (s.bubble && !menu) { menu = 1; await press(MENU); const o = await p.evaluate(() => __nt.ui.settingsOpen); await press(DOWN, 2); await press(B); console.log('settings open and shut:', o, !(await p.evaluate(() => !!__nt.ui.settingsOpen))); continue; }
-  if (s.teach) { const k = /Looking/.test(s.coach) ? LB : /The Line/.test(s.coach) ? Y : /camera/.test(s.coach) ? 11 : null; if (k != null) await press(k); await p.waitForTimeout(700); continue; }
+  if (s.teach) { const k = /Looking/.test(s.coach) ? LB : /The Line/.test(s.coach) ? Y : /camera/.test(s.coach) ? 11 : /Put it away/.test(s.coach) ? 1 : null; if (k != null) await press(k); await p.waitForTimeout(700); continue; }
   if (s.choose) { await p.waitForTimeout(350); const i = Math.max(0, s.choose.findIndex(t => /seaside|Cold Ashing|umbrella in it|Take the umbrella|end peg/.test(t))); if (i % 2) await stick(0, 1, 150); else await press(DOWN, i); const at = await p.evaluate(() => document.activeElement?.innerText?.replace(/\n/g, ' ').slice(0, 50)); console.log('  >', at); await press(A); }
   else if (s.tiles) { await stick(1, 0, 700); await stick(0, -1, 500); await press(A); if (await p.evaluate(() => !!__nt.ui.tiles)) await press(B); }
   else if (s.panel) await press(A);

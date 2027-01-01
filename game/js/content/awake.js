@@ -36,11 +36,11 @@ async function poured(g) {
   cup(g); if (b.by !== 'you' && g.phaseOn) await g.say(b.by, g.vary('cup' + b.by, HERE[b.by]));
 }
 const HERE = {
-  graham: ['There. Don\u2019t ask what\u2019s in it.', 'Black. We\u2019re out of milk again.', 'One coffee. I had to wash the mug. I had to find it first.'],
-  priya: ['Coffee. Is it hot? It was. Drink it.', 'Two sugars. Did you ask for two sugars? You did not. You need them.', 'Here. That\u2019s for you, and this one\u2019s for me, and nobody\u2019s talking to me until it\u2019s gone.'],
-  callum: ['I made you a coffee. I made it quite strong. Is that all right?', 'Here you go. I put a biscuit with it.', 'It\u2019s instant. I\u2019m sorry. It\u2019s all instant.'],
+  graham: ['There\u2019s your coffee. Don\u2019t ask what\u2019s in it.', 'Black coffee. We\u2019re out of milk again.', 'One coffee. I had to wash the mug. I had to find it first.'],
+  priya: ['Coffee. Is it hot? It was. Drink it.', 'Coffee, two sugars. Did you ask for two sugars? You did not. You need them.', 'Here. That coffee\u2019s for you, and this one\u2019s for me, and nobody\u2019s talking to me until it\u2019s gone.'],
+  callum: ['I made you a coffee. I made it quite strong. Is that all right?', 'Here\u2019s your coffee. I put a biscuit with it.', 'It\u2019s instant coffee. I\u2019m sorry. It\u2019s all instant.'],
 };
-const GOING = { graham: ['Go on, then.', 'My turn, is it?', 'Again? Right.'], priya: ['Am I the kettle now? Fine. I\u2019m the kettle.', 'Do you want one? Do I want one? We both want one.', 'How many is that? Never mind. I\u2019ve stopped counting mine.'], callum: ['I\u2019ll go. I don\u2019t mind going.', 'I was going to ask you if you wanted one.', 'I\u2019ll be quick. I\u2019ll be really quick.'] };
+const GOING = { graham: ['Go on, then.', 'My turn, is it?', 'Again? Right.'], priya: ['Am I the kettle now? Fine. I\u2019m the kettle.', 'Do you want one? Do I want one? We both want one.', 'How many coffees is that? Never mind. I\u2019ve stopped counting mine.'], callum: ['I\u2019ll go. I don\u2019t mind going.', 'I was going to ask you if you wanted one.', 'I\u2019ll be quick. I\u2019ll be really quick.'] };
 
 export const AWAKE = {
   coffee: { name: 'Coffee', min: 1, text: 'Go yourself, or send somebody. It takes eight minutes to make and a while to work, so don\u2019t leave it too late.', why: g => g.s.brew ? 'The kettle\u2019s on' : ['off', 'emergency'].includes(g.s.power) ? 'No power for the kettle' : g.s.relief.on && g.s.relief.room === 'kitchen' ? 'Not with that in there' : energy(g) > 93 ? 'You\u2019re wide awake' : '',

@@ -5,7 +5,7 @@ import { didHear } from '../core/record.js';
 import { PEOPLE, TEAM } from './people.js';
 import { ENDINGS } from './endings.js';
 import { hush } from './n2a.js';
-import { gate, guestTo, G } from './gate.js';
+import { gate, G } from './gate.js';
 import { P, R, HOME, any, whenWas, hooks4 } from './n4a.js';
 const tick = (g, id) => { const t = g.s.todo.find(t => t.id === id); if (t) t.done = true; g.io.sync(g); };
 
@@ -29,7 +29,7 @@ export async function theMessage(g) {
   s.relief.on = true; s.relief.room = 'corridor'; s.relief.next = s.t + 14; s.relief.held = 0; io.sync(g);
 
   const W = (t, e) => g.when(t, '', async g => { if (e.who && !on(e.who) || !didHear(s.before, e.n, e.id)) return; if (!e.who && !e.bell) io.fx('ring', 'desk'); await whenWas(g, e); });
-  W('02:52', { id: 'dez4', n: 4, say: g => g.say('dez', 'Boss, it’s Dez. Twelve roads, twelve units, and every one of them’s facing the right way. I’ve been round twice. I\u2019m only ringing because it\u2019s never happened before.', P), now: async g => { await g.say('dez', 'I\u2019ll leave 016 on road three for the first one, then. It seems to like it there.', P); f.ready4 = true; g.conf(3); }, missed: async g => { await g.say('dez', 'It\u2019s tonight, boss. I\u2019ve just told you. All right. I\u2019ll ring back when you\u2019re feeling better.', P); g.trustAll(-2); } });
+  W('02:52', { id: 'dez4', n: 4, say: g => g.say('dez', 'Boss, it’s Dez. Twelve roads, twelve units, and every one of them’s facing the right way. I’ve been round twice. I\u2019m only ringing because it\u2019s never happened before.', P), now: async g => { await g.say('dez', 'I\u2019ll leave 016 on road three for the first train, then. It seems to like it there.', P); f.ready4 = true; g.conf(3); }, missed: async g => { await g.say('dez', 'It\u2019s tonight, boss. I\u2019ve just told you. All right. I\u2019ll ring back when you\u2019re feeling better.', P); g.trustAll(-2); } });
   W('03:10', { id: 'door2', n: 2, bell: 1, key: [205], say: async g => { io.fx('buzz', 2); await g.say('joan', 'It\u2019s Joan. There\u2019s something alive on this button. Are you going to let me in, or is it a new rule?', { ...G, wrong: true, quiet: true }); }, right: async g => { await g.say('you', { s: 'She\u2019s got a code tonight. She told me so herself. That\u2019s the second night.', u: 'That\u2019s from the second night. She\u2019s got a code now.', k: 'She\u2019s got a code. She doesn\u2019t ring. She\u2019s got a code.' }); } });
   g.when('03:26', '', async g => cover(g));
   W('03:48', { id: 'tell3', n: 3, key: [303, 304], say: g => g.say('ellen', 'There\u2019s a light ahead. Further in. It\u2019s a platform. I can see people stood on it. They\u2019ve got their coats on, and they\u2019re all looking this way.', { ...R, wrong: true, quiet: true }), right: async g => { const out = !s.before || s.before.ellen === 'safe' && s.before.end !== 'halt'; await g.say('you', { s: out ? 'You turned round, Ellen. We got you out. That was last night.' : 'That was last night, Ellen. I’m sorry. I can’t do anything about last night.', u: out ? 'That was last night. You’re out. It’s finished.' : 'That was last night. I’m so sorry. It’s finished.', k: 'That\u2019s over. That\u2019s over. That was last night.' }); } });
@@ -106,7 +106,7 @@ export async function sixOClock(g) {
     up: { s: 'You\u2019re expected, Ivy. Come up.', u: 'You\u2019re expected. Please, come up.', k: 'Come up. You\u2019re expected. You\u2019ve been expected for ages.' }, away: { s: 'I\u2019m sorry. You\u2019re not on my list.', u: 'I\u2019m sorry. I can\u2019t let you in without a pass.' } });
   if (up === 'up') {
     f.brolly = !!s.early?.peg && s.gate?.ivy4?.asks?.includes('brolly');
-    s.visitors.push({ id: 'ivy', pos: [16, 6], face: [1, 0], noShadow: true, guest: true }); io.fx('doorsteps'); io.sync(g); await io.wait(900); await guestTo(g, 'ivy', [21, 10]); await g.say('ivy', 'Fourteen stairs. They\u2019ve not changed. Oh, Keith. Look at you. You\u2019ve still got your coat on.'); if (f.mug) { await g.say('ivy', 'Is that my mug? You\u2019ve all kept my mug.'); g.trustAll(4); } await io.wait(500);
+    io.fx('doorsteps'); await g.comeIn('ivy', [21, 10], { noShadow: true, guest: true }); await g.say('ivy', 'Fourteen stairs. They\u2019ve not changed. Oh, Keith. Look at you. You\u2019ve still got your coat on.'); if (f.mug) { await g.say('ivy', 'Is that my mug? You\u2019ve all kept my mug.'); g.trustAll(4); } await io.wait(500);
     f.pair = f.told ? await over2011(g) : false;
     if (!f.told) { await g.say('ivy', 'He\u2019s not looking at me. Did nobody tell him I was coming?', { mood: 'unsure' }); g.conf(-4); await io.wait(700); await g.say('ivy', 'I\u2019ll wait with him, then. I don\u2019t mind. I\u2019m used to it.'); }
   } else if (up === 'away') { await g.say('ivy', 'No. No, of course not. I\u2019ll try again tomorrow.', { ...G, mood: 'cold' }); io.caption('she walks back the way she came. there\u2019s no sound of anybody walking', 'dark'); g.trustAll(-6); g.fearAll(4); await io.wait(1500); }
@@ -122,7 +122,7 @@ export async function sixOClock(g) {
   else { g.conf(5); await io.wait(700); io.caption('it types it again, slower. then it goes away', 'dark'); await io.wait(1300); }
   await g.pass(at('05:57')); io.fx('keypad'); await io.wait(1300); io.caption('four, four, one, seven', 'soft'); await io.wait(700); io.fx('gateopen'); io.fx('doorsteps'); await io.wait(900);
   if (f.coverIn) return ending4(g, 'covered');
-  s.visitors.push({ id: 'joan', pos: [16, 6], face: [1, 0] }); s.dawn = 0.92; io.sync(g); await g.say('joan', f.pair ? 'Morning. I\u2019ve just held the door for two people in wet coats. They were laughing. Who were they?' : 'Morning. It worked, look. Four little numbers, and I\u2019m in. Who\u2019s that at the end of your desk?');
+  s.dawn = 0.92; await g.comeIn('joan'); await g.say('joan', f.pair ? 'Morning. I\u2019ve just held the door for two people in wet coats. They were laughing. Who were they?' : 'Morning. It worked, look. Four little numbers, and I\u2019m in. Who\u2019s that at the end of your desk?');
   await g.decide({ id: 'joanq', kind: 'big', prompt: 'Joan\u2019s got her pen out. She wants to know which night this is.', pure: true, options: [
     { id: 'four', s: 'The fourth. The last one.', facts: [408] }, { id: 'three', s: 'The third.' }, { id: 'one', s: 'The first.' }] });
   if (s.choices.joanq !== 'four') { await g.say('joan', 'Is it? Then I\u2019ll see you tomorrow night.', { mood: 'unsure' }); return ending4(g, 'fifth'); } g.conf(3);
@@ -139,7 +139,7 @@ async function over2011(g) {
   if (bad >= 2) { await g.say('ivy', 'That can\u2019t be right. Can it? Keith? I can\u2019t take it if it isn\u2019t right.', { mood: 'unsure' }); await g.say('keith', 'I\u2019ll wait.', { quiet: true, slow: true }); return false; }
   io.music('sorrow'); await g.say('ivy', 'Twelve roads, eleven units, one on the doors, one still out. I\u2019ve got it, Keith. You\u2019re relieved.'); await io.wait(700); await g.say('keith', 'I\u2019m relieved.', { quiet: true, slow: true });
   await g.say('ivy', 'And I\u2019ll hand over to you, love, if that\u2019s all right. It\u2019s been a quiet turn. There\u2019s nothing outstanding.'); await g.say('you', { s: 'Nothing outstanding. You\u2019re relieved, Ivy.', u: 'Nothing outstanding. I think you\u2019re relieved.', k: 'You\u2019re relieved. You can go. You can both go.' });
-  await io.leave?.('keith', g); s.visitors = s.visitors.filter(v => v.id !== 'keith' && v.id !== 'ivy'); io.fx('unguest'); io.sync(g); await io.wait(900); io.caption('two people, going down the stairs. one of them\u2019s counting', 'soft'); await io.wait(1700); g.conf(10); g.fearAll(-30); return true;
+  await Promise.all([io.leave?.('ivy', g), io.wait(450).then(() => io.leave?.('keith', g))]); s.visitors = s.visitors.filter(v => v.id !== 'keith' && v.id !== 'ivy'); io.fx('unguest'); io.sync(g); await io.wait(900); io.caption('two people, going down the stairs. one of them\u2019s counting', 'soft'); await io.wait(1700); g.conf(10); g.fearAll(-30); return true;
 }
 
 // ---------- how it ends ----------
@@ -157,7 +157,7 @@ export async function ending4(g, id) {
     await io.yard?.(true, g); await io.wait(900); io.caption('you\u2019re outside the gate. you don\u2019t remember the stairs. you try the button', 'dark'); await io.wait(2000); await g.say('joan', 'Sorry, love. Everybody\u2019s in.', G); await io.yard?.(false, g); return end();
   }
   if (id === 'fifth') {
-    await g.pass(at('06:00')); s.dawn = 1; io.sync(g); await g.say('joan', 'You\u2019re a star. I\u2019ll put you on the sheet.'); if (T !== 'you') await g.say(T, { graham: 'I said that once.', priya: 'You said yes? Why did you say yes? You were nearly out of the door.', callum: 'Oh. Then I\u2019ll see you tonight? I\u2019m not on tonight. Who else is on tonight?' }[T], { mood: 'unsure' });
+    await g.pass(at('06:00')); s.dawn = 1; io.sync(g); await g.say('joan', 'You\u2019re a star. I\u2019ll put you on the sheet.'); if (T !== 'you') await g.say(T, { graham: 'I said yes once.', priya: 'You said yes? Why did you say yes? You were nearly out of the door.', callum: 'Oh. Then I\u2019ll see you tonight? I\u2019m not on tonight. Who else is on tonight?' }[T], { mood: 'unsure' });
     io.fx('blackout'); io.music('none'); await io.wait(1600); s.dawn = 0; s.t = 0; s.visitors = []; for (const u of g.team()) u.active = false; io.sync(g); await io.card({ time: '22:00', title: 'Night five of four', n: 0 }, g); io.fx('mainsback'); io.caption('four desks, and marks on the floor where there used to be a fifth. you\u2019re standing on them', 'dark'); await io.wait(1900); io.fx('ring', 'desk'); await io.wait(900); await g.say(null, 'Control. Sorry, who\u2019s this? There\u2019s nobody on tonight.', { style: 'phone' }); return end();
   }
   // home

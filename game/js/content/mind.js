@@ -60,7 +60,7 @@ export async function nightRepeats(g) {
   let good = false;
   if (r === 'no') { const a = await g.decide({ id: 'repeatwhat', prompt: W.ask, options: [[g.rnd(), { id: 'yes', s: W.yes }], [g.rnd(), { id: 'no', s: W.no }]].sort((a, b) => a[0] - b[0]).map(x => x[1]).concat({ id: 'lost', s: 'I don\u2019t know any more.' }) }); good = a === 'yes'; }
   if (good) { await g.say('maureen', '', { ...M, ms: 2200 }); s.altered = s.altered.filter(x => x !== id); g.conf(6); f.repeat = 'caught'; }
-  else { f.repeat = 'let'; for (const n of s.book) if (!n.struck && !n.forged && g.hits(n.text).includes(id)) { n.struck = n.rubbed = true; f.rubbedBy = id; } if (!s.altered.includes(id)) s.altered.push(id); if (id === 2) s.line.roads[13] = '019'; g.conf(-5); }
+  else { f.repeat = 'let'; for (const n of g.linesFor(id)) { n.struck = n.rubbed = true; f.rubbedBy = id; } if (!s.altered.includes(id)) s.altered.push(id); if (id === 2) s.line.roads[13] = '019'; g.conf(-5); }
   io.fx('repeatend', good); f.clock = null; s.visitors = []; s.power = keep.power; s.emOut = keep.em; s.relief.on = keep.relief; s.relief.next = Math.max(s.relief.next, s.t + (good ? 7 : 2)); io.sync(g); io.music('night'); await io.wait(900);
   const u = g.team().find(u => !g.frozen(u) && !u.fading); if (u) await g.say(u.id, { graham: 'Who are you talking to?', priya: 'Who\u2019s that for? Who are you talking to?', callum: 'Sorry. Who were you talking to?' }[u.id], { mood: 'scared' });
   if (f.rubbedBy) { io.caption('something in your notebook is missing', 'dark'); await io.wait(1200); }
@@ -84,7 +84,7 @@ async function comesFor(g, it, safe) {
   const s = g.s, io = g.io, f = s.flags;
   if (safe) { io.fx('missed', it); io.caption({ book: 'pages, turning. It\u2019s looking for something that isn\u2019t there', phone: 'every phone in the building rings once. Nobody\u2019s on any of them', cctv: 'the cameras all turn to the wall', people: 'it stops behind each of them, and moves on' }[it], 'dark'); await io.wait(2200); s.relief.next += 9; g.conf(7); f.leanOk = true; return; }
   if (it === 'book') {   // one of your own lines, copied out with one thing wrong, at a time before you signed on
-    const id = [27, 2, 1, 9, 8, 12, 10].find(i => g.noted(i) && s.seen.includes(i)); const t = { 27: 'Sixteen is on road five for the morning', 2: 'Thirteen roads at Eastmere', 1: 'John Pellow takes over at 06:00', 9: 'Twelve failed at Cold Ashing', 8: `Last train left Pell Street at ${g.s.flags.last === 'hold' ? '00:16' : '23:58'}`, 12: 'Ellen can go on till 02:15', 10: 'Thirty nine on the train at Cold Ashing' }[id];
+    const id = [27, 2, 1, 9, 8, 12, 10].find(i => g.noted(i) && s.seen.includes(i)); const t = { 27: 'Unit sixteen is on road five for the morning', 2: 'Thirteen roads at Eastmere', 1: 'John Pellow takes over at 06:00', 9: 'Unit twelve failed at Cold Ashing', 8: `Last train left Pell Street at ${g.s.flags.last === 'hold' ? '00:16' : '23:58'}`, 12: 'Ellen can go on till 02:15', 10: 'Thirty nine on the train at Cold Ashing' }[id];
     io.fx('forged'); io.caption('your pen\u2019s warm. You haven\u2019t been holding it', 'dark'); if (t) { g.forge(t, at('21:47') - 1440); f.copied = id; } await io.wait(1500); g.conf(-3);
   } else if (it === 'phone') {
     const own = s.said.filter(l => l.who === 'you' && l.text.length > 14 && l.text.length < 110).at(-1)?.text || 'It\u2019s only me.'; io.fx('ring', 'desk');
@@ -95,8 +95,8 @@ async function comesFor(g, it, safe) {
 }
 // A copied line you never crossed out counts as yours in the morning.
 export function settleCopy(g) {
-  const s = g.s, f = s.flags, n = s.book.find(n => n.forged && !n.struck && /road five for|Thirteen roads|John Pellow|Twelve failed|Last train left|02:15|Thirty nine/.test(n.text)); if (!n || f.copied == null) return;
-  for (const x of s.book) if (!x.forged && !x.struck && g.hits(x.text).includes(f.copied)) x.struck = x.rubbed = true; if (!s.altered.includes(f.copied)) s.altered.push(f.copied); f.copyWon = true;
+  const s = g.s, f = s.flags, n = s.book.find(n => n.forged && !n.struck && /road five for|Thirteen roads|John Pellow|[Tt]welve failed|Last train left|02:15|Thirty nine/.test(n.text)); if (!n || f.copied == null) return;
+  for (const x of g.linesFor(f.copied)) x.struck = x.rubbed = true; if (!s.altered.includes(f.copied)) s.altered.push(f.copied); f.copyWon = true;
 }
 
 // ---------- 4. An answer that isn't yours (Chapters 4 and 5) ----------

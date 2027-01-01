@@ -26,7 +26,7 @@ It's planned as four nights in a row, because the owner works four on the bounce
   - Night Four: a call from another night is word for word what was said then. Tonight's calls always have something different in them. One visitor breaks the gate rule on purpose, and that's the point of the night: see `n4b.js`, and don't tell the owner.
   - When two people disagree, the one who's wrong gets the number of stairs wrong. There are fourteen.
 - At most four jump scares, all behind `opts.scares`. All flashing behind the "Flashing" setting.
-- **The early turn has no horror in it at all.** The owner asked for that. No false people, no clean bubbles, nothing strange. It's never saved as a night, and what you did with it is in `s.early`. Maureen is cross with you on Night One if you skipped it.
+- **The early turn has no horror in it at all.** The owner asked for that. It stays on the main menu, and can be played as often as anybody likes. No false people, no clean bubbles, nothing strange. It's never saved as a night, and what you did with it is in `s.early`. Maureen is cross with you on Night One if you skipped it.
 - **Being tired is never a number**, and it's never a trap. The mug shows it, coffee is always possible, a misread word in an email won't keep still, and it can always be read again. Nothing bites in the early turn, after it gets light, or in the last half hour. Blur and lag can be turned off in Settings, and the rest of it still works.
 - **What you see when you're tired is in your head** (`content/tired.js`). Most of it does nothing, and some of it takes a bit more out of you. "Leave it alone" never costs anything. It's never frightening, nobody else mentions it, and it never uses shadows, blinking or wet coats, because those mean something on other nights.
 - **Oddities never matter** (`content/odd.js`): no choices, nothing to write down, no effect on trust, fear or the clock. They're the one thing that isn't real and can say new lines, because nobody is ever asked to tell them apart from anybody.
@@ -90,6 +90,9 @@ Useful to know:
 - Use `g.vary('name', [...])` for anything that can be said more than once in a night, not `g.pick`.
 - `s.dawn` runs from 0 to 1 and blends in the sunrise lighting.
 - `s.flags` holds what the player has decided. Read a fact with `g.F(id)`, never `FACTS[id]`, because three of them depend on earlier choices.
+- Real people come and go by the stairs: `g.comeIn(id, spot)` brings a visitor up and walks them in, and `io.leave()` walks them out. Never just put a real person in a room. The ones who aren't real are just there, and that's one way you can tell.
+- Two lines in the notebook count as one fact between them if they were written together (`linesFor()` in `core/game.js`). Ask `g.noted(id)` or `g.linesFor(id)`, and don't search the notebook yourself.
+- With the notebook open and nothing typed in it, Space still moves the conversation on.
 - `g.decide()` is a choice, `g.say()` a bubble, `g.phase()` a stretch of turns, `g.when()` and `g.after()` are timers.
 
 ## Running and testing
@@ -110,6 +113,7 @@ node tools/lines.mjs ch1                      # every spoken line, as a script t
 node tools/n2shots.mjs 1280 720               # photographs the gate, the yard, the double and the book
 node tools/n3shots.mjs 1280 720               # photographs the board, the old notebooks, and Night Four's last scenes
 node tools/earlyweb.mjs 1280 720              # plays the early turn in the real page by doing what the yellow box says
+node tools/lesson.mjs                         # the notebook lesson in the early turn, played by somebody who writes it on two lines and presses Space at Ellen
 node tools/early.mjs                          # the early turn's words, and what Maureen says about it
 node tools/leave.mjs                          # leaves nights at awkward moments, and makes sure nothing from them turns up later
 node tools/stuck.mjs                          # a question can always be answered, whichever screen you were on when it was asked

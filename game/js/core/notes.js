@@ -52,6 +52,11 @@ export function matches(fact, text) {
   const groups = fact.keys.filter(g => g.some(k => has(n, k))).length;
   return groups >= (fact.need || fact.keys.length);
 }
+// Two lines that say it between them: "lunch box", and then "Cold Ashing" underneath.
+export function together(fact, a, b) {
+  const x = read(a), y = read(b), g = (...l) => fact.keys.filter(g => g.some(k => l.some(n => has(n, k)))).length;
+  return g(x, y) >= (fact.need || fact.keys.length);
+}
 // A note that names the subject but gives a different time or number. Protects nothing.
 export function contradicts(fact, text) {
   const n = typeof text === 'string' ? read(text) : text;
