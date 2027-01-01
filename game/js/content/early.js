@@ -19,7 +19,7 @@ export async function earlyTurn(g) {
   await g.say('priya', 'Four days off, and then we\u2019re all on nights. What\u2019s everybody doing with them? I\u2019m going to sleep until I\u2019m a different person.');
   coach(`<b>Choosing</b>Click an answer, or press its number. ${K().nav || 'The arrow keys work as well.'}`);
   f.off = await g.decide({ id: 'off', pure: true, prompt: 'Four whole days. What are you going to do with them?', options: [{ id: 'nothing', s: 'Nothing. I\u2019m going to do nothing, very slowly.' }, { id: 'sea', s: 'I\u2019m going to the seaside.' }, { id: 'shed', s: 'I\u2019m going to put a shed up.' }] }); off();
-  await g.say({ nothing: 'graham', sea: 'callum', shed: 'graham' }[f.off] || 'graham', { nothing: 'Best thing for it.', sea: 'Oh, lovely. Will you bring us back some rock?', shed: 'It\u2019ll take you eight. Put the kettle on first.' }[f.off] || 'Best thing for it.');
+  await g.say({ nothing: 'graham', sea: 'callum', shed: 'graham' }[f.off] || 'graham', { nothing: 'Best thing you can do with four days off.', sea: 'Oh, lovely. Will you bring us back some rock?', shed: 'A shed? In four days? It\u2019ll take you eight days. It took me nine.' }[f.off] || 'Best thing you can do with four days off.');
 
   // writing it down
   await g.pass(at('13:16')); io.fx('ring', 'desk'); const N = () => g.noted(501);
@@ -32,7 +32,7 @@ export async function earlyTurn(g) {
 
   // looking round
   await coach(`<b>Looking round</b>Turn the room: ${K().turn || 'drag with the mouse, or press Q and E'}.`, () => io.turned?.() ?? true);
-  await g.say('graham', 'The 13:14\u2019s stopped at Thornholt. Have a look on The Line, will you? Tom says he\u2019s got a light on, and it won\u2019t let him go.');
+  await g.say('graham', 'The 13:14\u2019s stopped at Thornholt. Have a look on The Line, will you? Tom says there\u2019s a warning light on, and it won\u2019t let him go.');
   s.line.trains = [{ id: '2M41', unit: '005', at: 4, to: 4, state: 'fault' }]; io.sync(g);
   await coach(`<b>The Line</b>${K().map || 'Press Tab'} to look at the whole railway.`, () => io.where?.() !== 'room');
   await coach(`<b>The Line</b>Every station, every train, and the depot. Yours is the one that\u2019s flashing. ${K().map || 'Press Tab'} again to come back.`, () => (io.where?.() ?? 'room') === 'room');
@@ -61,7 +61,7 @@ export async function earlyTurn(g) {
   if (ate) await g.say('callum', 'Was that from the drawer? I think that was there when I started.');
 
   // the camera
-  await g.pass(Math.max(s.t, at('13:49'))); await g.say('priya', 'Has somebody left the milk out? Can anybody see?');
+  await g.pass(Math.max(s.t, at('13:49'))); await g.say('priya', 'Has somebody left the milk out in the kitchen? Can anybody see?');
   await coach(`<b>The camera</b>${K().cctv || 'Press C'}. It shows you the other rooms, one after another.`, () => io.camera?.() ?? true); await io.wait(2600);
   await coach(`<b>The camera</b>${K().cctv || 'Press C'} again to put it away.`, () => !(io.camera?.() ?? false)); await g.say('you', 'That was me. Sorry.');
 
@@ -79,10 +79,10 @@ export async function earlyTurn(g) {
 }
 async function umbrella(g) {
   const s = g.s, f = s.flags, r = await g.decide({ id: 'brolly', kind: 'big', pure: true, prompt: 'There\u2019s an umbrella in the door of the 13:14, and Tom Vane\u2019s driving it.', options: [{ id: 'out', s: 'Tom. Take the umbrella out, test the door, and carry on.' }, { id: 'leave', s: 'Leave it there. Somebody might want it.' }] });
-  if (r === 'leave') await g.say('graham', 'It won\u2019t move with the door open. He\u2019ll have to take it out.');
+  if (r === 'leave') await g.say('graham', 'The train won\u2019t move with that door open. Tom\u2019ll have to take the umbrella out.');
   await g.pass(s.t + 3); await g.say('tom', 'It\u2019s out, and the door\u2019s shut. It\u2019s a good umbrella, this. It\u2019s dark blue, with a wooden handle. Somebody\u2019s scratched two letters into it. I, C.', P);
   const k = await g.decide({ id: 'peg', pure: true, prompt: 'Tom\u2019s got the umbrella under his arm.', options: [{ id: 'keep', s: 'Keep it, Tom. It might rain.' }, { id: 'lost', s: 'Hand it in at lost property.' }, { id: 'peg', s: 'Send it up here. We\u2019ll hang it on the end peg until somebody asks for it.' }] });
-  f.peg = k === 'peg'; await g.say('tom', { keep: 'It never rains on my days off. All right, then. Thanks very much.', lost: 'Will do. They\u2019ve got about four hundred of them down there.', peg: 'I\u2019ll put it on the next one up to you. You\u2019ll be waiting a while, I should think.' }[k], P);
+  f.peg = k === 'peg'; await g.say('tom', { keep: 'It never rains on my days off. All right, then. Thanks very much.', lost: 'Will do. They\u2019ve got about four hundred umbrellas down there.', peg: 'I\u2019ll send it up on the next train. You\u2019ll be waiting a while for somebody to ask, I should think.' }[k], P);
 }
 // How Maureen feels about it, ten minutes into your first night.
 export async function aboutEarly(g) {

@@ -158,10 +158,10 @@ const CHANGE = {
   2: ['The depot\u2019s got thirteen roads on my screen. Was it always thirteen?', 'Thirteen roads? Who builds a thirteenth road?'],
   22: ['The panel drawing says breaker nine for in here. I don\u2019t know if that\u2019s new.', 'Breaker nine? Is it nine?'],
   17: ['Road seven\u2019s empty. It looks like it\u2019s been empty for years.', 'Who was on road seven? Nobody. Was it nobody?'],
-  27: ['Sixteen\u2019s showing on road five. Is that right?', 'Sixteen\u2019s on five? Who moved it?'],
+  27: ['Unit sixteen\u2019s showing on road five. Is that right?', 'Unit sixteen\u2019s on road five? Who moved it?'],
   1: ['It says John Pellow for the morning. Do we know a John?', 'Who\u2019s John Pellow? Have I got a John Pellow?'],
-  10: ['It says thirty-nine people got off. One\u2019s gone from the count.', 'Thirty-nine? Who\u2019s missing?'],
-  9: ['It\u2019s got twelve down as the failure now.', 'Twelve failed? Did it?'],
+  10: ['It says thirty-nine people got off. One\u2019s gone from the count.', 'Thirty-nine people? Who\u2019s missing?'],
+  9: ['It\u2019s got unit twelve down as the failed train now.', 'Unit twelve failed? Did it?'],
   11: ['It says half five for the points now. Was it half five?', 'Half five for the points? Who said half five?'],
   12: ['Ellen\u2019s down to finish at quarter past two. That can\u2019t be right, can it?', 'Quarter past two? Is Ellen allowed quarter past two? No.'],
   16: ['It says it asked for road four. I thought it was\u2026 no. It says four.', 'Road four? Did it ask for road four?'],
@@ -176,7 +176,7 @@ async function changed(g, who, all) {
 }
 // What you say to steady somebody, and what they say back. The second list is for when you've written down something they told you.
 const STEADY = {
-  graham: [[['Graham. Give me a unit number. Any unit number.', 'Twenty-one. Bad compressor. Right. Back with you.'], ['Graham. What\u2019s the worst one in the fleet?', 'Seven. It\u2019s always seven. Right. I\u2019m all right.'], ['Graham. Hands flat on the desk. Breathe out.', 'Breathing. I was doing it before you said.']],
+  graham: [[['Graham. Give me a unit number. Any unit number.', 'Unit twenty-one. Bad compressor. Right. Back with you.'], ['Graham. What\u2019s the worst one in the fleet?', 'Unit seven. It\u2019s always unit seven. Right. I\u2019m all right.'], ['Graham. Hands flat on the desk. Breathe out.', 'Breathing. I was doing it before you said.']],
     [['Graham. March, remember. You\u2019ve got till March, and I need you till six.', 'Six. Then March. I can do six.'], ['Graham. Who\u2019s going to look after your lists, if you don\u2019t?', 'Nobody. That\u2019s the trouble. Right. Back with you.']]],
   priya: [[['Priya. Look at me. Who\u2019s in this room? Count them.', 'You, me, them. That\u2019s who\u2019s here. That\u2019s all who\u2019s here. All right.'], ['Priya. Who\u2019s driving the first train?', 'Who\u2019s driving it? Whoever I find. Do I always find somebody? I do. All right.'], ['Priya. Put your feet on the floor. Can you feel the floor?', 'Can I feel it? I can. It\u2019s freezing. Thank you.']],
     [['Priya. How many stairs? Fourteen. You counted. You always count.', 'Fourteen. It\u2019s fourteen. It\u2019s always fourteen. All right.'], ['Priya. Who holds this place together?', 'Who does? I do. Would it fall over without me? It would. All right.']]],

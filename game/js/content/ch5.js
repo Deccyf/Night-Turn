@@ -55,7 +55,7 @@ export async function chapter5(g) {
   // ---- 05:00 ----
   s.relief.on = false; s.phantoms = []; s.power = 'main'; s.emOut = {}; s.lights = {}; s.dawn = 0.12; await g.pass(Math.max(s.t, at('05:02'))); io.sync(g); io.fx('mainsback'); io.music('hum');
   if (on('priya') && s.choices.home === 'five') {
-    await g.say('priya', g.noted(26) ? 'It\u2019s five. You said five. Did you mean it?' : 'It\u2019s five. You said something about five. Did you?');
+    await g.say('priya', g.noted(26) ? 'It\u2019s five o\u2019clock. You said I could go at five. Did you mean it?' : 'It\u2019s five o\u2019clock. Did you say something about me going at five? Did you?');
     await g.decide({ id: 'promise', prompt: 'You promised Priya five o\u2019clock.', options: [
       { id: 'go', s: 'I said five. Go home.', u: 'I did say five. Go on. Go home.', facts: [26], own: true, run: async g => { await g.walkTo('priya', 'landing'); await g.say('priya', 'Twelve, thirteen, fourteen. Night, you. Whoever you are.'); s.units.priya.active = false; f.priyaHome = true; io.sync(g); } },
       { id: 'stay', s: 'One more hour. I need you.', u: 'Could you stay one more hour?', contra: 26, run: async g => { g.trust('priya', -20); await g.say('priya', 'Did I believe you? I did, actually.', { mood: 'cold' }); } }] });
@@ -66,7 +66,7 @@ export async function chapter5(g) {
 function hooks(g, done) {
   const s = g.s, io = g.io, f = s.flags;
   g.speech = n => [{ s: 'You don\u2019t need my name. Do the next thing. Then the thing after that.', u: 'You don\u2019t have to know who I am. Just do the next thing.', k: 'I am here. Can you all see me? I\u2019m here.' }, { s: 'Less than two hours. Then somebody else can have it.', u: 'Less than two hours. We can do less than two hours.', k: 'It\u2019s nearly over. Something\u2019s nearly over.' }][Math.min(n - 1, 1)];
-  g.canDiagnose = () => ''; g.diagnose = async () => { const dark = ['control', 'corridor', 'kitchen', 'stairs', 'equip'].filter(r => !g.lit(r)); await g.say('graham', dark.length ? `No light in ${dark.map(r => ROOM[r]).join(', or ')}. It\u2019s not the breakers. Something\u2019s switching them off.` : f.ready ? 'Sixteen\u2019s awake. No faults. First time this year.' : 'Sixteen\u2019s still asleep. Somebody needs to ring the depot.'); };
+  g.canDiagnose = () => ''; g.diagnose = async () => { const dark = ['control', 'corridor', 'kitchen', 'stairs', 'equip'].filter(r => !g.lit(r)); await g.say('graham', dark.length ? `No light in ${dark.map(r => ROOM[r]).join(', or ')}. It\u2019s not the breakers. Something\u2019s switching them off.` : f.ready ? 'Unit sixteen\u2019s awake. No faults. First time this year.' : 'Unit sixteen\u2019s still asleep. Somebody needs to ring the depot.'); };
   g.canTalk = () => 'Nobody needs talking through anything'; g.canTaxi = () => 'There\u2019s nobody left to send';
   g.breaker = async (u, mins) => {
     const dark = ['control', 'corridor', 'kitchen', 'stairs', 'equip'].filter(r => !g.lit(r)), r = dark.length > 1 ? await io.pickRoom(dark, 'Which room first?', g) : dark[0]; if (!r) return false;
@@ -115,9 +115,9 @@ async function depot(g, done) {
   const s = g.s, f = s.flags;
   if (f.ready) return g.say('dez', 'Lights on, heaters on. It\u2019s ready, whoever you are. It\u2019s the nicest thing I\u2019ve looked at all night.', P);
   if (s.timers.some(t => t.label === '016 ready')) return g.say('dez', 'Give us a minute, boss. It\u2019s like getting a teenager up.', P);
-  await g.say('dez', 'Who\u2019s that? Doesn\u2019t matter. You sound like the boss. I\u2019ll get sixteen warmed up.', P);
+  await g.say('dez', 'Who\u2019s that? Doesn\u2019t matter. You sound like the boss. I\u2019ll get unit sixteen warmed up.', P);
   const wrong = g.isAltered(27);
-  g.after(wrong ? 17 : 10, '016 ready', async g => { if (wrong) await g.say('dez', 'It wasn\u2019t on road five, boss. Walked all the way down there. Road five\u2019s got something on it with no number.', P); f.ready = true; done('six'); await g.say('dez', 'Sixteen\u2019s awake, boss. I\u2019ll release it just after five.', P); g.conf(2); }, { who: 'you' });
+  g.after(wrong ? 17 : 10, '016 ready', async g => { if (wrong) await g.say('dez', 'Unit sixteen wasn\u2019t on road five, boss. I walked all the way down there. Road five\u2019s got something on it with no number.', P); f.ready = true; done('six'); await g.say('dez', 'Unit sixteen\u2019s awake, boss. I\u2019ll release it just after five.', P); g.conf(2); }, { who: 'you' });
 }
 async function falseCall(g) {
   const s = g.s, io = g.io, f = s.flags, old = [...s.said].reverse().find(l => l.who === 'dez' && l.style === 'phone' && /boss/.test(l.text) && l.text.length < 120)?.text || 'All in and tucked up, boss.';
@@ -152,7 +152,7 @@ function events(g, done) {
   g.when('04:26', '', g => itLearns(g));
   g.when('04:23', '', async g => {
     if (f.graham !== 'let' || !on('graham')) return;
-    await g.say(null, `This is a staff announcement. ${s.said.find(l => l.who === 'graham' && /^Never was a nineteen/.test(l.text))?.text || 'No such train.'} Thank you.`, { style: 'tannoy', quiet: true, nobody: true, wrong: true });
+    await g.say(null, `This is a staff announcement. ${s.said.find(l => l.who === 'graham' && /^There never was a unit nineteen/.test(l.text))?.text || 'No such train.'} Thank you.`, { style: 'tannoy', quiet: true, nobody: true, wrong: true });
     await g.say('graham', '[[Keith]]. His name was [[Keith]]. Asked me to hold it till his relief came. Didn\u2019t hold it.', { facts: [21], mood: 'scared' }); g.fear('graham', 42); for (const u of g.team()) if (u.id !== 'graham') g.trust(u, -3);
   });
   g.when('04:26', '', async g => { if (!f.priyaLie || !on('priya')) return; await g.say('priya', 'I rang home. Is the road flooded? No. Has it been flooded? No. Why would you say that to me?', { mood: 'cold' }); s.units.priya.trust = Math.min(s.units.priya.trust, 16); g.conf(-4); });

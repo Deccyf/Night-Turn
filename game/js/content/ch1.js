@@ -80,9 +80,9 @@ export async function chapter1(g) {
   ];
   g.search = async (u, room) => {
     if (room === 'kitchen') await g.say('you', 'A kettle, four mugs, a phone on the wall. One door. Nobody\u2019s wiped the counter since the nineties.');
-    else if (room === 'stairs') await g.say('you', { s: 'Fourteen. She\u2019s right.', u: 'Fourteen. I think. Fourteen.', k: 'I lost count.' });
+    else if (room === 'stairs') await g.say('you', { s: 'Fourteen stairs. Priya\u2019s right.', u: 'Fourteen stairs. I think. Fourteen.', k: 'I lost count of the stairs.' });
     else if (room === 'equip') await g.say('you', 'Racks, breakers, a humming noise. Somebody\u2019s taped a sheet of paper to the back of a rack, where you\u2019d never see it from here.');
-    else if (room === 'corridor') await g.say('you', 'Carpet tiles. A fire extinguisher. The light at the far end buzzes.');
+    else if (room === 'corridor') await g.say('you', 'Old lino. A fire extinguisher. The light at the far end buzzes.');
     else { await g.say('you', f.blankLine ? 'The rota. My name. And a line underneath it, ruled in, with nothing on it.' : 'The rota\u2019s on the wall. My name\u2019s on it. So is an empty line.'); f.blankLine = true; }
   };
   g.when('22:46', '', async g => {
@@ -102,7 +102,7 @@ export async function chapter1(g) {
 
   // 23:10 the lull
   await g.pass(at('23:12'));
-  await g.say('priya', g.level === 'steady' ? 'That was your first one? Really? You sounded like you\u2019d done a hundred.' : g.level === 'unsure' ? 'That was your first one? Was it awful? It wasn\u2019t awful.' : 'Are you all right? You don\u2019t look all right. Drink your tea.');
+  await g.say('priya', g.level === 'steady' ? 'Was that your first door fault? Really? You sounded like you\u2019d done a hundred of them.' : g.level === 'unsure' ? 'Was that your first door fault? Was it awful? It wasn\u2019t awful.' : 'Are you all right? You don\u2019t look all right. Drink your tea.');
   await g.say('graham', f.diag ? 'Nobody hurt. Nobody shouted. That\u2019s a good one.' : 'Next time, ask fleet first.');
   await g.pass(at('23:26'));
   io.music('none'); await io.wait(900);

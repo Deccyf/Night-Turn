@@ -132,7 +132,7 @@ function ashing(g, done) {
       g.after(13, 'Rescue train', async g => { f.ashingDone = true; done('home'); s.line.trains[0].state = 'run'; s.line.trains[0].to = 5; await g.say('ellen', 'Coupled up and moving. Forty people, all still here. They\u2019re singing now. I\u2019ve let them.', P); await g.say('wendy', 'Saltry panel. You have two trains where I should like one, Control. Nothing else is moving tonight.', P); g.conf(2); }, { who: 'you' }); } },
     { id: 'talk', s: 'Graham, talk her through it.', u: 'Graham, can you talk her through it?', facts: [9], run: g => talk(g, done) },
     { id: 'taxis', s: 'Get them all into taxis.', u: 'I think taxis. All of them.', facts: [10, 12], run: async g => {
-      f.ashing = 'taxis'; await g.say('priya', 'Forty people. How many taxis is that? Ten. How many are awake? Two.');
+      f.ashing = 'taxis'; await g.say('priya', 'Forty people. How many taxis is that? Ten taxis. How many drivers are awake? Two drivers.');
       g.after(15, 'Taxis', async g => { f.ashingDone = true; done('home'); await g.say('callum', 'That\u2019s all of them off. [[Forty]], at [[Cold Ashing]]. Sorry it took so long. I made them count out loud.', { facts: [10] }); g.trust('callum', 4); g.conf(2); }, { who: 'priya' }); } }] };
 }
 async function talk(g, done) {
@@ -146,8 +146,8 @@ async function talk(g, done) {
 }
 async function logIt(g, done) {
   const s = g.s, f = s.flags; if (f.log) return;
-  await g.say('callum', 'I\u2019ve got to log the failed train. Ellen says eleven. The screen says twelve. I type eleven and it puts it back.');
-  await g.say('graham', 'Three-six-eights go from one to [[twenty-four]]. There\u2019s [[no nineteen]]. Twelve\u2019s on road eight. Looked at it myself.', { facts: [13] });
+  await g.say('callum', 'I\u2019ve got to log the failed train. Ellen says it was unit eleven. The screen says unit twelve. I type eleven, and it changes it back to twelve.');
+  await g.say('graham', 'The 368s are numbered one to [[twenty-four]]. There\u2019s [[no nineteen]]. Unit twelve\u2019s on road eight. I\u2019ve looked at it myself.', { facts: [13] });
   await g.decide({ id: 'log', kind: 'big', prompt: 'What goes in the log?', options: [
     { id: 'a11', s: 'Eleven. Ellen was sitting in it.', u: 'Eleven? She\u2019d know.', facts: [9], run: async g => { f.log = 'a11'; await g.say('callum', 'Eleven. There. It\u2019s let me. It\u2019s gone in really easily, actually.'); } },
     { id: 'a12', s: 'Twelve. Go with the screen.', u: 'Maybe go with the screen?', contra: 9, run: async g => { f.log = 'a12'; g.trust('callum', 2); g.trust('graham', -6); await g.say('graham', 'It\u2019s wrong. But it\u2019s your log.', { mood: 'cold' }); } },

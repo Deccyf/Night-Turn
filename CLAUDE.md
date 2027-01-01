@@ -82,6 +82,7 @@ Useful to know:
 - `s.power` is `main`, `emergency`, `off` or `half` (mains on, but rooms can be switched off through `s.emOut`).
 - `s.chapter` is how far along the night is (it sets the mood and what people can do). `s.night` is which night, and `s.part` is the chapter number the player sees. Night Two is parts 7 to 10, Night Three 11 to 14, Night Four 15 to 18, and each of them runs `s.chapter` 2 to 5.
 - `g.phase({ quiet: true })` skips empty time: the clock goes straight to the next thing that happens.
+- Every page that isn't the night itself needs a way back. Lists on the menu go through `menuList()` in `main.js`, which adds one.
 - Leaving part way through (Settings, "Leave the night") works by giving each sitting its own `ui.session()`. Once you've left, everything it was waiting for stops for good. Never hand a `Game` the bare `ui`.
 - `g.phase({ roam: true })` only skips empty time if you finish a turn without doing anything. It's for searching a room.
 - There's something to eat in your desk, two things a night (`drawer()` and `FOOD` in `content/awake.js`). "Open your drawer" is always on the list from the last trains on.
@@ -112,6 +113,7 @@ node tools/earlyweb.mjs 1280 720              # plays the early turn in the real
 node tools/early.mjs                          # the early turn's words, and what Maureen says about it
 node tools/leave.mjs                          # leaves nights at awkward moments, and makes sure nothing from them turns up later
 node tools/stuck.mjs                          # a question can always be answered, whichever screen you were on when it was asked
+node tools/backweb.mjs                        # every page on the menu has a way back, and starting a night asks before it loses your place
 node tools/padweb.mjs                         # plays the early turn with nothing but a controller
 node tools/pagecheck.mjs                      # opens the page the way GitHub serves it, then again with no internet (needs it served at localhost:8790/Night-Turn/)
 node tools/menu.mjs                           # photographs the menu, the list of nights and the credits

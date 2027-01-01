@@ -68,7 +68,7 @@ export async function endings(g, id) {
       if (last()) await g.say(last().id, { graham: 'Always been there.', priya: 'Is there? Oh. There is.', callum: 'I\u2019ve been meaning to ask that. Nobody knows.' }[last().id]);
       if (g.noted(30) || f.rememberedLost) { await g.say('you', `${X.full} sat there. All night.`); await g.say('joan', 'Never heard of them. Write it down for me, and I\u2019ll leave the chair.'); } else await g.say('you', { s: 'I don\u2019t know either.', u: 'I did know. I knew an hour ago.', k: 'Is it mine?' });
     } else {
-      const odd = { 6: 'Fifteen stairs, and that gate. I\u2019ll be glad when I retire.', 2: 'Thirteen roads, all full. Business as usual.', 24: 'I came in by the kitchen. The other door.', 17: 'Road seven empty, as ever.', 27: 'Sixteen off road five, was it?', 10: 'Thirty-nine people, was it, at Cold Ashing?', 9: 'I heard twelve sat down.', 1: 'They\u2019d got John down for today. I said, there\u2019s no John.', 11: 'Points released at half past five, I see.', 22: 'Breaker nine\u2019s been playing up again.' }, bad = s.altered.filter(x => !g.noted(x) && odd[x]).slice(0, 2);
+      const odd = { 6: 'Fifteen stairs, and that gate. I\u2019ll be glad when I retire.', 2: 'Thirteen roads, all full. Business as usual.', 24: 'I came in by the kitchen. The other door.', 17: 'Road seven empty, as ever.', 27: 'Unit sixteen came off road five, did it?', 10: 'Thirty-nine people, was it, at Cold Ashing?', 9: 'I heard it was unit twelve that sat down.', 1: 'They\u2019d got John down for today. I said, there\u2019s no John.', 11: 'Points released at half past five, I see.', 22: 'Breaker nine\u2019s been playing up again.' }, bad = s.altered.filter(x => !g.noted(x) && odd[x]).slice(0, 2);
       for (const x of bad) await g.say('joan', odd[x]); await g.say('joan', 'Quiet night, then?'); await g.say('you', { s: 'Parts of it.', u: 'I think so. I wrote some of it down.', k: 'I don\u2019t know. What did I tell you?' });
     }
   }
@@ -80,7 +80,7 @@ async function coda(g) {
   const s = g.s, io = g.io, f = s.flags, loose = f.first === '019' || (f.seven === 'give' && !g.noted(17));
   await io.map('line', g, 2); s.line.trains = s.line.trains.filter(t => t.unit !== '019');
   if (loose) { s.line.roads[7] = '019'; io.sync(g); await io.wait(900); await g.say('dez', 'Who\u2019s put that on road seven? It\u2019s got no number on it. One of the seats is warm.', P); }
-  else if (g.noted(17)) { s.line.roads[7] = '004'; s.line.taken = s.line.taken.filter(u => u !== '004'); io.sync(g); await io.wait(900); await g.say('dez', f.gone004 || s.line.taken.length ? 'Four\u2019s on road seven, boss. There\u2019s half a pasty on the step. I don\u2019t remember buying a pasty.' : 'Four\u2019s still on road seven, boss. And there\u2019s nothing at the junction now. Not even the gap in the rain.', P); }
+  else if (g.noted(17)) { s.line.roads[7] = '004'; s.line.taken = s.line.taken.filter(u => u !== '004'); io.sync(g); await io.wait(900); await g.say('dez', f.gone004 || s.line.taken.length ? 'Unit four\u2019s on road seven, boss. There\u2019s half a pasty on the step. I don\u2019t remember buying a pasty.' : 'Unit four\u2019s still on road seven, boss. And there\u2019s nothing at the junction now. Not even the gap in the rain.', P); }
   else { io.sync(g); await io.wait(900); await g.say('dez', 'Quiet on road seven, boss. Always is. I don\u2019t know why I keep looking at it.', P); }
   await io.map('room', g);
 }

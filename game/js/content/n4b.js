@@ -24,7 +24,7 @@ export async function theMessage(g) {
     if (room === 'roof' && !f.sheet) { f.sheet = true; await g.say('you', '\u201c[[Twelve]] [[roads]], [[eleven]] [[units]]. One fault booked, on the [[doors]]. One train [[outstanding]].\u201d All the boxes are filled in. Under \u201crelieved by\u201d, he\u2019s written \u201cI.C.\u201d, and then crossed it out, and then written it again.', { facts: [405] }); tick(g, 'sheet'); g.conf(4); return true; }
     return false;
   };
-  g.search = async (u, room) => { if (await found(u, room)) return; await g.say('you', { control: 'Four desks, and marks on the floor where there used to be a fifth.', corridor: 'There\u2019s a coat on the end peg. It\u2019s been wet for a very long time.', stairs: 'Fourteen. I counted them out loud this time.', equip: 'Just the duty sheets. Every name on them came in and went home, except for two.', kitchen: 'Five mugs. One of them says \u201cIvy\u201d on the bottom, in nail varnish.', roof: 'The chair\u2019s facing the gate. It\u2019s always been facing the gate.' }[room]); if (room === 'kitchen') f.mug = true; };
+  g.search = async (u, room) => { if (await found(u, room)) return; await g.say('you', { control: 'Four desks, and marks on the floor where there used to be a fifth.', corridor: 'There\u2019s a coat on the end peg. It\u2019s been wet for a very long time.', stairs: 'Fourteen stairs. I counted them out loud this time.', equip: 'Just the duty sheets. Every name on them came in and went home, except for two.', kitchen: 'Five mugs. One of them says \u201cIvy\u201d on the bottom, in nail varnish.', roof: 'The chair\u2019s facing the gate. It\u2019s always been facing the gate.' }[room]); if (room === 'kitchen') f.mug = true; };
   f.arrive = true; g.onArrive = found; f.sheet = false;
   s.relief.on = true; s.relief.room = 'corridor'; s.relief.next = s.t + 14; s.relief.held = 0; io.sync(g);
 
@@ -65,7 +65,7 @@ async function graham(g) {
   await g.decide({ id: 'forgive', kind: 'big', prompt: 'Thirty-one years of being careful, and one phone call.', options: [
     { id: 'tell', s: 'Then tell him tonight. I\u2019ll sit with you.', u: 'You could tell him tonight. I\u2019ll sit with you.', run: async g => { f.grahamTells = true; g.trust('graham', 14); g.fear('graham', -20); await g.say('graham', 'Fifteen years late. He\u2019ll say that. He was always a stickler.'); } },
     { id: 'me', s: 'I\u2019ll pass it on. That\u2019s what I\u2019m here for.', u: 'I could pass it on. If you want me to.', run: async g => { f.youTell = true; g.trust('graham', 8); await g.say('graham', 'Word for word, mind. Write it down.'); } },
-    { id: 'anger', s: 'You let us sit here for four nights and never said.', run: async g => { g.trust('graham', -12); g.conf(-2); await g.say('graham', 'I did. I\u2019d have let you sit here for forty.', { mood: 'cold' }); } }] });
+    { id: 'anger', s: 'You let us sit here for four nights and never said.', run: async g => { g.trust('graham', -12); g.conf(-2); await g.say('graham', 'I did. I\u2019d have let you sit here for forty nights.', { mood: 'cold' }); } }] });
 }
 
 // ---------- CHAPTER 18 ----------
@@ -93,7 +93,7 @@ export async function sixOClock(g) {
 
   // tell him
   await g.pass(at('05:28')); s.visitors.push({ id: 'keith', pos: [23, 9], face: [-1, 0], noShadow: true, quiet: true }); f.keith = true; io.fx('keith'); io.sync(g); await io.wait(1900); io.caption('he\u2019s standing at the end of your desk. he\u2019s got his coat on, ready to go', 'dark'); await io.wait(1500);
-  if (on('callum')) await g.say('callum', s.choices.cake === 'cut' ? 'Hello. Would you like some cake? We cut five.' : 'Hello. Would you like some cake? We haven’t cut it yet.'); else if (on('priya')) await g.say('priya', 'Is that him? He\u2019s only small. I thought he\u2019d be bigger.');
+  if (on('callum')) await g.say('callum', s.choices.cake === 'cut' ? 'Hello. Would you like some cake? We cut five slices.' : 'Hello. Would you like some cake? We haven’t cut it yet.'); else if (on('priya')) await g.say('priya', 'Is that him? He\u2019s only small. I thought he\u2019d be bigger.');
   if (f.grahamTells && on('graham')) { await g.walkTo('graham', [22, 10]); await g.say('graham', 'Keith. It\u2019s Graham. There was a message for you. Ivy rang, twenty past five. The road\u2019s flooded. She\u2019s on her way. I should have told you.'); f.told = true; g.trust('graham', 10); }
   else { for (let i = 0; i < 2 && !f.told; i++) { const t = await io.write('message', i ? 'He\u2019s holding the note up to the light. Who\u2019s coming? What time did she ring?' : 'Write him the message. Who rang, and when?', g), n = N.read(t || ''); if ((N.has(n, 'ivy') || N.has(n, 'calder')) && (N.has(n, 't:05:20') || N.has(n, 'late') || /late|coming|way|flood|road|water/i.test(t))) f.told = true; else io.caption('he reads it, and puts it down, and looks at the door', 'dark'); } }
   if (f.told) { await io.wait(700); await g.say('keith', 'Thank you. I thought she\u2019d have rung.', { quiet: true, slow: true }); g.conf(8); g.fearAll(-12); } else { g.conf(-4); await g.say('keith', 'I\u2019ll wait.', { quiet: true, slow: true }); }
@@ -128,7 +128,7 @@ export async function sixOClock(g) {
   if (s.choices.joanq !== 'four') { await g.say('joan', 'Is it? Then I\u2019ll see you tomorrow night.', { mood: 'unsure' }); return ending4(g, 'fifth'); } g.conf(3);
   await g.say('joan', 'It is. I\u2019ve got you down for four days off. Only, the office rang me on the way in. They\u2019re one short for tonight. I said I\u2019d ask.');
   const y = await g.decide({ id: 'five', kind: 'big', prompt: f.pair ? 'Somebody has to be on. It doesn\u2019t have to be you.' : 'Somebody has to be on. He\u2019s still standing at the end of your desk. He\u2019s looking at you.', options: [
-    { id: 'no', s: 'No. That\u2019s four. I\u2019m going home.', u: 'No. I don\u2019t think I can. That\u2019s four.', k: 'No. No. No more.' }, { id: 'yes', s: 'Go on, then. One more.' }] });
+    { id: 'no', s: 'No. That\u2019s four nights. I\u2019m going home.', u: 'No. I don\u2019t think I can. That\u2019s four nights.', k: 'No. No. No more.' }, { id: 'yes', s: 'Go on, then. One more.' }] });
   if (y === 'yes') return ending4(g, 'fifth'); return ending4(g, f.pair ? f.brolly ? 'dry' : 'four' : 'restday');
 }
 // The handover that should have happened. They've both waited so long that they can't remember how it goes.

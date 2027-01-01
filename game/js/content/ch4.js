@@ -108,7 +108,7 @@ function setup(g) {
 async function stairs(g) {
   const n = g.fact(6, 14, 15);
   await g.decide({ id: 'stairs', prompt: 'The stairs go down into the dark.', options: [
-    { id: 'count', s: 'Count them', run: async g => { g.you.ready += 4; g.debt = (g.debt || 0) + 4; await g.say('you', n === 14 ? 'Fourteen. Same as she said.' : 'Fifteen. I\u2019ll do it again. Fifteen.'); g.conf(n === 14 ? 4 : -3); if (n === 15) g.fearAll(4); } },
+    { id: 'count', s: 'Count them', run: async g => { g.you.ready += 4; g.debt = (g.debt || 0) + 4; await g.say('you', n === 14 ? 'Fourteen stairs. Same as Priya said.' : 'Fifteen stairs. I\u2019ll count them again. Fifteen.'); g.conf(n === 14 ? 4 : -3); if (n === 15) g.fearAll(4); } },
     { id: 'run', s: 'Don\u2019t. Just get off them.', run: async g => { if (n === 15) { await g.say('you', 'There was one more than there should have been. My foot found it.'); g.conf(-6); } } }] });
 }
 
