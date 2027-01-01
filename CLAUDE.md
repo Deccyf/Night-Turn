@@ -128,6 +128,8 @@ After changing anything in `core/` or `content/`, run the sweep, the bots and th
 
 The repo is also a GitHub Pages site: https://deccyf.github.io/Night-Turn/. The root `index.html` only sends people to `game/`. `js/install.js`, `manifest.webmanifest` and `sw.js` let it be installed from there. The service worker always asks for the newest file first, so a push shows up without anybody clearing anything. Every push to `main` goes live.
 
+The card that shows when somebody shares the link is `game/share.jpg` (make it again with `node tools/sharecard.mjs`) and the `og:` lines at the top of both `index.html` files. Apps remember a card for days, so after changing the picture, give it a new name.
+
 ## The art
 
 `art/` builds everything in Blender from Python (`pip install bpy numpy pillow`). The people start from MakeHuman's base model, which is CC0. Put its data folder at `art/makehuman/data` (from https://github.com/makehumancommunity/makehuman), or set `MH_DATA`.
