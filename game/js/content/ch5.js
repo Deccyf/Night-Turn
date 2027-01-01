@@ -17,7 +17,7 @@ export async function chapter5(g) {
 
   // ---- 04:00 nobody is on ----
   io.fx('rota'); await io.wait(1500);
-  if (on('callum')) await g.say('callum', 'I do the rota for the log at four o\u2019clock. There\u2019s fleet, there\u2019s crew, and there\u2019s me. Then there\u2019s a line for the duty controller, and there\u2019s nobody\u2019s name on it.');
+  if (on('callum')) await g.say('callum', 'I do the rota for the log at four o\u2019clock. There\u2019s fleet, there\u2019s crew, and there\u2019s me. Then there\u2019s a line for the duty controller, and there\u2019s nobody\u2019s name on it. Sorry. This is really bad. Who are you?');
   else await g.say(g.team()[0]?.id || 'you', g.team()[0] ? 'Who\u2019s down as duty controller? There\u2019s a line, but there\u2019s nothing on it.' : 'I\u2019m looking at the rota. There\u2019s a line for the controller, but there\u2019s nobody\u2019s name on it.');
   if (on('priya')) await g.say('priya', s.units.priya.trust >= 56 ? 'I know you. I do know you. Why can\u2019t I say it?' : 'Who\u2019s that at the big desk? Has somebody signed them in?', { mood: 'scared' });
   if (on('graham')) await g.say('graham', s.units.graham.trust >= 56 ? 'I\u2019ve known them all night, and I couldn\u2019t tell you the name.' : 'We\u2019ve never had a controller on nights. It runs itself.');
@@ -41,7 +41,7 @@ export async function chapter5(g) {
     { id: 'rank', s: 'I\u2019m the duty controller. Get off my line, I\u2019ve a railway to run.', needs: 'bold', run: async g => { f.oncall = 'rank'; await g.say('gordon', 'Fine. Then I\u2019m sending somebody up there.', P); g.conf(3); } },
     { id: 'colleague', s: 'Don\u2019t ask me. Ask them.', u: 'Could you ask one of them?', if: g => g.team().length > 0, run: async g => {
       const u = [...g.team()].sort((a, b) => b.trust - a.trust)[0], ok = u.trust >= 52;
-      await g.say(u.id, ok ? { graham: 'Yes, we\u2019ve got a duty controller. They\u2019re sat right here. They\u2019ve been here all night.', priya: 'Of course there\u2019s a duty controller. I\u2019m looking at them. I can\u2019t think of the name, but does that matter? I don\u2019t think that it matters.', callum: 'Hello, sorry, yes, they\u2019re here. They\u2019re the only one of us who\u2019s been writing anything down.' }[u.id] : { graham: 'Couldn\u2019t say.', priya: 'A duty controller? I don\u2019t think we\u2019ve got one. Have we got one?', callum: 'Sorry, but I don\u2019t think that we\u2019ve got one.' }[u.id]);
+      await g.say(u.id, ok ? { graham: 'Yes, we\u2019ve got a duty controller. They\u2019re sat right here. Been here all night.', priya: 'Of course there\u2019s a duty controller. I\u2019m looking at them. I can\u2019t think of the name. Does that matter? I don\u2019t think that matters.', callum: 'Hello, sorry, yes, they\u2019re here. They\u2019re the only one of us who\u2019s been writing anything down.' }[u.id] : { graham: 'Couldn\u2019t say.', priya: 'A duty controller? I don\u2019t think we\u2019ve got one. Have we got one?', callum: 'Sorry, but I don\u2019t think we\u2019ve got one.' }[u.id]);
       if (ok) { f.oncall = 'vouch'; f.marked = u.id; await g.say('gordon', 'And who are you? Right. I\u2019ll put you down as saying so.', P); g.conf(3); } else { f.oncall = 'no'; g.setback(8, 'oncall'); } } }] });
 
   // ---- everything at once ----
@@ -178,10 +178,10 @@ async function names(g) {
   const own = async g => { for (let i = 0; i < 2; i++) { const t = await io.write('self', 'Write yourself back onto the rota. Your full name, and when you signed on.', g); if (t && N.matches(g.factKeys(29), t)) { g.heard([29]); if (s.book.length < 30 && !g.noted(29)) s.book.push({ text: t, t: s.t, ink: true }); return true; } await io.relief('notsaved', 'you', g); } return false; };
   const theirs = async g => { for (let i = 0; i < 2 && u.fading; i++) await g.rota(u.id); return !u.fading; };
   if (!u) { if (g.noted(29) || await own(g)) { f.nameless = false; f.names = 'mine'; g.conf(6); } f.youFade = false; io.sync(g); return; }
-  await g.say(u.id, { graham: 'I can see the desk through my hand.', priya: 'Am I still here? Are you still here? Only, I think that one of us isn\u2019t.', callum: 'Sorry, but I think that I\u2019m going. I think that you are as well.' }[u.id], { mood: 'scared' });
+  await g.say(u.id, { graham: 'I can see the desk through my hand.', priya: 'Am I still here? Are you? Only, I think one of us isn\u2019t.', callum: 'Sorry, but I think I\u2019m going. I think you are as well.' }[u.id], { mood: 'scared' });
   await g.decide({ id: 'names', kind: 'big', prompt: `Two names are fading: yours, and ${X.first}\u2019s. There\u2019s time to write one.`, options: [
     { id: 'mine', s: 'Write my own.', run: async g => { f.names = 'mine'; if (await own(g)) { f.nameless = false; f.youFade = false; io.sync(g); g.conf(4); } else g.conf(-9); await g.lose(u); } },
-    { id: 'theirs', s: `Write ${X.first}\u2019s.`, run: async g => { f.names = 'theirs'; if (await theirs(g)) { f.offRota = true; f.savedBy = u.id; g.trust(u, 12); await g.say(u.id, { graham: 'You wrote mine. Should\u2019ve written your own.', priya: 'You wrote me down? Why did you write me? What about you?', callum: 'You could\u2019ve written your own name. Why didn\u2019t you write yours?' }[u.id]); } else { g.conf(-6); await g.lose(u); } } },
+    { id: 'theirs', s: `Write ${X.first}\u2019s.`, run: async g => { f.names = 'theirs'; if (await theirs(g)) { f.offRota = true; f.savedBy = u.id; g.trust(u, 12); await g.say(u.id, { graham: 'You wrote mine. Should\u2019ve written your own.', priya: 'You wrote me down? Why me? What about you?', callum: 'You could\u2019ve written your own name. Why didn\u2019t you write yours?' }[u.id]); } else { g.conf(-6); await g.lose(u); } } },
     { id: 'both', s: `Mine\u2019s already written down. Write ${X.first}\u2019s.`, if: g => g.noted(29), facts: [29], run: async g => { f.names = 'both'; f.nameless = false; io.sync(g); if (!await theirs(g)) await g.lose(u); else g.conf(4); } }] });
   f.youFade = false; io.sync(g); io.music('night');
 }

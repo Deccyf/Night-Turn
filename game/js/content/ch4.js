@@ -23,14 +23,14 @@ export async function chapter4(g) {
 
   await g.pass(at('02:36'));
   s.power = 'emergency'; io.fx('blackout'); io.music('none'); io.sync(g); await io.wait(1400);
-  await g.say('graham', 'That\u2019s the mains gone, at [[02:36]]. The [[emergency lights]] are on battery. They\u2019ll do [[forty minutes]], if somebody\u2019s looked after them, and nobody has.', { facts: [23] });
+  await g.say('graham', 'That\u2019s the mains gone. [[02:36]]. We\u2019ve got [[emergency lights]], and they\u2019re on a battery. It\u2019ll do [[forty minutes]], if anybody\u2019s looked after it. Nobody\u2019s looked after it.', { facts: [23] });
   await g.say('priya', 'I\u2019m in the [[kitchen]]! I can\u2019t see a thing! There\u2019s only [[one door]], and I\u2019m standing right next to it, and I\u2019m not moving.', { facts: [24], fear: 10 });
   await g.you_('So [[Graham]]\u2019s at his [[desk]], [[Priya]]\u2019s in the [[kitchen]], and [[Callum]] went down the [[corridor]] for the printer. That\u2019s everybody.', '[[Graham]]\u2019s at his [[desk]], and [[Priya]]\u2019s in the [[kitchen]], and [[Callum]]\u2019s\u2026 in the [[corridor]]? Is that everybody?', '[[Graham]]\u2019s at his [[desk]]. Where\u2019s [[Priya]]? She\u2019s in the [[kitchen]]. And [[Callum]]. He\u2019s in the [[corridor]].', { facts: [28] });
-  await g.say('graham', 'I can get one breaker to hold till somebody\u2019s walked the panel. [[Breaker six]] is the [[control room lights]], four\u2019s the phones, and nine\u2019s the equipment room. Which one do you want?', { facts: [22] });
+  await g.say('graham', 'I can get one breaker to hold till somebody\u2019s walked the panel. [[Breaker six]]\u2019s the [[control room lights]], four\u2019s the phones, and nine\u2019s the equipment room. Which one d\u2019you want?', { facts: [22] });
   await g.decide({ id: 'breaker', kind: 'big', prompt: 'One breaker will hold.', options: [
-    { id: 'lights', s: 'Six. I want to see this room.', u: 'Six? The lights in here?', k: 'The lights. Please, the lights.', facts: [22], run: async g => { s.lights.control = true; s.phones = false; await g.say('graham', 'Breaker six it is, then. The phones are dead, though, so the depot\u2019s on its own.'); } },
-    { id: 'phones', s: 'Four. I\u2019m not losing the railway.', u: 'Four. I think we need the phones.', facts: [23], run: async g => { s.phones = true; await g.say('graham', 'Phones it is. Keep the calls short, because it\u2019s only a small battery.'); } },
-    { id: 'equip', s: 'Nine. Light the panel and fix the lot.', u: 'Nine, then you can see to fix the rest?', facts: [22, 23], run: async g => { s.lights.equip = true; s.phones = false; f.fast = true; await g.say('graham', 'That\u2019s sensible. Get somebody over there, and it\u2019ll go quicker, but the phones are dead till then.'); } }] });
+    { id: 'lights', s: 'Six. I want to see this room.', u: 'Six? The lights in here?', k: 'The lights. Please, the lights.', facts: [22], run: async g => { s.lights.control = true; s.phones = false; await g.say('graham', 'Breaker six, then. That\u2019s the phones dead, mind, so the depot\u2019s on its own.'); } },
+    { id: 'phones', s: 'Four. I\u2019m not losing the railway.', u: 'Four. I think we need the phones.', facts: [23], run: async g => { s.phones = true; await g.say('graham', 'Phones it is. Keep it short, it\u2019s only a little battery.'); } },
+    { id: 'equip', s: 'Nine. Light the panel and fix the lot.', u: 'Nine, then you can see to fix the rest?', facts: [22, 23], run: async g => { s.lights.equip = true; s.phones = false; f.fast = true; await g.say('graham', 'Sensible. Get somebody over there, and it\u2019ll go quicker. The phones are dead till then, though.'); } }] });
   io.sync(g); if (f.tea && s.units[f.tea].active) g.fear(f.tea, -14);
   await g.decide({ id: 'torch', prompt: 'There\u2019s one torch in the cabinet.', options: [
     { id: 'you', s: 'I\u2019ll take it', run: () => { s.torch = 'you'; } }, { id: 'graham', s: 'Give it to Graham', run: async g => { s.torch = 'graham'; g.trust('graham', 6); await g.say('graham', 'Ta. Let\u2019s hope there\u2019s nothing to point it at.'); } },
@@ -81,7 +81,7 @@ function setup(g) {
       else {
         const r = { 6: 'control', 9: moved ? 'kitchen' : 'equip', 2: 'corridor' }[id]; s.lights[r] = true; s.flick[r] = 0; if (r === 'control') f.walked = true;
         await g.io.relief('lightson', r, g);
-        if (id === '9' && moved) { g.setback(5); await g.say('graham', 'That\u2019s lit the kitchen. The label said it was the control room, so the label\u2019s wrong.', { mood: 'cold' }); }
+        if (id === '9' && moved) { g.setback(5); await g.say('graham', 'That\u2019s lit the kitchen. It said control room on the label. So that\u2019s a lie.', { mood: 'cold' }); }
         else { g.fearAll(-10); g.conf(2); }
       }
     }, { who: u.id });
@@ -155,7 +155,7 @@ function events(g) {
     await g.decide({ id: 'callum', kind: 'big', prompt: 'Callum isn\u2019t moving.', options: [
       { id: 'go', s: 'I\u2019m coming to get you.', u: 'Stay there. I\u2019ll come. I\u2019m coming.', run: async g => {
         const far = g.roomOf(P('callum')) !== 'control'; await g.walkTo('you', near(g, P('callum'))); g.you.ready = s.t + 9; g.fear('callum', -70); g.trust('callum', 26);
-        await g.say('callum', far ? 'You came. You came all the way down here. Sorry.' : 'You came over. Sorry. I thought that there was somebody standing behind me.'); } },
+        await g.say('callum', far ? 'You came. You came all the way down here. Sorry.' : 'You came over. Sorry. I thought there was somebody standing behind me.'); } },
       { id: 'priya', s: 'Priya, you\u2019re closest. Bring him in.', u: 'Priya? Could you get him?', if: g => P('priya').active && !g.frozen(P('priya')), run: async g => {
         await g.walkTo('priya', near(g, P('callum'))); g.fear('callum', -45); g.fear('priya', 24); P('priya').ready = s.t + 6;
         await g.say('priya', 'I\u2019ve got him, he\u2019s all right. Who\u2019s that behind him, though? Is that a coat? Tell me that\u2019s a coat.', { mood: 'scared' }); f.priyaSaw = true; if (s.relief.room !== 'roof') io.fx('mark', s.relief.room); } },
@@ -176,7 +176,7 @@ function events(g) {
       { id: 'now', s: 'Go now. Get home to her.', u: 'Go now, if you want. Go on.', run: async g => {
         await g.say('you', 'I\u2019ve sent [[Priya]] [[home]].', { facts: [26] }); await g.walkTo('priya', 'landing'); await g.say('priya', 'Twelve, thirteen, fourteen. Night! Who\u2019s that down there? Oh. Night to you as well.');
         P('priya').active = false; f.priyaHome = true; if (s.torch === 'priya') s.torch = null; g.io.sync(g); } },
-      { id: 'five', s: 'Five o\u2019clock. That\u2019s a promise.', u: 'Five? Five should be all right. I promise.', run: async g => { await g.say('you', '[[Priya]] goes at [[05:00]]. I [[promised]].', { facts: [26] }); g.trust('priya', 14); g.fear('priya', -10); } },
+      { id: 'five', s: 'Five o\u2019clock. That\u2019s a promise.', u: 'Five? Five should be all right. I promise.', run: async g => { await g.say('priya', 'Thank you. I\u2019m holding you to that.'); await g.say('you', '[[Priya]] goes at [[05:00]]. I [[promised]].', { facts: [26] }); g.trust('priya', 14); g.fear('priya', -10); } },
       { id: 'stay', s: 'I need you till six. I\u2019m sorry.', u: 'I don\u2019t think I can spare you. Sorry.', run: async g => { await g.say('you', '[[Priya]] [[stays]] till six.', { facts: [26] }); g.trust('priya', -8); await g.say('priya', 'No, it\u2019s fine. I wasn\u2019t really expecting a yes.'); } },
       { id: 'lie', s: 'The road\u2019s flooded. Nobody\u2019s going anywhere.', u: 'I think the road\u2019s flooded?', lie: true, run: async g => { await g.say('you', 'Told [[Priya]] the [[road\u2019s flooded]].', { facts: [26] }); f.priyaLie = true; await g.say('priya', 'Is it flooded? It wasn\u2019t when I looked.'); } }] });
   });
@@ -192,7 +192,7 @@ function events(g) {
     // Your own notes, read out by nobody. If there's nothing in the book, it says so.
     const own = s.book.filter(n => !n.struck).map(n => n.text), a = own.length ? [own[0], own[Math.floor(own.length / 2)], own[own.length - 1]].filter((x, i, l) => l.indexOf(x) === i) : ['Nothing has been written down', 'Nothing has been written down'];
     await g.say(null, `This is a staff announcement. ${a.join('. ')}. Thank you.`, { style: 'tannoy', quiet: true, nobody: true, wrong: true });
-    const u = P('callum').active ? 'callum' : g.team()[0]?.id; if (u) await g.say(u, u === 'callum' ? 'That wasn\u2019t me. I haven\u2019t touched the speakers. What was it reading out?' : u === 'graham' ? 'That\u2019s your notebook. That\u2019s what you\u2019ve written, said out loud.' : 'Who\u2019s doing that? Is that Callum? It sounds like Callum, but that isn\u2019t Callum.', { mood: 'scared' });
+    const u = P('callum').active ? 'callum' : g.team()[0]?.id; if (u) await g.say(u, u === 'callum' ? 'That wasn\u2019t me. I haven\u2019t touched the speakers. What was it reading out?' : u === 'graham' ? 'That\u2019s your notebook. It\u2019s reading out your notebook.' : 'Is that Callum? That sounds like Callum. That\u2019s not Callum.', { mood: 'scared' });
     g.fearAll(6); g.conf(-2);
   });
   g.when('03:07', '', twoPriyas);

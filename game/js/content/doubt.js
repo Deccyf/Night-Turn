@@ -40,7 +40,7 @@ export async function wordForWord(g) {
   for (let asked = false; ;) {
     const r = await g.decide({ id: 'wordlast', pure: true, prompt: 'There\u2019s one more line at the bottom of the page. She\u2019s got her thumb over it.', options: [{ id: 'read', s: 'Read it to me.' }, { id: 'dont', s: 'Don\u2019t read it to me.' }, ...(!asked && mates(g).length ? [{ id: 'ask', s: 'What do the rest of you remember?' }] : [])] });
     if (r === 'ask') { asked = true; await one(g, mates(g)[0].id, { graham: 'Quiet night. It\u2019s all in your notebook.', priya: 'I remember what\u2019s in the notebook. Is there anything that isn\u2019t in the notebook?', callum: 'I remember everything that\u2019s in the notebook. I can\u2019t think of anything that isn\u2019t.' }); continue; }
-    page.push(c); await g.say('joan', r === 'read' ? `\u201c${clock(c.t)}. Goes home.\u201d It doesn\u2019t say who.` : 'All right, I won\u2019t. It does say that you\u2019d say that.', { mood: 'unsure' }); break;
+    page.push(c); await g.say('joan', r === 'read' ? `\u201c${clock(c.t)}. Goes home.\u201d It doesn\u2019t say who.` : 'All right, I won\u2019t. It does say you\u2019d say that.', { mood: 'unsure' }); break;
   }
   await g.pass(c.t - 1); await g.say('joan', 'There\u2019s a space at the bottom for your name. Sign it, and the day\u2019s mine.');
   const r = await g.decide({ id: 'wordsign', pure: true, prompt: 'It\u2019s a good log. It\u2019s neat, and it\u2019s clear, and everybody in it did their best.', options: [{ id: 'sign', s: 'Sign it.' }, { id: 'no', s: 'I\u2019m not signing that. That isn\u2019t my night.' }] });
@@ -77,11 +77,11 @@ export async function nobodyRang(g) {
     await g.say('wendy', `Saltry panel. At last. I have rung you ${N} times tonight, Control, and nobody has picked up. I have been running this railway by myself.`, P);
     await one(g, 'graham', { graham: 'Well? Is there anybody on it?', priya: 'Is there somebody there? What are they saying?', callum: 'Is there somebody on it? What do they want?' });
     const w = await g.decide({ id: 'rangwho', pure: true, prompt: 'They\u2019re waiting for you to say something. So is she.', options: [{ id: 'wendy', s: 'It\u2019s Wendy. She says she\u2019s been ringing us all night.' }, { id: 'none', s: 'No. There\u2019s nobody there.' }] });
-    if (w === 'wendy') await one(g, 'priya', { priya: 'Who\u2019s Wendy? I don\u2019t think that we know a Wendy.', graham: 'Who\u2019s Wendy?', callum: 'Sorry. Who\u2019s Wendy?' }, { mood: 'unsure' }); else await g.say('wendy', 'I heard that, Control.', P);
+    if (w === 'wendy') await one(g, 'priya', { priya: 'Who\u2019s Wendy? I don\u2019t think we know a Wendy.', graham: 'Who\u2019s Wendy?', callum: 'Sorry. Who\u2019s Wendy?' }, { mood: 'unsure' }); else await g.say('wendy', 'I heard that, Control.', P);
   } else { io.fx('ring', 'desk'); await io.wait(1900); await one(g, 'callum', { callum: 'Is somebody going to get that?', priya: 'Is nobody going to answer that?', graham: 'Somebody answer that phone.' }); io.caption('it stops just as you reach for it', 'dark'); await io.wait(1700); }
   s.visitors = []; io.fx('doorsteps'); await g.comeIn('joan'); await g.pass(Math.max(s.t, at('06:00'))); s.dawn = 1; io.sync(g); await io.wait(500);
   await g.say('joan', 'Morning, all. I rang you at four o\u2019clock, to see if anybody wanted a bacon roll, and it was engaged. It\u2019s been engaged all night.'); await io.wait(900);
-  return { text: `The phone log says that nobody rang. You remember ${N} calls.` };
+  return { text: `The phone log says nobody rang. You remember ${N} calls.` };
 }
 
 // ---------- NIGHT FOUR: DAYS OFF ----------
@@ -89,7 +89,7 @@ export async function nobodyRang(g) {
 export async function daysOff(g) {
   const s = g.s, io = g.io, off = s.early?.off, T = mates(g)[0]?.id || 'you'; if (!io.day) return { time: '08:40' };
   await io.day({ on: true, time: 'Day one', light: 0.7, text: 'You sleep for eleven hours. Nobody knocks, and nobody rings.' });
-  await io.day({ text: 'You put the kettle on. It takes eight minutes. You\u2019d have said that it usually takes three.' });
+  await io.day({ text: 'You put the kettle on. It takes eight minutes. You\u2019d have said it usually takes three.' });
   const a = await io.day({ light: 1, text: 'It\u2019s a nice afternoon, and there\u2019s nothing you have to do. You\u2019d forgotten what that was like.', options: [{ id: 'walk', text: 'Go out for a walk.' }, { id: 'sit', text: 'Sit in the garden.' }] });
   await io.day({ text: a === 'walk' ? 'You walk as far as the station, and you watch a train go out. It\u2019s on time. It\u2019s nothing to do with you.' : 'You sit out until it gets cold. Somebody\u2019s got a radio on, a few gardens down. You can\u2019t make out the words, but you keep trying.' });
   await io.day({ time: 'Day two', light: 0.85, text: { sea: 'You go to the seaside, like you said you would. You count the stations on the way home. There are six.', shed: 'You start on the shed, like you said you would. You mark it out on the grass with string. Then you stand back, and you\u2019ve marked out four desks.', nothing: 'You do nothing, very slowly, like you said you would. At ten to five, you look up, because it\u2019s gone quiet.' }[off] || 'You tidy the house. It\u2019s tidy already. You do it again, and you write down what time you finished.' });

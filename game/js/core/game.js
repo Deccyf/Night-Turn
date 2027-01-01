@@ -157,6 +157,7 @@ export class Game {
     if (d.quiet || !this.you.active || /^(when_|o_|out_|self|seat|tea$|awake)/.test(d.id) || DOING.test(text) || !/[a-z]{2}/.test(text)) return;
     this.said_ = text; if (text.split(' ').length > 4) this.s.said.push({ who: 'you', text, style: 'speech', facts: [] }); await this.io.voice?.(text, this);
   }
+  here(id) { const u = this.unit(id); return !!u && u.active && !u.outside && !u.lured; } // somebody who's about, and could chip in
   you_(s, u, k, o) { return this.say('you', { s, u: u ?? s, k: k ?? u ?? s }, o); }
 
   // options: [{id, s, u, k, needs:'bold'|'calm', facts:[], lie, own, contra:factId, run}]

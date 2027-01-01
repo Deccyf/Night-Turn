@@ -164,20 +164,20 @@ const CHANGE = {
   9: ['It\u2019s got unit twelve down as the failed train now.', 'So was it unit twelve that failed? Was it?'],
   11: ['It says half five for the points now. Was it half five?', 'Half five for the points? Who said half five?'],
   12: ['Ellen\u2019s down to finish at quarter past two. That can\u2019t be right, can it?', 'Ellen\u2019s down to finish at quarter past two. She isn\u2019t allowed to drive till quarter past two.'],
-  16: ['It says it asked for road four. I thought it was\u2026 no. It says four.', 'Did it ask for road four? I didn\u2019t think that it was road four.'],
-  31: ['The points are showing secured again.', 'Aren\u2019t the points released? I thought that they were released.'],
+  16: ['It says it asked for road four. I thought it was\u2026 no. It says four.', 'Did it ask for road four? I didn\u2019t think it was road four.'],
+  31: ['The points are showing secured again.', 'Aren\u2019t the points released? I thought they were released.'],
   35: ['Unit sixteen\u2019s down as released at 05:21. Is that what he told us?', 'This says unit sixteen was released at 05:21. Was it?'],
 };
 async function changed(g, who, all) {
   const s = g.s, list = s.altered.filter(f => !g.noted(f) && CHANGE[f] && !(s.shown ||= []).includes(f)), n = list.slice(0, all ? 3 : 1);
-  if (!n.length) { await g.say(who, g.vary('same' + who, who === 'callum' ? ['I don\u2019t think that anything\u2019s changed. I\u2019ve looked twice.', 'No, it all matches. I\u2019d tell you if it didn\u2019t.', 'It’s all the same as it was. I’m nearly sure that it is.'] : ['Nothing\u2019s changed, not that I can see.', 'I\u2019ve had a look, and there\u2019s nothing different.', 'It\u2019s the same as it was before. I don\u2019t like it, but it\u2019s the same.'])); return; }
+  if (!n.length) { await g.say(who, g.vary('same' + who, who === 'callum' ? ['I don\u2019t think that anything\u2019s changed. I\u2019ve looked twice.', 'No, it all matches. I\u2019d tell you if it didn\u2019t.', 'It’s all the same as it was. I’m nearly sure it is.'] : ['Nothing\u2019s changed, not that I can see.', 'I\u2019ve had a look, and there\u2019s nothing different.', 'It\u2019s the same as it was before. I don\u2019t like it, but it\u2019s the same.'])); return; }
   for (const f of n) { s.shown.push(f); await g.say(who, CHANGE[f][who === 'callum' ? 0 : 1], { quiet: true }); }
   g.conf(1);
 }
 // What they say when Priya asks a favour.
 const OBLIGE = {
   graham: ['Go on, then. Since you asked nicely.', 'That\u2019s another one you owe me.', 'I\u2019m getting up. I\u2019m not running.'],
-  callum: ['Yeah, okay. I don\u2019t mind.', 'Okay. You always say that it\u2019s the last one.', 'I was just about to sit down. No, it\u2019s fine. I\u2019ll go.'],
+  callum: ['Yeah, okay. I don\u2019t mind.', 'Okay. You always say it\u2019s the last one.', 'I was just about to sit down. No, it\u2019s fine. I\u2019ll go.'],
 };
 // What somebody says when you've spoken to the whole room. The second list is for when you sounded as bad as they feel.
 const HEARD = {

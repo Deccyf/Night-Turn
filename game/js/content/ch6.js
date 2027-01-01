@@ -19,7 +19,7 @@ export async function chapter6(g) {
   else { await g.say('wendy', 'Saltry panel. I am expecting your first train, Control. I should like it to be on time.', P); }
   await io.map('room', g);
   s.todo = [...(f.points ? [] : [{ id: 'points', text: 'Get the points released' }]), ...(f.ready ? [] : [{ id: 'six', text: 'Get 016 ready' }]), ...(f.driver ? [] : [{ id: 'drv', text: 'Find a driver' }]), { id: 'out', text: 'Get the 05:48 out' }];
-  if (some()) await g.say(some().id, { graham: 'There\u2019s three quarters of an hour to go, and then it\u2019s somebody else\u2019s railway.', priya: 'It\u2019s very quiet, isn\u2019t it? Nobody say that it\u2019s quiet.', callum: 'I\u2019ve written a good morning announcement. It just says good morning. I\u2019m quite proud of it.' }[some().id]);
+  if (some()) await g.say(some().id, { graham: 'There\u2019s three quarters of an hour to go, and then it\u2019s somebody else\u2019s railway.', priya: 'It\u2019s very quiet, isn\u2019t it? Nobody say it\u2019s quiet.', callum: 'I\u2019ve written a good morning announcement. It just says good morning. I\u2019m quite proud of it.' }[some().id]);
 
   // It isn't gone. It has a turn at one minute to six, and it's waiting for it.
   s.relief.on = true; s.relief.room = 'roof'; s.relief.held = 1e8; s.relief.next = at('05:59'); hooks(g);

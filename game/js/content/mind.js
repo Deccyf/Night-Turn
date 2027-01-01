@@ -72,7 +72,7 @@ export const habit = (g, k, n = 1) => { const h = g.s.hab ||= { book: 0, phone: 
 export const leaned = g => Object.entries(g.s.hab || { book: 1 }).sort((a, b) => b[1] - a[1])[0][0];
 export async function itLearns(g) {
   const s = g.s, f = s.flags, io = g.io, u = g.team().find(u => !g.frozen(u) && !u.fading), it = leaned(g); f.leaned = it;
-  if (u) await g.say(u.id, { graham: 'I\u2019ve worked it out. It goes for whatever you lean on. That\u2019s how it got the last one. He was always on the phone.', priya: 'Have you noticed what it goes for? It goes for whatever you use the most. So what have you been using the most?', callum: 'Sorry, but I think that it\u2019s been watching what we do. I think it goes for whatever you do the most.' }[u.id]);
+  if (u) await g.say(u.id, { graham: 'I\u2019ve worked it out. It goes for whatever you lean on. That\u2019s how it got the last one. He was always on the phone.', priya: 'Have you noticed what it goes for? It goes for whatever you use the most. So what have you been using the most?', callum: 'Sorry, but I think it\u2019s been watching what we do. I think it goes for whatever you do the most.' }[u.id]);
   else await g.say('you', 'It goes for whatever I lean on, and it\u2019s had all night to watch me.');
   const lock = (k, until) => { (s.lock ||= {})[k] = at(until); };
   const r = await g.decide({ id: 'lean', kind: 'big', prompt: 'What have you leaned on tonight? Whatever it is, put it down till ten to five.', options: [
