@@ -1,0 +1,10 @@
+{
+  // This isn't the game. It's the receiver for the play logs (tools/inbox/worker.js), and Cloudflare puts it up again by itself after every push.
+  // The game itself lives on GitHub Pages and doesn't need this file. Cloudflare makes the database the first time, so there's no id in here.
+  "name": "night-turn",
+  "main": "tools/inbox/worker.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [{ "binding": "DB", "database_name": "night-turn-logs" }]
+}
