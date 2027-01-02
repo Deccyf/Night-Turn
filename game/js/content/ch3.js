@@ -58,17 +58,17 @@ export async function chapter3(g) {
   else { await io.map('line', g, 2); await g.say('dez', 'Funny thing, boss. I\u2019ve just caught meself holding on to unit [[oh-oh-four]], like it was a dog. It\u2019s all right. It\u2019s still here, on [[road seven]].', { ...P, facts: [17], quiet: true }); await io.map('room', g); g.conf(3); }
 
   g.when('01:49', '', g => nobodyAgrees(g));
-  g.when('01:58', '', async g => {
+  g.when('02:03', '', g => denial(g));
+  // One of these tonight, and the other one another night.
+  g.some(1, [['01:58', async g => {
     await g.say('callum', 'Do I put unit nineteen in the log? Only, the log\u2019s official, so if I put it in there, it\u2019s real.');
     await g.decide({ id: 'logz', prompt: 'Unit 368 019. Callum\u2019s waiting, with the log open.', options: [
       { id: 'log', s: 'Put it in the log.', run: async g => { f.logz = 'log'; g.trust('callum', 3); await g.say('callum', 'Okay. It\u2019s in. So that\u2019s real now.'); } }, { id: 'book', s: 'No. I\u2019ll keep it in my notebook.', run: async g => { f.logz = 'book'; await g.say('callum', 'Good. I didn\u2019t want to be the one who typed it.'); } }] });
-  });
-  g.when('02:03', '', g => denial(g));
-  g.when('02:09', '', async g => {
+  }], ['02:09', async g => {
     io.fx('radio'); await g.decide({ id: 'again', prompt: 'The radio light is flashing. 5Z19 is calling again.', options: [
       { id: 'up', s: 'Answer it.', run: async g => { f.fed = true; const mine = [...s.said].reverse().find(l => l.who === 'you' && l.text.length < 60)?.text || 'Control.'; await z(mine, { quiet: true }); if (s.t < s.listen) await g.say('callum', 'Sorry, I can\u2019t hear anybody breathing on that line. It\u2019s just the words.'); g.conf(-2); g.fearAll(4); } },
       { id: 'ring', s: 'Let it flash.', run: async g => { g.fearAll(11); await g.say('priya', 'Is it going to do that all night? It is, isn\u2019t it? Oh, brilliant.'); } }] });
-  });
+  }]]);
   g.when('02:13', '', async g => {
     await g.say('dez', 'Boss, can I shuffle unit [[sixteen]] over onto [[road three]], ready for the first train? It\u2019s the only one that doesn\u2019t smell.', { ...P, facts: [27] });
     await g.decide({ id: 'berth', prompt: 'Dez wants to move 368 016.', options: [

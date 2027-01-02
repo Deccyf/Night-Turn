@@ -43,6 +43,14 @@ export const GateUI = {
     const box = $('visit'), s = this.g?.s, l = (s?.visit || []).filter(e => !e.hide); if (!box) return; box.hidden = !l.length || this.bookMode !== 'note'; if (box.hidden) return; const n = l.length + 1;
     box.innerHTML = `<h3>Signing-in book</h3><ol>${l.map(e => `<li><span class="nm">${esc(e.id === 'you' ? s.name : e.name)}</span><time>${clock(e.t)}</time><time class="out">${e.out != null && !e.alone ? clock(e.out) : '\u2013'}</time></li>`).join('')}${s.part >= 10 && s.flags.lineNo ? `<li class="none"><span class="nm">${s.flags.named ? 'Keith Tarrow' : ''}</span><time>21:46</time><time class="out">${s.flags.named ? clock(Math.max(s.t, 424)) : ''}</time></li>` : ''}</ol>`;
   },
+  // The same book, big, when it's what everybody's looking at. What you decide gets written in it while you watch.
+  async ledger(g, o) {
+    let d = $('ledger'); if (!o) { if (!d) return; d.classList.add('off'); document.body.classList.remove('ledger'); await sleep(320); d.remove(); return; }
+    const s = g.s, f = s.flags, l = (s.visit || []).filter(e => !e.hide), fresh = !d; if (fresh) { d = document.createElement('div'); d.id = 'ledger'; $('game').append(d); document.body.classList.add('ledger'); this.hideLine?.(0); this.snd.burst(700, 0.18, 0.1); this.snd.burst(1400, 0.1, 0.05, 0.12); }
+    const row = (i, nm, t, out, c = '') => `<li class="${c}"><i>${i}</i><span>${nm}</span><time>${t}</time><time class="o">${out}</time></li>`, w = e => o.mark && e.n === o.at ? ' fresh' : '';
+    d.innerHTML = `<h3>Signing-in book</h3><div class="hd"><i></i><span>Name</span><span>In</span><span>Out</span></div><ol>${l.map((e, i) => row(i + 1, esc(e.id === 'you' ? s.name : e.name), clock(e.t), e.put === 'gone' ? clock(e.wroteAt ?? s.t) : e.put === 'here' ? 'still here' : e.put === 'never' ? '' : e.out != null && !e.alone ? clock(e.out) : '', `${e.n === o.at ? 'on' : ''}${e.put ? ' ' + e.put : ''}${w(e)}`)).join('')}${f.lineNo && o.blank ? row(l.length + 1, f.named ? 'Keith Tarrow' : o.blank === 'mine' ? esc(s.name) : '', '21:46', '', `on odd ${o.blank === true ? '' : o.blank}${o.blank !== true ? ' fresh' : ''}`) : ''}</ol>`;
+    d.querySelector('li.on')?.scrollIntoView({ block: 'nearest' }); if (o.mark) { if (o.mark === 'never') this.snd.burst(2400, 0.5, 0.05); else this.snd.pen(); await sleep(1100); } else await sleep(fresh ? 420 : 160);
+  },
   gateFx(n, x) {
     const S = this.snd, sc = this.sc; const buzz = at => { S.tone(196, 0.5, 0.09, 'sawtooth', at); S.tone(98, 0.5, 0.07, 'square', at); S.burst(900, 0.5, 0.03, at); };
     if (n === 'buzz') { buzz(0); if (x === 2) buzz(0.85); this.caption(x === 2 ? 'the gate bell. twice' : 'the gate bell', 'soft'); sc.fx.crunch = 0.15; setTimeout(() => { sc.fx.crunch = 0; }, 160); }

@@ -204,7 +204,7 @@ function events(g) {
     if (s.power !== 'emergency') return;
     s.power = 'off'; io.fx('batterydead'); io.sync(g); await io.wait(900); g.fearAll(g.noted(23) ? 4 : 16);
     const u = P('graham').active ? 'graham' : g.team()[0]?.id; if (u === 'graham') await g.say('graham', 'And that\u2019s the battery gone.'); await g.chat(['priya', 'callum'], [['priya', 'Who\u2019s breathing like that?', '~'], ['callum', 'That\u2019s me. Sorry.', '~']]);
-    if (!g.noted(23)) g.conf(-4);
+    if (!g.noted(23)) { g.conf(-4); g.because('The emergency lights died, and nobody was ready for it', 23); }
     for (const r in s.lights) s.flick[r] = 1; s.relief.next = Math.min(s.relief.next, s.t + (g.noted(23) ? 3 : 1));
   }, { sharp: true });
   g.when('03:20', '', async g => {

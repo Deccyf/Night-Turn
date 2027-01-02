@@ -1,5 +1,6 @@
 // CHAPTER 2. 23:30 LAST TRAINS
 import { at } from '../core/game.js';
+import { nip } from './chat.js';
 const P = { style: 'phone' };
 
 export async function chapter2(g) {
@@ -48,7 +49,7 @@ export async function chapter2(g) {
       { id: 'graham', s: 'Graham\u2019s got a point. Leave it.', run: async g => { g.trust('graham', 11); g.trust('priya', -8); await g.say('priya', 'Fine. I\u2019m leaving it. Look at me, leaving it.', { mood: 'cold' }); } },
       { id: 'priya', s: 'Priya\u2019s got a point. Leave it.', run: async g => { g.trust('priya', 11); g.trust('graham', -8); await g.say('graham', 'Right you are.', { mood: 'cold' }); } },
       { id: 'both', s: 'You can have this out in the car park at six. Not now.', needs: 'bold', run: async g => { g.trust('priya', 4); g.trust('graham', 4); g.conf(2); await g.say('graham', 'Fair enough.'); await g.say('priya', 'He started it.', { auto: 'quip' }); } }] });
-  }, { wait: () => !f.ashingDone, by: at('00:16') });
+  }, { wait: () => !f.ashingDone, by: at('00:16'), spare: true }); // only if it isn't a busy one
   g.when('23:58', '', async g => {
     f.points0 = true; io.fx('ring', 'desk');
     await g.say('wendy', 'Saltry panel. It is not good news, I am afraid. My [[points]] at [[Saltry Junction]] have failed, and I have [[secured]] them for the main line until [[04:30]]. Nothing moves in or out of Eastmere until then.', { ...P, facts: [11] });
@@ -81,6 +82,8 @@ export async function chapter2(g) {
 
   // after everyone's gone
   await g.goal('Look after things until you\u2019re relieved');
+  if (s.t < at('00:28') && g.here('graham') && g.here('priya') && g.here('callum')) { await g.pass(Math.max(s.t, at('00:20'))); await g.say('graham', 'Right. I\u2019m off down the stairs for a minute.');
+    if (await nip(g, 'graham', 5, g => g.chat(['callum', 'priya'], [['callum', 'Where\u2019s he gone?'], ['priya', 'He\u2019s had three coffees, Callum. Where do you think he\u2019s gone?'], ['callum', 'Oh.', '~']]))) await g.say('graham', 'There\u2019s no paper in the left-hand one. I\u2019m only telling you so that nobody gets a surprise.'); }
   await g.pass(Math.max(s.t, at('00:34')));
   if (f.ashing !== 'assist') {
     await g.say('ellen', (got ? 'I’m at Merrowby. ' : '') + 'They\u2019ve all gone home, so it\u2019s just me and the train now. Would you mind if I sat in the waiting room? There\u2019s a heater in there.', P);

@@ -23,7 +23,7 @@ import { lastOfFour, outOfOrder } from './content/n4a.js';
 import { theMessage, sixOClock } from './content/n4b.js';
 
 const mem = { get(k) { try { return JSON.parse(localStorage.getItem('nightturn.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('nightturn.' + k, JSON.stringify(v)); } catch { /* no storage here: the game still plays */ } } };
-const set = { difficulty: 'normal', text: 100, instant: 0, flow: 0, captions: 1, scares: true, woozy: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1, flash: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0, quality: 'high', volume: 70, music: 1, ...mem.get('settings') };
+const set = { difficulty: 'normal', text: 100, instant: 0, flow: 0, pencil: 1, captions: 1, scares: true, woozy: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1, flash: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0, quality: 'high', volume: 70, music: 1, ...mem.get('settings') };
 const canvas = document.getElementById('c');
 let scene; const bar = document.getElementById('bar0');
 loadFaces();
@@ -87,9 +87,11 @@ ui.onEnd = id => { if (window.__nt.g) remember(window.__nt.g, id); mem.set('save
 ui.total = TOTAL; const title = n => `Night ${WORD[nightOf(n)]}, chapter ${n - FIRST[nightOf(n)] + 1}: ${NIGHT[n - 1][1]}`;
 // Plays until it ends, or until you leave from Settings. Leaving gives null.
 async function sitting(g, played) { const r = await Promise.race([played.then(x => x ?? true), new Promise(res => { ui.goHome = () => res(null); })]); ui.goHome = null; if (!r) { g.dead = true; ui.clearAll(); window.__nt.g = null; } return r; }
+// Nobody's log goes anywhere until they've been told about it. New people see it on the rota, and anybody who's already signed on sees the rota again.
+const asked = () => !ui.canSend() || set.send != null;
 // The early turn before the nights. It's never saved: you either work it or you don't, and Maureen notices.
 async function day() {
-  const name = mem.get('name') || await ui.name('', true); if (!name) return; mem.set('name', name); const g = new Game(ui.session(), { difficulty: 'easy', scares: false, name }); window.__nt.g = g; ui.hinted = { notes: 1, turn: 1, trust: 1, light: 1 };
+  const name = asked() && mem.get('name') || await ui.name(mem.get('name') || '', true); if (!name) return; mem.set('name', name); const g = new Game(ui.session(), { difficulty: 'easy', scares: false, name }); window.__nt.g = g; ui.hinted = { notes: 1, turn: 1, trust: 1, light: 1 };
   const r = await sitting(g, earlyTurn(g)); ui.clearAll(); window.__nt.g = null; const was = mem.get('early');
   if (!r) { if (!was) mem.set('early', { left: true }); return; } mem.set('early', { done: true, ...r, peg: r.peg || !!was?.peg }); // working it again never undoes anything
   await ui.end(`<div class="fin"><time>14:00</time><h2>Four days off</h2><p>You know how it works now. The nights are different.</p></div><div class="log"><h3>Worth remembering</h3><ol><li>Once somebody\u2019s stopped talking, you can\u2019t hear it again.</li><li>If it matters, write it down. Thirty lines a night.</li><li>Nothing happens while you\u2019re choosing. Then you carry on, and it does.</li><li>Calm people down before you need them.</li><li>Look at the camera and The Line now and then.</li></ol></div>`);
@@ -110,11 +112,12 @@ async function start() {
     if (c === 'other') { mem.set('been', { seen: 1 }); await ui.notYours(); continue; }
     if (c === 'cont' || c === 'back') {
       let n = sv?.at, json = sv?.json; if (c === 'back') { n = +await menuList('Which chapter?', chs.map(k => ({ id: k, name: title(+k) }))); if (!n) continue; json = mem.get('chapters')[n]; }
+      if (!asked()) { const a = await menuList('Tell the person who made this how you get on? That\u2019s your name on the rota, your scores, how long you play, what you pick, and how well it runs. You can change your mind in Settings.', [{ id: 'yes', name: 'Yes, that\u2019s fine' }, { id: 'no', name: 'No thanks', text: 'Nothing gets sent' }]); if (!a) continue; ui.tellThem(a === 'yes'); }
       const g = Game.load(ui.session(), json); g.setDifficulty(set.difficulty); g.opts.scares = set.scares; ui.hinted = {}; await sitting(g, night(g, n)); continue;
     }
     const n = +String(c).slice(1), last = past[n - 1]; if (!n) continue;
     if (sv && await menuList(`You\u2019re part way through ${title(sv.at)}. If you start a night now, you\u2019ll lose your place.`, [{ id: 'go', name: `Start Night ${WORD[n]}`, text: 'From the beginning' }], true) !== 'go') continue; // one wrong click shouldn't cost anybody half a night
-    const name = n > 1 ? last?.name || n1?.name || mem.get('name') || await ui.name() : await ui.name(mem.get('name')); if (!name) continue; mem.set('name', name); const g = new Game(ui.session(), { difficulty: set.difficulty, scares: set.scares, name });
+    const was = last?.name || n1?.name || mem.get('name'), name = n > 1 ? asked() && was || await ui.name(was) : await ui.name(mem.get('name')); if (!name) continue; mem.set('name', name); const g = new Game(ui.session(), { difficulty: set.difficulty, scares: set.scares, name });
     if (n > 1) { g.s.night = n; g.s.before = chain(past, n - 1); } g.s.early = mem.get('early') || { done: false }; ui.hinted = {}; await sitting(g, night(g, FIRST[n]));
   }
 }

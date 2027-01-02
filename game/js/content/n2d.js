@@ -17,9 +17,12 @@ export async function signingOut(g) {
   // the gaps in the book
   const T = any(); await g.say(T || 'you', T ? { graham: 'Check the book. There are gaps in it.', priya: 'Have you seen the book? We didn\u2019t sign everybody out. Who did we miss?', callum: 'Um, the book\u2019s got gaps in it. There\u2019s people who came in and didn\u2019t go out. On paper, I mean.' }[T] : 'There are gaps in the book.');
   f.miss = 0; const G_ = book(g).filter(e => e.guest && !e.hide), odd = G_.filter(e => e.false || e.unseen || e.alone || !e.gone), rest = G_.filter(e => !odd.includes(e)), ask = [...odd, ...rest.sort(() => g.rnd() - .5)].slice(0, Math.max(3, Math.min(4, odd.length + 1)));
+  await io.ledger?.(g, {}); let k_ = 0;
   for (const e of ask.sort((a, b) => a.n - b.n)) {
-    const nm = PEOPLE[e.id].first, two = G_.filter(x => x.id === e.id).length > 1, r = await g.decide({ id: 'out_' + e.n, prompt: `${e.name}. In at ${clock(e.t)}. There\u2019s no time next to it.`, pure: true, options: [
+    await io.ledger?.(g, { at: e.n });
+    const nm = PEOPLE[e.id].first, two = G_.filter(x => x.id === e.id).length > 1, r = await g.decide({ id: 'out_' + e.n, prompt: [`${e.name}. In at ${clock(e.t)}. There\u2019s no time next to it.`, `The next gap. ${e.name}, in at ${clock(e.t)}.`, `Then there\u2019s ${e.name}. ${clock(e.t)}, and nothing after it.`, `One more. ${e.name}, in at ${clock(e.t)}, and then just paper.`][k_++ % 4], pure: true, options: [
       { id: 'gone', s: `${nm} went. I\u2019ll put the time in.`, u: `I think ${nm} went. I\u2019ll put the time in.` }, { id: 'here', s: `${nm}\u2019s still in the building.`, u: `Is ${nm} still here? I think so.` }, { id: 'never', s: `That was never ${nm}. Rule it out.`, u: `I don\u2019t think that was ever ${nm}.` }] });
+    e.put = r; e.wroteAt = s.t; await io.ledger?.(g, { at: e.n, mark: r });
     const right = e.false ? 'never' : e.gone ? 'gone' : 'here'; if (r === right) { g.conf(3); io.fx('sign'); if (e.false && !e.gone) { e.gone = true; s.visitors = s.visitors.filter(v => !(v.id === e.id && v.false)); io.fx('unguest'); io.sync(g); await g.say(any() || 'you', { graham: 'Something just went past me.', priya: 'Did it just get warmer? It got warmer, didn\u2019t it?', callum: 'The door just went, all by itself. That\u2019s good, isn\u2019t it?', you: 'Something just left.' }[any() || 'you']); } e.out ??= s.t; }
     else { f.miss++; g.conf(-4); if (r === 'never' && !e.false) { g.trustAll(-3); await g.say(any() || 'you', { graham: 'But I shook their hand.', priya: 'They were never here? I was stood next to them.', callum: 'But they were here. I liked them.', you: 'They were here. Weren\u2019t they?' }[any() || 'you'], { mood: 'unsure' }); } }
     await g.pass(s.t + 2);
@@ -28,12 +31,14 @@ export async function signingOut(g) {
   // the line nobody wrote
   const n = book(g).filter(e => !e.hide).length + 1, knows = (s.before?.book || []).some(x => /tarrow/i.test(x.text)) || s.before?.relieved; f.lineNo = n;
   await g.say(any() || 'you', { graham: `There\u2019s a line ${N[n]}.`, priya: `Who\u2019s line ${N[n]}? There\u2019s nothing on it. There\u2019s a time in, and there\u2019s nothing on it.`, callum: `There\u2019s a line ${N[n]}. It\u2019s in between two of the lines I ruled. There wasn\u2019t an in between.`, you: `Line ${N[n]}. There wasn\u2019t one.` }[any() || 'you'], { mood: 'scared' });
+  await io.ledger?.(g, { blank: true });
   f.blank = await g.decide({ id: 'blank', kind: 'big', prompt: `Line ${N[n]}. In at 21:46. No name. No reason. No time out.`, pure: true, options: [
     { id: 'leave', s: 'Leave it. It isn\u2019t ours to fill in.', run: async g => { g.conf(1); } },
-    { id: 'rule', s: 'Rule it out.', run: async g => { io.fx('strike'); await io.wait(700); io.caption('the ink goes round the ruler', 'dark'); g.fearAll(6); } },
-    { id: 'mine', s: 'It was quarter to ten. That\u2019s when I got here. It\u2019s mine.', u: 'It was quarter to ten. That\u2019s when I got here. Is it mine?', run: async g => { io.fx('sign'); g.conf(-4); await g.say(any() || 'you', { graham: 'You\u2019re line one.', priya: 'But you\u2019re line one, aren\u2019t you? How many of you are there?', callum: 'I thought you were line one.', you: 'I\u2019m line one.' }[any() || 'you']); } },
-    { id: 'name', if: () => knows, s: 'I know whose line that is.', run: async g => { const t = await io.write('line', `Who is line ${N[n]}?`, g); if (/tarrow/i.test(t || '')) { f.named = true; io.fx('sign'); await io.wait(900); io.caption('the paper dries. you hadn\u2019t noticed it was wet', 'soft'); g.conf(8); } else { io.caption('the ink won\u2019t stay on the page', 'dark'); g.conf(-3); } } }] });
+    { id: 'rule', s: 'Rule it out.', run: async g => { io.fx('strike'); await io.ledger?.(g, { blank: 'ruled' }); await io.wait(700); io.caption('the ink goes round the ruler', 'dark'); g.fearAll(6); } },
+    { id: 'mine', s: 'It was quarter to ten. That\u2019s when I got here. It\u2019s mine.', u: 'It was quarter to ten. That\u2019s when I got here. Is it mine?', run: async g => { io.fx('sign'); await io.ledger?.(g, { blank: 'mine' }); g.conf(-4); await g.say(any() || 'you', { graham: 'You\u2019re line one.', priya: 'But you\u2019re line one, aren\u2019t you? How many of you are there?', callum: 'I thought you were line one.', you: 'I\u2019m line one.' }[any() || 'you']); } },
+    { id: 'name', if: () => knows, s: 'I know whose line that is.', run: async g => { const t = await io.write('line', `Who is line ${N[n]}?`, g); if (/tarrow/i.test(t || '')) { f.named = true; io.fx('sign'); await io.ledger?.(g, { blank: 'named' }); await io.wait(900); io.caption('the paper dries. you hadn\u2019t noticed it was wet', 'soft'); g.conf(8); } else { io.caption('the ink won\u2019t stay on the page', 'dark'); g.conf(-3); } } }] });
 
+  await io.wait(700); await io.ledger?.(g, null);
   await g.pass(at('05:31')); s.dawn = 0.45; io.sync(g); const self = await atTheGate(g, any); if (s.over) return; if (self === 'wrong') return ending2(g, 'wrongside');
 
   // one ring

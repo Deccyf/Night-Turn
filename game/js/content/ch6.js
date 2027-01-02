@@ -1,5 +1,6 @@
 // CHAPTER 6. 05:12 FIRST TRAIN
 import { at, clock } from '../core/game.js';
+import { nip } from './chat.js';
 import * as N from '../core/notes.js';
 import { PEOPLE, TEAM } from './people.js';
 import { nextTurn, endings } from './endings.js';
@@ -30,6 +31,7 @@ export async function chapter6(g) {
   if (s.todo.length) await g.phase({ until: at('05:36'), done: () => f.points && f.ready && f.driver });
   s.timers = []; if (s.over) return nextTurn(g);
   if (f.toast && s.t < at('05:30')) { await g.pass(Math.max(s.t, at('05:26'))); if (await g.chat(['graham', 'priya'], [['graham', 'Did anybody ever have that toast?'], ['priya', 'It\u2019s still in the toaster. It\u2019s been in there since half past two.'], ['graham', 'Go on, then.', '~']])) await g.chat(['callum'], [['callum', 'Don\u2019t eat that, Graham.', '~']]); else await g.chat(['graham', 'callum'], [['graham', 'Did anybody ever have that toast?'], ['callum', 'It\u2019s still in the toaster. It\u2019s been in there since half past two.'], ['graham', 'Go on, then.', '~'], ['callum', 'Don\u2019t eat that, Graham.', '~']]); }
+  if (s.t < at('05:34')) { await g.pass(Math.max(s.t, at('05:31'))); if (await g.chat(['priya'], [['priya', 'I\u2019ve needed a wee since one o\u2019clock in the morning.']])) { if (await g.chat(['callum', 'priya'], [['callum', 'Why didn\u2019t you go?', '~'], ['priya', 'Down those stairs? On my own? Tonight?', '~']])) await g.chat(['graham', 'priya'], [['graham', 'I\u2019d have stood at the top, and whistled.'], ['priya', 'That\u2019s worse, Graham.', '~']]); await nip(g, 'priya', 3); } }
   await g.pass(Math.max(s.t, at('05:38'))); s.dawn = 0.45; io.sync(g);
 
   // ---- the first train ----
@@ -38,7 +40,7 @@ export async function chapter6(g) {
   else await g.say('you', `The screen says unit sixteen\u2019s ready, with ${drv} down to drive it, and Dez isn\u2019t answering.`, { facts: f.driver ? [36] : [] });
   await g.decide({ id: 'first', kind: 'big', prompt: 'The 05:48 is the first train of the day.', options: [
     { id: 'run', s: 'Run it. On time.', u: 'I think we run it.', k: 'Run it. Just run it.', facts: [35, 36, 27, 31], run: async g => {
-      f.first = real() ? 'ok' : '019'; await io.map('line', g, 2);
+      f.first = real() ? 'ok' : '019'; if (f.first === '019') { const M = 'The first train went out with nobody driving it'; if (!f.ready || !f.driver || !f.points) g.because(M, null, !f.points ? 'The points hadn\u2019t been released for it.' : !f.driver ? 'It never had a driver.' : 'Nobody had checked that it was ready.'); else g.because(M, g.isAltered(27) ? 27 : 31); } await io.map('line', g, 2);
       if (real()) { s.line.roads[3] = null; s.line.trains = [...s.line.trains, { id: '2M02', unit: '016', at: 1, to: 0, state: 'run' }]; io.sync(g); await g.say('wendy', 'Saltry panel. Two Mike Zero Two has passed me with its lights on and somebody waving. I waved back.', P); g.conf(6); await g.one({ priya: 'Somebody waved? Nobody ever waves at us.', graham: 'On time, and all. Somebody write that down.', callum: 'It\u2019s on time. It\u2019s really on time. I\u2019ll have to check how you spell it.' }, '~'); }
       else { s.line.trains = [{ id: '2M02', unit: '019', at: 1, to: 0, state: 'run' }]; io.sync(g); io.fx('zsignal'); await g.say('wendy', 'Saltry panel. Something has passed me with its doors open and nobody in it. I have it down as your first train.', P); g.setback(12, 'first'); g.fearAll(12); await g.one({ callum: 'Nobody in it? But I can see it on the screen. It says it\u2019s got a driver.', priya: 'Nobody in it? Then who did I ring?', graham: 'That\u2019s not sixteen. That was never sixteen.' }, { mood: 'scared' }); }
       await io.map('room', g); } },

@@ -70,9 +70,9 @@ export class Bot {
     const B = g.boss, can = id => o.canAct && o.abilities.some(a => a.id === id && !a.why), act = id => ({ type: 'act', id, unit: u.id }), p = (c, n) => this.rnd() < (this.kind === 'careful' ? c : n), first = l => { const id = l.find(can); return id ? act(id) : null; };
     const scared = g.team().filter(x => x.fear > 58).sort((a, b) => b.fear - a.fear)[0];
     if (B.id === 'z19') { this.bossOne = l => p(.85, .5) ? l.find(x => x.id >= B.at + 3)?.id ?? l.at(-1).id : l[0].id; if (u.id === 'you') return scared && can('steady') && p(.8, .4) ? act('steady') : B.at >= 4 && can('b1_wendy') && p(.6, .5) ? act('b1_wendy') : first(p(.85, .5) ? ['b1_talk', 'b1_wendy'] : ['b1_wendy', 'b1_talk', 'b1_power', 'b1_lamp']) || first(['b1_power', 'b1_lamp', 'b1_book', 'b1_find', 'steady']); return p(.92, .7) ? first({ graham: ['b1_power', 'b1_fill'], priya: ['b1_lamp', 'favour'], callum: ['b1_find', 'b1_book'] }[u.id]) : null; }
-    if (B.id === 'relief') return u.id === 'you' ? scared && scared.fear > 74 && can('steady') && p(.6, .3) ? act('steady') : p(.9, .7) ? first(['b4_wait', 'b4_light', 'b4_count', 'b4_hear']) : null : p(.93, .75) ? first({ graham: ['b4_light'], priya: ['b4_count'], callum: ['b4_hear'] }[u.id]) : null;
+    if (B.id === 'relief') { const T = B.threat, due = k => T.includes(k) && p(.88, .55); if (u.id === 'you') return scared && scared.fear > 74 && can('steady') && p(.6, .3) ? act('steady') : p(.95, .75) ? first([...(due('book') && p(.5, .4) ? ['b4_hold'] : []), ...(g.unit('priya').active ? [] : ['b4_count']), 'b4_wait', 'b4_hold']) : null; return p(.95, .8) ? first({ graham: [...(due('light') ? ['b4_light'] : []), ...(B.mem.graham ? [] : ['b4_mem']), 'b4_light'], priya: [...(due('name') ? ['b4_count'] : []), ...(B.mem.priya ? [] : ['b4_mem']), 'b4_count'], callum: [...(due('voice') ? ['b4_over'] : []), 'b4_hear'] }[u.id]) : null; }
     if (B.id === 'big') {
-      if (this.bigGo !== g.goNo) { this.bigGo = g.goNo; const hot = B.live.filter(i => i.age >= 1 && !i.false).length; this.allIn = B.know && g.team().every(x => g.state(x).ok) && (B.layers === 1 ? p(.85, .5) : B.live.length + hot + 2 < 8 && p(.9, .55)); } if (this.allIn && !B.all) return u.id === 'you' && can('b3_all') ? act('b3_all') : null; if (B.all) return null;
+      if (this.bigGo !== g.goNo) { this.bigGo = g.goNo; const hot = B.live.filter(i => i.age >= 1 && !i.false).length; this.allIn = B.know && g.team().every(x => g.state(x).ok) && (B.layers === 1 ? p(.85, .5) : B.live.length + hot + B.due(g) < 8 && p(.9, .55)); } if (this.allIn && !B.all) return u.id === 'you' && can('b3_all') ? act('b3_all') : null; if (B.all) return null;
       const real = i => !B.live.find(x => x.id === i.id)?.false; if (u.id === 'you') { if (scared && can('steady') && scared.fear > 72 && p(.8, .4)) return act('steady'); const fk = B.live.find(i => i.false); if (fk && can('b3_drop') && p(.85, .35)) { this.bossOne = l => fk.id; return act('b3_drop'); } if (B.live.length >= 6 && can('b3_drop') && p(.7, .4)) { this.bossOne = l => l.filter(real).at(-1)?.id ?? l[0].id; return act('b3_drop'); } }
       this.bossOne = l => (p(.9, .55) ? l.find(real) : l[0])?.id ?? l[0].id; return can('b3_fix') && p(.95, .8) ? act('b3_fix') : null;
     }
@@ -87,6 +87,7 @@ export class Bot {
   async say(o, g) {
     const t = o.text.replace(/\[\[|\]\]/g, ''), w = t.split(/\s+/).length; this.sec += (o.ms || 0) / 1000 + 0.6 + w / 210 * 60;
     this.out(`${clock(g.s.t)} ${o.who || '(nobody)'}${o.style ? '/' + o.style : ''}: ${t || '( blank )'}`);
+    if (this.kind === 'careful' && !o.facts && ['graham', 'priya', 'callum'].includes(o.who) && /\[\[/.test(o.text) && this.rnd() < .5) { this.sec += 10; const n = g.write(PEOPLE[o.who].full + ' ' + [...o.text.matchAll(/\[\[(.+?)\]\]/g)].map(m => m[1]).join(' ')); if (n && !n.ink) { console.log('TRUE THING DID NOT COUNT', o.text); process.exitCode = 1; } }
     for (const f of o.facts || []) {
       if (this.rnd() < 0.62) this.mem[f] = 1;
       const want = this.kind === 'careful' && (FACTS[f].big || this.rnd() < 0.7) && !g.noted(f);
@@ -125,7 +126,7 @@ export class Bot {
   }
   async truth(p) { this.sec += 7; const u = { callum: 'cat called tannoy' }[p]; return this.kind === 'careful' || this.rnd() < 0.5 ? u : 'he is nice'; }
   async rota(u, g) { this.sec += 10; this.c('rota'); const ok = this.force?.rota === 0 ? 0 : this.kind === 'careful' ? 0.98 : this.kind === 'none' ? 0.5 : 0.15; return this.rnd() < ok ? { graham: 'Graham Tull retires in March', priya: 'Priya Raman counts stairs', callum: 'Callum Reeve cat Tannoy' }[u.id] : 'someone who was nice'; }
-  async handover(o, g) { this.sec += 14; if (o.id === 'you') return o.options[0]; this.c('asked'); const p = g.noted(o.id) ? 0.95 : this.kind === 'guess' ? 0.3 : this.mem[o.id] ? 0.8 : 0.3, ok = this.rnd() < p; this.out(`   ## ${o.q}? ${ok ? 'right' : 'wrong'}`); return ok ? g.F(o.id).a : o.options.find(x => x !== g.F(o.id).a); }
+  async handover(o, g) { this.sec += 14; if (o.id === 'you') return o.options[0]; this.c('asked'); const old = g.s.night === 4 && o.id < 400, p = old ? Math.max(1.1 / o.options.length, this.kind === 'careful' ? .78 : this.kind === 'none' ? .5 : .28) : g.noted(o.id) ? 0.95 : this.kind === 'guess' ? 0.3 : this.mem[o.id] ? 0.8 : 0.3, ok = this.rnd() < p; this.out(`   ## ${o.q}? ${ok ? 'right' : 'wrong'}`); return ok ? g.F(o.id).a : o.options.find(x => x !== g.F(o.id).a); }
   async pickIncident(l, u, g) { this.sec += 4 + l.length * 1.5; const real = l.filter(i => !i.false), fake = l.filter(i => i.false), fit = i => ({ graham: ['fleet', 'track'], priya: ['crew'], callum: ['info'], you: ['fleet', 'crew', 'info', 'track'] })[u?.id]?.includes(i.kind) ? 0 : 6; let i;
     if (this.kind === 'guess') i = l[Math.floor(this.rnd() * l.length)]; else if (!u) i = fake.length && this.rnd() < (this.kind === 'careful' ? .95 : .6) ? fake[0] : real.at(-1) || l[0]; else if (u === 'fifth') i = l[0]; else i = (real.length && this.rnd() < (this.kind === 'careful' ? .93 : .7) ? real : l).slice().sort((a, b) => a.at + fit(a) - b.at - fit(b))[0]; this.out(`   -- ${!u ? 'let go' : u === 'fifth' ? 'FIFTH' : u.id} : ${i.name}, ${i.place}`); return i.id; }
   async pickPlace(l, g) { this.sec += 2; if (g?.s.chapter >= 5) { const f = g.s.flags; if (!f.points && (g.s.chapter === 6 || g.s.t >= 389)) return 'wendy'; if (!f.ready) return 'dez'; } return (l.find(x => x.id === 'wendy') || l[0]).id; } async pickPerson(l) { this.sec += 2; return l[0]; } async pickRoom(l) { this.sec += 2; return l[0]; }
@@ -134,6 +135,8 @@ export class Bot {
   // One go for the whole team: they look at the panel once, then hand the jobs out. When it's quiet, nobody hands out jobs for the sake of it.
   async crew(list, g) {
     if (this.goNo !== g.goNo) { this.goNo = g.goNo; this.fin = new Set(); this.sec += this.kind === 'guess' ? 2.5 : 4; this.c('goes'); this.goAt = this.sec; }
+    // somebody with a go in hand: save it for when it's going badly
+    if (this.kind !== 'guess') for (const o of list) if (o.ok && !o.canAct && o.jobs.length && o.u.set && g.s.night !== 3 && !(this.held_ ||= {})[g.goNo + o.id] && (g.boss ? g.boss.n >= 2 : ['control', 'corridor', 'kitchen'].includes(g.s.relief.on && g.s.relief.room) || g.team().some(u => u.fading))) { this.held_[g.goNo + o.id] = 1; if (this.rnd() < (this.kind === 'careful' ? .8 : .45)) { this.c('ahead'); this.fin.delete(o.id); return { type: 'ahead', unit: o.id }; } }
     for (const id of ['graham', 'priya', 'callum', 'you']) { const o = list.find(x => x.id === id); if (!o?.ok || this.fin.has(id) || !o.canMove && !o.canAct) continue; if (id !== 'you') { this.c('offered'); if (g.still && !o.jobs.length && this.kind !== 'guess' && !(this.idle ||= {})[g.goNo + id] && ((this.idle[g.goNo + id] = 1), this.rnd() < 0.75)) { this.fin.add(id); continue; } } const cmd = await this.turn(o.u, o, g); if (cmd.type === 'end') { this.fin.add(id); continue; } if (cmd.type === 'act') this.c(id === 'you' ? 'youacts' : 'theiracts'); return { ...cmd, unit: id }; }
     this.sec += 0.6; return { type: 'end' };
   }
@@ -141,11 +144,13 @@ export class Bot {
     this.sec += this.kind === 'guess' ? 1.8 : 3; if (o.canMove && o.canAct) this.c('turns');
     const can = id => { const a = o.abilities.find(a => a.id === id); return o.canAct && a && !a.why; }, act = id => ({ type: 'act', id }), s = g.s, room = g.roomOf(u);
     if (g.boss && this.kind !== 'guess') { const r = this.showdown(u, o, g); if (r) return r; const f = g.team().find(x => x.fading); if (u.id === 'you' && f && !this.tried?.[s.t + 'b']) { (this.tried ||= {})[s.t + 'b'] = 1; return { type: 'rota', who: f.id }; } return { type: 'end' }; }
-    let cmd;
+    let cmd, idle;
     if (this.kind === 'guess') { const k = this.rnd(); if (o.canMove && o.reach.length && k < 0.35) { const t = o.reach[Math.floor(this.rnd() * o.reach.length)]; cmd = { type: 'move', to: [t.x, t.z] }; } else { const l = o.abilities.filter(a => !a.why); cmd = o.canAct && l.length ? act(l[Math.floor(this.rnd() * l.length)].id) : { type: 'end' }; } }
     else {
       const fade = Object.values(s.units).find(x => x.active && x.fading); if (u.id === 'you' && fade && !this.tried?.[s.t]) { (this.tried ||= {})[s.t] = 1; return { type: 'rota', who: fade.id }; }
       if (u.id === 'you' && !process.env.NOCUP && !(s.relief.on && ['control', 'corridor', 'kitchen'].includes(s.relief.room))) { const e = energy(g); if (can('coffee') && e < (this.kind === 'careful' ? 62 : 30) && !(s.kicks || []).length && !(s.night === 3 && this.kind === 'careful' && openJobs(g).length > 2)) return act('coffee'); if (can('snack') && e < (this.kind === 'careful' ? 30 : 18)) return act('snack'); }
+      idle = () => { if (process.env.NOIDLE) return null; const a = ['natter', 'spares', 'ringround', 'scripts', 'loo'].find(can); return a && this.rnd() < (this.kind === 'careful' ? .75 : .4) ? act(a) : null; };
+      if (s.night === 3 && !openJobs(g).length) { const c = idle(); if (c) return c; }
       if (s.night === 3 && this.kind !== 'guess') { const l = openJobs(g), fake = l.some(i => i.false), real = l.some(i => !i.false); if (u.id === 'you' && can('letgo') && fake && this.rnd() < (this.kind === 'careful' ? .8 : .35)) return act('letgo'); if (u.id === 'you' && can('give') && real && l.length > 2 && this.rnd() < (this.kind === 'careful' ? .04 : .35)) return act('give'); if (can('take') && (real || this.rnd() < .2)) return act('take'); if (can('chase') && this.rnd() < .7) return act('chase'); if (can('tellall') && l.length > 1) return act('tellall'); return { type: 'end' }; }
       if (s.part === 17 && u.id === 'you') { const f = s.flags, to = !f.sheet11 ? ['equip', SPOTS.panel] : !f.pad ? ['kitchen', SPOTS.kitchen] : !f.sheet && (this.kind === 'careful' || this.rnd() < .5) ? ['roof', SPOTS.roof] : ['control', SPOTS.duty]; if (o.canMove && room !== to[0]) { const m = this.near(o, u, to[1], g); if (m) return m; } }
       if (s.night === 2 && can('showout') && s.visitors.some(v => v.false) && this.rnd() < (this.kind === 'careful' ? .8 : .4)) return act('showout');
@@ -180,9 +185,11 @@ export class Bot {
         else cmd = home || (can('announce') && g.team().some(x => x.fear > 50) ? act('announce') : can('listen') && this.rnd() < 0.5 ? act('listen') : can('screens') && this.rnd() < 0.5 ? act('screens') : null);
       }
     }
+    if (!cmd && this.kind !== 'guess' && !g.only) cmd = idle();
     cmd ||= { type: 'end' }; this.out(`   > ${clock(s.t)} ${u.id} ${cmd.type} ${cmd.id || cmd.to || ''}`); return cmd;
   }
 }
+export const NIGHT1 = [chapter1, chapter2, chapter3, chapter4, chapter5, chapter6];
 const CH = [[1, chapter1], [2, chapter2], [3, chapter3], [4, chapter4], [5, chapter5], [6, chapter6]];
 export async function play(kind, seed, log, diff = 'normal', force = null) {
   const io = Object.assign(new Bot(kind, seed, log), { force }), g = new Game(io, { seed, difficulty: diff, name: 'Sam Carter' }), T = {}, W = {}, C = {};

@@ -18,7 +18,7 @@ export async function countBoss(g) {
   const s = g.s, io = g.io, f = s.flags, any = () => [...g.team()].filter(u => !u.fading).sort((a, b) => b.trust - a.trust)[0]?.id || 'you';
   s.power = 'half'; s.emOut = { stairs: true, equip: true, kitchen: true }; s.lights = {}; s.flick = {}; s.torch = null;
   const B = {
-    id: 'count', name: 'One Too Many', sub: 'It moves when you count', rounds: 6, mins: 3, room: g.pick(['stairs', 'equip', 'kitchen']), could: new Set(['stairs', 'equip', 'kitchen']), seen: null, stills: 0, want: null, miss: 0,
+    id: 'count', name: 'One Too Many', sub: 'It moves when you count', rounds: g.opts.difficulty === 'easy' ? 6 : 5, mins: 3, room: g.pick(['stairs', 'equip', 'kitchen']), could: new Set(['stairs', 'equip', 'kitchen']), seen: null, stills: 0, want: null, miss: 0,
     acts: jobs(g, ['b2_look', 'b2_still', 'steady'], { graham: ['b2_light', 'b2_look'], priya: ['b2_ring', 'b2_look'], callum: ['b2_hear', 'b2_look'] }),
     async open(g) {
       await g.goal('Find the one who isn\u2019t on the list'); for (const u of Object.values(s.units)) if (u.active && g.roomOf(u) !== 'control' && !u.outside) g.place(u.id, { you: 'duty', graham: 'fleet', priya: 'crew', callum: 'info' }[u.id]); io.sync(g);
@@ -36,7 +36,7 @@ export async function countBoss(g) {
     },
     async go(g) {
       const w = B.want; B.want = null;
-      if (B.seen) {
+      if (B.seen) { B.ever = true;
         const out = ways(g, B); if (!out.length) { B.over = 'caught'; return; }
         if (B.held === B.n) { io.caption('it doesn\u2019t move. it\u2019s looking at the way out', 'dark'); return; }
         const to = g.pick(out), from = B.seen; B.room = to; B.seen = null; B.could = new Set([to]); io.fx('step1'); ghost(g, null); io.caption(`it\u2019s gone. a door, and then somebody walking, in ${NAME[to]}`, 'dark'); g.fearAll(5); if (!g.lit(to) || !inIt(g, to).length) return; B.seen = to; ghost(g, to); return;
@@ -52,10 +52,10 @@ export async function countBoss(g) {
       }
       for (const r of ROOMS) if (held(g, r) && r !== B.room) B.could.delete(r); if (held(g, B.room)) { B.seen = B.room; B.could = new Set([B.room]); ghost(g, B.room); io.caption(`there\u2019s one too many in ${NAME[B.room]}`, 'dark'); await io.wait(700); }
       // whoever's in the dark with it
-      const near = inIt(g, B.room).filter(u => u.id !== 'you' && !g.lit(B.room)); if (near.length) { for (const u of near) g.fear(u, 20); io.caption(`something\u2019s stood behind ${first(g, near[0].id)}, in the dark`, 'dark'); B.could = new Set([B.room]); await io.wait(900); }
-      B.miss++; g.fearAll(3); if (B.n === 3 || B.n === 5) { io.fx('strike'); g.decay(); io.caption('in the signing-in book, somebody\u2019s been signed out. it isn\u2019t six o\u2019clock yet', 'dark'); g.conf(-2); await io.wait(900); }
+      const near = inIt(g, B.room).filter(u => u.id !== 'you' && !g.lit(B.room)); if (near.length) { for (const u of near) g.fear(u, 28); io.caption(`something\u2019s stood behind ${first(g, near[0].id)}, in the dark`, 'dark'); B.could = new Set([B.room]); await io.wait(900); }
+      B.miss++; g.fearAll(g.opts.difficulty === 'easy' ? 3 : 6); if (B.n === 3 || B.n === 5) { io.fx('strike'); g.decay(); io.caption('in the signing-in book, somebody\u2019s been signed out. it isn\u2019t six o\u2019clock yet', 'dark'); g.conf(-2); await io.wait(900); }
     },
-    last: () => 'loose',
+    last: () => 'loose', lost: how => how === 'loose' && ['You never caught the one too many', null, B.ever ? 'You saw it, and there was always one doorway with nobody in it.' : 'It was never in a room with a light on and somebody in there.'],
   };
   let how = await showdown(g, B); ghost(g, how === 'caught' ? B.room : null);
   if (how === 'caught') {

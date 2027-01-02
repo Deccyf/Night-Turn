@@ -26,7 +26,7 @@ export async function earlyTurn(g) {
   await g.pass(at('13:16')); io.fx('ring', 'desk'); const N = () => g.noted(501);
   io.noteLesson?.(g, 501, ['lunch box', 'Cold Ashing'], () => N() || s.book.length >= 6);
   await g.say('ellen', 'Hello, it\u2019s only me. Ellen Sharrock. I\u2019ve gone and left my [[lunch box]] at [[Cold Ashing]]. It\u2019s the blue one, and there\u2019s half a pasty in it that I was looking forward to. Write that down for me, would you, and tell Maureen when she gets in?', { ...P, facts: [501], hold: () => N() || s.book.length >= 6 });
-  if (N()) { coach('<b>That\u2019s it</b>Dark ink means that you\u2019ve got something useful. Faint writing means that it didn\u2019t quite make sense. You\u2019ve got thirty lines a night, so be choosy.'); await g.say('ellen', 'You\u2019re a star. And keep Callum away from my pasty.', P); off(); }
+  if (N()) { coach('<b>That\u2019s it</b>Dark ink means that you\u2019ve got something useful. Faint writing means that it didn\u2019t quite make sense. You\u2019ve got thirty lines a night, so be choosy. When you see a pencil next to what somebody\u2019s saying, there\u2019s something in it worth having.'); await g.say('ellen', 'You\u2019re a star. And keep Callum away from my pasty.', P); off(); }
   else { off(); await g.say('ellen', 'Never mind, I\u2019ll ring Maureen myself. You have a nice few days off.', P); }
   if (io.bookUp?.()) await coach(`<b>Put it away</b>Close your notebook: ${K().shut || 'press Esc'}. You can open it again whenever you like.`, () => !io.bookUp());
 

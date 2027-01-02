@@ -1,6 +1,6 @@
 // Everything on the screen object shares one set of names, across several files. Two things with the same name quietly break each other, so this finds them. node tools/names.mjs
 import { readFileSync } from 'fs'; const V = new URL('../game/js/view/', import.meta.url).pathname, rd = f => readFileSync(V + f, 'utf8'); let bad = 0;
-const SETS = { screen: ['ui.js', 'gate.js:GateUI', 'day.js:DayUI', 'nights.js:NightUI', 'coach.js:CoachUI', 'awake.js:AwakeUI', 'settings.js:SettingsUI', 'inset.js:InsetUI', 'pass.js:TimeUI', 'crew.js:CrewUI', 'log.js:LogUI', 'showdown.js:ShowdownUI'], scene: ['scene.js', 'extras.js', 'gate.js:GateScene', 'nights.js:NightScene', 'inset.js:InsetScene', 'pass.js:PassScene', 'world.js', 'traffic.js'] };
+const SETS = { screen: ['ui.js', 'gate.js:GateUI', 'day.js:DayUI', 'nights.js:NightUI', 'coach.js:CoachUI', 'awake.js:AwakeUI', 'settings.js:SettingsUI', 'inset.js:InsetUI', 'pass.js:TimeUI', 'crew.js:CrewUI', 'log.js:LogUI', 'showdown.js:ShowdownUI', 'places.js:PlaceUI'], scene: ['scene.js', 'extras.js', 'gate.js:GateScene', 'nights.js:NightScene', 'places.js:PlaceScene', 'inset.js:InsetScene', 'pass.js:PassScene', 'world.js', 'traffic.js'] };
 for (const [set, files] of Object.entries(SETS)) {
   const seen = new Map(), vals = new Map();
   for (const F of files) {

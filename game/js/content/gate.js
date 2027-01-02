@@ -69,7 +69,7 @@ export async function count(g, id, prompt = 'How many people are in the building
   const n = heads(g), lo = Math.max(1, n - 1 - Math.floor(g.rnd() * 2)); g.s.flags.countTrue = n;
   const list = [0, 1, 2, 3].map(i => lo + i), W = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty', 'Twenty-one', 'Twenty-two'];
   const r = await g.decide({ id, kind: 'big', pure: true, prompt, options: list.map(k => ({ id: String(k), s: `${W[k]}.`, u: `${W[k]}, I think.`, k: `${W[k]}? ${W[k]}.` })) });
-  const ok = +r === n; g.s.flags[id] = ok; if (ok) { g.conf(6); g.trustAll(2); } else g.setback(5, id); return { ok, n, said: +r };
+  const ok = +r === n; g.s.flags[id] = ok; if (ok) { g.conf(6); g.trustAll(2); } else { g.because(`You told Mr Catt that there were ${W[+r].toLowerCase()} people in the building`, null, `There were ${W[n].toLowerCase()}.`); g.setback(5, id); } return { ok, n, said: +r };
 }
 
 // ---------- the ones that shouldn't be in here ----------

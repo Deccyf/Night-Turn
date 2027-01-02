@@ -182,7 +182,7 @@ async function names(g) {
   const s = g.s, io = g.io, f = s.flags, u = [...g.team()].filter(u => !u.fading).sort((a, b) => a.trust - b.trust)[0] || g.team()[0];
   io.music('none'); await io.wait(700); f.youFade = true; if (u) { u.fading = 2; u.fadeOn = false; } io.fx('youfade'); io.sync(g); await io.wait(2300);
   const X = u && PEOPLE[u.id];
-  const own = async g => { for (let i = 0; i < 2; i++) { const t = await io.write('self', 'Write yourself back onto the rota. Your full name, and when you signed on.', g); if (t && N.matches(g.factKeys(29), t)) { g.heard([29]); if (s.book.length < 30 && !g.noted(29)) s.book.push({ text: t, t: s.t, ink: true }); return true; } await io.relief('notsaved', 'you', g); } return false; };
+  const own = async g => { for (let i = 0; i < 2; i++) { const t = await io.write('self', 'Write yourself back onto the rota. Your full name, and when you signed on.', g); if (t && N.matches(g.factKeys(29), t)) { g.heard([29]); if (g.left() && !g.noted(29)) s.book.push({ text: t, t: s.t, ink: true }); return true; } await io.relief('notsaved', 'you', g); } return false; };
   const theirs = async g => { for (let i = 0; i < 2 && u.fading; i++) await g.rota(u.id); return !u.fading; };
   if (!u) { if (g.noted(29) || await own(g)) { f.nameless = false; f.names = 'mine'; g.conf(6); } f.youFade = false; io.sync(g); return; }
   await g.say(u.id, { graham: 'I can see the desk through my hand.', priya: 'Am I still here? Are you? Only, I think one of us isn\u2019t.', callum: 'Sorry, but I think I\u2019m going. I think you are as well.' }[u.id], { mood: 'scared' });

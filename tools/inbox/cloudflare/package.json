@@ -1,0 +1,8 @@
+{
+  "name": "night-turn-inbox",
+  "private": true,
+  "description": "Takes in play logs from Night Turn and keeps them in a private database.",
+  "scripts": { "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.0.0" },
+  "cloudflare": { "bindings": { "DB": { "description": "Where the play logs go. Leave it as it is." } } }
+}

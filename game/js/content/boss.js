@@ -13,7 +13,7 @@ export async function showdown(g, B) {
     B.n++; await B.plan?.(g); show(g); for (const u of Object.values(s.units)) u.ready = s.t; g.phaseOn = true;
     await g.teamTurn(); if (s.over || B.over) break; await B.go(g); show(g); if (!B.over) await g.pass(s.t + (B.mins || 3));
   }
-  const how = B.over || B.last?.(g) || 'held'; g.boss = null; g.phaseOn = false; io.boss?.(null, g); r.on = was.on; r.next = Math.max(was.next, s.t + 4); for (const u of Object.values(s.units)) u.ready = s.t; (s.flags.bosses ||= {})[B.id] = how; g.stats.bossEnd = how; io.sync(g); return how;
+  const how = B.over || B.last?.(g) || 'held'; if (B.lost) { const w = B.lost(how); if (w) g.because(...w); } g.boss = null; g.phaseOn = false; io.boss?.(null, g); r.on = was.on; r.next = Math.max(was.next, s.t + 4); for (const u of Object.values(s.units)) u.ready = s.t; (s.flags.bosses ||= {})[B.id] = how; g.stats.bossEnd = how; io.sync(g); return how;
 }
 export const show = g => { const B = g.boss; if (B) g.io.boss?.({ id: B.id, name: B.name, round: B.n, rounds: B.rounds, ...B.view(g) }, g); };
 // If somebody's gone, their jobs are yours. You've still only got the one go.
@@ -55,7 +55,7 @@ export async function trainBoss(g) {
       if (B.at >= 7) { B.over = 'in'; return; } io.caption(B.at === from ? `it’s still at ${LINE[B.at]}` : `it’s got to ${LINE[B.at]}`, 'dark'); g.fearAll(B.at >= 5 ? 9 : 5); if (B.late != null) { await io.wait(900); io.caption(`it went through ${LINE[B.late]} before anybody got there`, 'dark'); B.late = null; } if (B.at >= 5 && from < 5) await other(g, { graham: 'I can feel that through the floor.', callum: 'Can you hear that? Is that it? Can you hear it?', priya: 'The pens are moving. Why are all the pens moving?' });
       const w = B.want; B.was = w; B.want = null; B.slow = 0; if (w === 'ring') await ringing(g, B);
     },
-    last: () => 'held',
+    last: () => 'held', lost: how => how === 'in' && ['5Z19 got into the depot', null, B.talk ? `You\u2019d told it ${['', 'one', 'two'][B.talk]} of the three things it needed to hear.` : 'Nobody had told it that it didn\u2019t have to run any more.'],
   };
   const how = await showdown(g, B); f.z19 = how; await io.map('line', g, 2);
   if (how === 'rest') {

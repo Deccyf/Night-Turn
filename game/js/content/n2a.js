@@ -52,6 +52,7 @@ export async function theGate(g) {
   if (met.length) { await g.decide({ id: 'met', prompt: met.length > 1 ? 'They\u2019ve never seen you before.' : `${PEOPLE[met[0]].first}\u2019s never seen you before.`, pure: true, options: [
     { id: 'play', s: 'Nice to meet you.', run: g => { for (const id of met) g.trust(id, 6); } },
     { id: 'tell', s: 'We\u2019ve met. We all worked together last night.', run: async g => { for (const id of met) g.trust(id, -5); await g.say(met[0], { graham: 'Can\u2019t have done. I was off last night. It\u2019s on the sheet.', priya: 'Did we? I was at home last night. Who did you work with, then?', callum: 'Did we? Sorry, only, I\u2019d have remembered. I think I\u2019d have remembered.' }[met[0]], { mood: 'cold' }); g.conf(-4); f.toldMet = true; } }] }); }
+  await g.say('callum', 'I\u2019ve checked the book. [[Graham Tull]], [[Priya Raman]], [[Callum Reeve]], and you. That\u2019s all of us.'); await g.chat(['graham'], [['graham', 'It was all of us before you checked.', '~']]);
   await g.say('callum', 'I\u2019ve ruled a [[line]] [[under]] each of us in the [[book]], so nobody can squeeze one in between. Is that silly?', { facts: [218] });
   await g.say('priya', 'Do I have to sign out if I go to the loo?'); if (g.here('callum')) await g.say('callum', 'I think so, yeah. I\u2019ve left you a line.');
   await g.say('graham', 'That\u2019s my ruler.');

@@ -5,6 +5,7 @@ import * as N from './notes.js';
 import { FACTS } from '../content/facts.js';
 import { PEOPLE, TEAM } from '../content/people.js';
 import { oddity } from '../content/odd.js';
+import { quietList, useIt } from '../content/chat.js';
 import { strange } from '../content/tired.js';
 import { tire, nap, wakeUp, awakeList, breather, alsoAwake, woozy } from '../content/awake.js';
 import { mail } from '../content/mail.js';
@@ -33,6 +34,13 @@ const STILL = {
   gordon: ['Garrod. One, it\u2019s you again. Two, nothing\u2019s changed. And three, goodnight.', 'Garrod. One, I\u2019ve already told you. Two, I was asleep.'],
   tom: ['It\u2019s just the same here. Thank you for checking, though.'],
 };
+const PAGE = 30; // lines in the notebook, for one night
+// Somebody notices when you've used half of it, while there's still time to do something about it. Once a night.
+async function halfway(g) {
+  const s = g.s, f = s.flags; if (f.half || f.early || g.left() > 15 || s.relief.on && s.relief.room === 'control') return; f.half = true; const early = s.t < 240, n = s.night || 1;
+  if (!await g.one({ graham: [early ? 'You\u2019re halfway through that notebook, and you\u2019re not halfway through the night. Strike a line out if you don\u2019t need it. You\u2019ll get the space back.' : 'That notebook\u2019s half gone. Strike a line out if you don\u2019t need it. You\u2019ll get the space back.', 'You\u2019re on the second half of that notebook. Go easy. Strike one out if it\u2019s finished with.', 'That\u2019s half your notebook gone. I\u2019d start crossing things off.', 'Half a notebook left. That\u2019s more than I\u2019ve got.'][n - 1] || 'That\u2019s half your notebook gone.', priya: 'You\u2019ve used half that notebook. I can see it from here. If you\u2019re done with a line, strike it out, and you get it back.', callum: 'Sorry, only you\u2019re halfway through your notebook. You can strike a line out, can\u2019t you? I think you get the space back.' })) return;
+  await g.chat(['graham', 'priya'], [['priya', ['Have you been counting?', 'He counts my biscuits as well.', 'He\u2019s counting again.', 'Don\u2019t say that, Graham.'][n - 1] || 'He\u2019s counting again.', '~']]);
+}
 export class Game {
   constructor(io, opts = {}) {
     this.io = io; this.opts = { difficulty: 'normal', scares: true, ...opts };
@@ -117,15 +125,15 @@ export class Game {
     for (const k of ['canDiagnose', 'diagnose', 'canTalk', 'talkThrough', 'canCover', 'findCover', 'places', 'search', 'breaker', 'openIssue', 'onArrive', 'falseCall', 'canTaxi', 'sendTaxi', 'canSwap', 'swapUnits', 'screensNow', 'announceNow', 'speech']) this[k] = null; this.places = () => []; }
   fact(id, right, wrong) { return this.isAltered(id) ? (wrong ?? FACTS[id].alt) : right; }
   write(text) {
-    text = String(text).trim().slice(0, 90); if (!text || this.s.book.length >= 30) return false;
+    text = String(text).trim().slice(0, 90); if (!text || !this.left()) return false;
     for (const id in FACTS) if (FACTS[id].visual && (FACTS[id].night || 1) === (this.s.night || 1) && this.s.chapter >= FACTS[id].ch && N.matches(this.factKeys(id), text)) this.heard([+id]);
-    const h = this.hits(text), note = { text, t: this.s.t, struck: false, ink: h.length > 0 };
+    const h = this.hits(text), note = { text, t: this.s.t, struck: false, ink: h.length > 0 || TEAM.some(id => this.knows(id, text)) };
     this.s.book.push(note); this.refreshInk(); this.stats.notes++; habit(this, 'book', 1);
     if (this.phaseOn) { this.you.ready += 2; this.debt = (this.debt || 0) + 2; } else this.s.t += 1;
     this.io.sync(this);
     return note;
   }
-  refreshInk() { for (const n of this.s.book) if (!n.ink && !n.forged) n.ink = this.hits(n.text).length > 0; if (this.s.book.some(n => !n.ink && !n.struck)) for (const id of this.s.seen) for (const n of this.linesFor(id)) n.ink = true; }
+  refreshInk() { for (const n of this.s.book) if (!n.ink && !n.forged) n.ink = this.hits(n.text).length > 0 || TEAM.some(id => this.knows(id, n.text)); if (this.s.book.some(n => !n.ink && !n.struck)) for (const id of this.s.seen) for (const n of this.linesFor(id)) n.ink = true; }
   strike(i) {
     const n = this.s.book[i]; if (!n || n.struck) return false;
     n.struck = true;
@@ -136,11 +144,19 @@ export class Game {
   // What you write about somebody keeps them here once. Then it comes for the line instead.
   async rub() { this.beats = (this.beats || 0) + 1;
     const who = this.team().filter(u => !u.fading && this.protectedPerson(u.id)).sort((a, b) => a.trust - b.trust)[0]; if (!who) return false;
-    const n = this.s.book.filter(n => !n.struck && N.savesPerson(PEOPLE[who.id], n.text)); for (const x of n) { x.struck = true; x.rubbed = true; }
+    const n = this.s.book.filter(n => !n.struck && this.knows(who.id, n.text)); for (const x of n) { x.struck = true; x.rubbed = true; }
     this.stats.rubbed = (this.stats.rubbed || 0) + 1; this.fear(who, 12); await this.io.relief('rub', who.id, this); this.io.sync(this); return true;
   }
   hasKey(text, k) { return N.has(N.read(text), k); }
-  protectedPerson(id) { return this.s.book.some(n => !n.struck && N.savesPerson(PEOPLE[id], n.text)); }
+  protectedPerson(id) { return this.s.book.some(n => !n.struck && this.knows(id, n.text)); }
+  // Every word somebody's used, tonight or any other night. Anything they've told you is a true thing, whether or not it was underlined.
+  toldBy(id) {
+    const c = this._told ||= {}, k = this.s.said.length; if (c[id]?.k === k) return c[id].w; const w = new Set(N.wordsIn(this.s.said.filter(l => l.who === id).map(l => l.text)));
+    for (let b = this.s.before; b; b = b.before) for (const x of b.told?.[id] || []) w.add(x); c[id] = { k, w }; return w;
+  }
+  knows(id, text) { return N.savesPerson(PEOPLE[id], text, this.toldBy(id)); }
+  // Their name off the rota once it's started to go: the first name's all there, and the surname's got holes in it.
+  smudged(id) { const [a, ...b] = PEOPLE[id].full.split(' '); return `${a} ${b.join(' ').replace(/[aeiou]/g, '_')}`; }
 
   // ---------- talking ----------
   async say(who, text, o = {}) {
@@ -153,7 +169,7 @@ export class Game {
     if (who === 'you' && !o.wrong && this.said_ === plain) { this.said_ = null; return; } this.said_ = null;
     this.stats.words += plain.split(/\s+/).length;
     if (TEAM.includes(who) && !this.unit(who).active && !this.unit(who).outside && !o.wrong && !o.quiet && (!o.style || o.style === 'speech')) { if (this.s.night !== 3 || !this.s.board?.length) { this.io.ghost?.(who, plain); return; } who = [...this.team()].sort((a, b) => b.trust - a.trust)[0]?.id || 'you'; } // somebody who's gone never answers
-    if (who !== 'relief' && !o.quiet && !o.odd) this.s.said.push({ who, text: plain, style: o.style || 'speech', facts: o.facts || [] });
+    if (who !== 'relief' && !o.quiet && !o.odd) this.s.said.push({ who, text: plain, style: o.style || 'speech', facts: o.facts || [], t: this.s.t });
     if (!o.odd) this.lastSay = this.s.t; await this.io.say({ who, text, ...o }, this);
     if (o.fear) this.fear(who, o.fear);
   }
@@ -198,6 +214,16 @@ export class Game {
     this.io.sync(this);
     return o.id;
   }
+  // WHERE IT TURNED. When something goes wrong because of something earlier, this is what the last page says about it. id is the thing you were told and didn't keep.
+  // It's about what you knew, and never about what you should have picked.
+  because(what, id, then) {
+    const s = this.s, L = s.why ||= []; if (L.some(x => x.what === what)) return; let more = then || '';
+    if (id != null && !this.noted(id)) { const q = s.said.find(x => x.facts?.includes(+id)), f = this.F(id), n = q && PEOPLE[q.who]?.first, was = s.book.find(x => x.rubbed && this.hits(x.text).includes(+id)), full = q?.t != null && s.book.filter(x => x.t <= q.t).length >= PAGE; if (!q && !f) return;
+      more = `${q && q.who !== 'you' && n ? `From ${n}${q.t != null ? `, at ${clock(q.t)}` : ''}: ` : ''}\u201c${f.text}.\u201d ${was ? 'You did write it down. It didn\u2019t stay there.' : full ? 'Your notebook was full by then.' : 'It wasn\u2019t in your notebook.'}`; }
+    L.push({ t: s.t, what, then: more });
+  }
+  // Lines left in the notebook. One that you've struck out yourself doesn't count. One that got rubbed out does.
+  left() { return Math.max(0, PAGE - this.s.book.filter(n => !n.struck || n.rubbed).length); }
   setback(n, id) { this.trustAll(-Math.min(7, n * 0.45)); this.conf(-(this.s.backed[id] ? n * 0.3 : n)); }
   collapse() {
     if (!this.s.bluff) return false;
@@ -278,7 +304,8 @@ export class Game {
   get woozy() { return woozy(this); }
   stop() { this.phaseOn = false; }
   // quiet: when nothing's going on, the clock goes straight to whatever happens next, and only you get a turn first.
-  async phase({ until = 1e9, done, quiet, roam, last } = {}) {
+  async phase({ until = 1e9, done, quiet, roam, last, rest } = {}) {
+    // rest: a go even if there's nothing to do, on Night Three as well
     // roam: you've somewhere to walk to, so time only jumps if you finish your turn without doing anything
     // last: it's all over bar the turns you were promised to save somebody, so nobody else gets one and the clock hardly moves
     this.phaseOn = true;
@@ -290,7 +317,7 @@ export class Game {
       if (directorDue(this)) { await director(this); this.io.sync(this); if (s_over(this)) break; continue; }
       const n = this.nextUp(); if (!n || n.t >= until) { await this.pass(until === 1e9 ? this.s.t : until); break; }
       if (n.kind === 'unit' && n.ref.id !== 'you' && this.s.night !== 3) { n.ref.ready = Math.max(this.you.ready, n.t + 0.1); continue; } // everybody goes together, when you do. Night Three's the exception: whoever's free can pick something up
-      if (this.s.night === 3 && n.kind === 'unit' && !this.s.board.some(i => i.state === 'open') && !(n.ref.id === 'you' && breather(this))) { await this.aside(Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t))); n.ref.ready = Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t)) + 0.5; continue; } // nothing on the board: straight on to whatever's next
+      if (this.s.night === 3 && !rest && n.kind === 'unit' && !this.s.board.some(i => i.state === 'open') && !(n.ref.id === 'you' && breather(this))) { await this.aside(Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t))); n.ref.ready = Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t)) + 0.5; continue; } // nothing on the board: straight on to whatever's next
       if (this.heldBack(n, until)) continue;
       const still = (typeof quiet === 'function' ? quiet(this) : quiet) && n.kind === 'unit' && !this.s.visitors.some(v => v.false) && !this.team().some(u => u.fear > 62), soon = still && Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t));
       if (still) await this.aside(soon); if (this.s.over) break;
@@ -303,7 +330,7 @@ export class Game {
     this.phaseOn = false; this.io.sync(this);
   }
 
-  abilities(u) { const l = this.abilities_(u); if (this.boss) return l; if (u.id === 'you' && !this.only) l.push(...awakeList(this)); if ((this.s.night || 1) > 1 && this.s.visitors.some(v => v.guest && M.dist(v.pos, u.pos) <= 3 && (v.false || v.id !== 'dunmore'))) l.push('showout'); return l; }
+  abilities(u) { const l = this.abilities_(u); if (this.boss) return l; if (!this.only) l.push(...quietList(this, u)); if (u.id === 'you' && !this.only) l.push(...awakeList(this)); if ((this.s.night || 1) > 1 && this.s.visitors.some(v => v.guest && M.dist(v.pos, u.pos) <= 3 && (v.false || v.id !== 'dunmore'))) l.push('showout'); return l; }
   abilities_(u) { if (this.boss) return (this.boss.acts[u.id] || []).filter(a => !u.taken.includes(a)); if (this.only) return ['move', 'carry'].includes(this.only) ? [] : [this.only]; if (this.s.night === 3) return { you: ['take', 'letgo', ...(this.s.flags.fifth ? ['give'] : []), 'steady', 'makecall'], graham: ['take'], priya: ['take', 'chase'], callum: ['take', 'tellall'] }[u.id].filter(a => !u.taken.includes(a)); if (this.s.chapter === 6 && u.id === 'graham') return ['diagnose', 'swap', ...u.known].filter(a => !u.taken.includes(a)); return [...(this.s.chapter === 1 ? STARTING[u.id].slice(0, 2) : STARTING[u.id]), ...u.known].filter(a => !u.taken.includes(a)); }
 
   // ---------- your team goes, and then the night goes ----------
@@ -318,6 +345,7 @@ export class Game {
   }
   async teamTurn() {
     const s = this.s, you = this.you, mine = this.state(you).ok, did = {}, got = id => (did[id] ||= { mins: 0, move: false, act: false, jobs: [] }); this.stats.turns++; this.goNo = (this.goNo || 0) + 1; const quiet = !this.beats; this.beats = 0;
+    if (mine && !this.only && !this.boss) await halfway(this);
     if (mine && !this.only) { await this.beforeYou(); if (!this.boss) await nap(this); if (quiet && !this.boss && !await strange(this) && !await oddity(this)) await mail(this); } if (!this.phaseOn && s.over) return;
     for (const u of this.team()) { u.mind = null; if (this.only || !this.state(u).ok) continue; u.mind = u.id === 'graham' && s.flags.refuse > 0 ? 'no' : !this.boss && ownWants(this, u) ? 'own' : u.trust < 22 && this.rnd() < 0.3 ? 'no' : null; }
     const free = id => this.unit(id)?.active && this.state(this.unit(id)).ok; this.acted = id => !!did[id]?.act; this.spend = (id, job) => { const r = got(id); r.act = r.move = true; r.jobs.push(job); }; let guard = 0;
@@ -330,7 +358,8 @@ export class Game {
       else if (cmd.type === 'act' && !r.act) {
         const a = ABILITIES[cmd.id]; if (!a || this.why(cmd.id, u)) continue; if (await a.run(this, u, cmd) === false) continue;
         r.act = true; r.jobs.push(a.name); r.mins += a.min; u.uses++; if (cmd.id === 'ring') habit(this, 'phone', 1.8); if (['steady', 'talk', 'favour', 'rollcall', 'overrule'].includes(cmd.id)) habit(this, 'people', 2); await this.learn(u); if (!this.boss?.over) this.boss?.redraw?.();
-      } else if (cmd.type === 'rota' && u.id === 'you') await this.rota(cmd.who);
+      } else if (cmd.type === 'ahead' && u.set && r.act) { await useIt(this, u); r.move = r.act = false; } // got ready earlier: another go, straight away
+      else if (cmd.type === 'rota' && u.id === 'you') await this.rota(cmd.who);
       r.mins += this.debt; this.debt = 0; if (this.only) break;
     }
     this.acted = this.spend = this.goAt = null; this.did = Object.values(did).some(r => r.mins > 0); if (s.over) return; if (this.only) { for (const u of Object.values(s.units)) u.ready = s.t; return; }
@@ -492,7 +521,7 @@ export class Game {
       const opts = [f.a, ...f.wrong].map(v => [this.rnd(), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
       const a = await this.io.handover({ q: f.q, options: opts, id }, this);
       if (a === f.a) { this.conf(this.noted(id) ? 8 : 4); r.room = 'roof'; r.next = s.t + this.reliefGap() * 1.6; await this.io.relief('gone', true, this); this.io.sync(this); return; }
-      this.setback(10); await this.take();
+      this.because(`It asked you ${f.q}, and you couldn\u2019t tell it`, id); this.setback(10); await this.take();
     }
     r.room = s.night === 4 ? 'roof' : 'stairs'; r.next = s.t + this.reliefGap() * 1.3;
     await this.io.relief('gone', false, this); this.io.sync(this);
@@ -513,6 +542,7 @@ export class Game {
     const l = this.s.line, roads = Object.entries(l.roads).filter(([n, u]) => u && u !== '019' && +n <= 12);
     const can = roads.filter(([n, u]) => !(u === '004' && this.noted(17)) && !(u === '016' && this.noted(27)));
     const [n, u] = can.find(([, u]) => u === '004') || this.pick(can);
+    if (u === '004' && this.s.seen.includes(17)) this.because('A train went missing off road seven, and you couldn\u2019t say which', 17); if (u === '016' && this.s.seen.includes(27)) this.because('Somebody moved the train you needed in the morning', 27);
     l.roads[n] = null; l.taken.push(u); await this.io.relief('train', { road: n, unit: u }, this);
   }
   async fade(id) {
@@ -525,14 +555,14 @@ export class Game {
     const u = this.unit(who); if (!u?.fading) return;
     const text = await this.io.rota(u, this); if (!text) return;
     this.debt += 1;
-    if (N.savesPerson(PEOPLE[who], text)) { u.fading = 0; u.fear = 20; this.trust(u, 22); this.conf(7); if (this.s.book.length < 30) this.s.book.push({ text, t: this.s.t, ink: true }); await this.io.relief('saved', who, this); }
-    else await this.io.relief('notsaved', who, this);
+    if (this.knows(who, text)) { u.fading = 0; u.taken.length = 0; /* and anything they'd forgotten how to do comes back with them */ u.fear = 20; this.trust(u, 22); this.conf(7); if (this.left()) this.s.book.push({ text, t: this.s.t, ink: true }); await this.io.relief('saved', who, this); }
+    else { this.wrongHalf = N.named(PEOPLE[who], text) ? 'truth' : 'name'; await this.io.relief('notsaved', who, this); this.wrongHalf = null; }
     this.io.sync(this);
   }
   async lose(u, silent) {
     (this.s.flags.lost ||= []).push(u.id); (this.s.flags.lostAt ||= {})[u.id] = this.s.t; u.active = false; u.gone = true; u.fading = 0; u.ghost = true; this.stats.lost = (this.stats.lost || 0) + 1;
     if (this.s.torch === u.id) this.s.torch = null;
-    this.setback(12, 'names'); await this.io.relief('lost', u.id, this);
+    this.because(`${PEOPLE[u.id].first} went, and everybody else forgot them`, null, `Nobody had ${PEOPLE[u.id].full} written down in time.`); this.setback(12, 'names'); await this.io.relief('lost', u.id, this);
     const other = this.team()[0]; if (other && !silent) await this.say(other.id, LINES.forget[other.id].replaceAll('{x}', PEOPLE[u.id].first), {});
     this.io.sync(this);
   }

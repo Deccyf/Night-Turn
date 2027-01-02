@@ -23,9 +23,10 @@ export async function tire(g) {
   if (!s.flags.early && !(s.dawn > 0.3)) top(g, -dt * DRAIN[night(g)] * (s.t > 270 && s.t < 420 ? 1.3 : 1) * ({ easy: 0.75, hard: 1.2 }[g.opts.difficulty] || 1));
   for (const k of (s.kicks || []).filter(k => k.t <= s.t)) top(g, k.n); s.kicks = (s.kicks || []).filter(k => k.t > s.t);
   if (s.brew && s.t >= s.brew.t) await poured(g);
+  if (s.looT && s.t >= s.looT) { s.looT = 0; if (!safe(g) && !g.boss) g.io.caption('that\u2019s two coffees now. you could do with the toilet', 'soft'); }
   const now = band(g); if (now !== was && !safe(g)) { const c = { fine: '', low: 'your eyes are stinging', dozy: 'you\u2019ve just read the same line twice', spent: 'your head drops, and comes back up' }[now]; if (c && ['awake', 'fine', 'low', 'dozy', 'spent'].indexOf(now) > ['awake', 'fine', 'low', 'dozy', 'spent'].indexOf(was)) g.io.caption(c, 'soft'); if (now === 'fine' || now === 'low') g.io.hint?.('mug'); } g.io.sync(g);
 }
-function cup(g) { const s = g.s, n = s.cups = (s.cups || 0) + 1, all = CUP[Math.min(n, CUP.length) - 1], now = energy(g) < SPENT + 4 ? 14 : 5; top(g, now); (s.kicks ||= []).push({ t: s.t + 14, n: all - now }); g.io.fx('sip'); }
+function cup(g) { const s = g.s, n = s.cups = (s.cups || 0) + 1, all = CUP[Math.min(n, CUP.length) - 1], now = energy(g) < SPENT + 4 ? 14 : 5; top(g, now); (s.kicks ||= []).push({ t: s.t + 14, n: all - now }); g.io.fx('sip'); if (n - (s.looAt || 0) === 2) s.looT = s.t + 5; }
 // Give up on a kettle that's already on: whoever went comes back.
 const spill = g => { const b = g.s.brew, u = b && g.unit(b.by); g.s.brew = null; if (!u) return; if (u.job === 'coffee') u.job = null; if (u.active && !u.fading && g.roomOf(u) === 'kitchen') g.place(b.by, HOME[b.by]); };
 const away = u => !u.active || u.outside || u.fading || u.lured;

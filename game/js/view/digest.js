@@ -1,4 +1,5 @@
 // Turns one saved play log into the short version that the playtest board keeps: scores, playtime, how far they got, and what went wrong.
+// The game sends this and not the whole log. The board uses the same file, and so does the inbox (tools/inbox), to check that what arrives is what it should be.
 // No page in here, so node can check it: node tools/board/check.mjs some-play-log.json
 export const CH = ['Last early turn', 'Handover', 'Last trains', 'The old unit calls in', 'Lights out', 'Erased', 'First train', 'The gate', 'Good reasons', 'One more than you\u2019ve got', 'Signing out', 'Weather warning', 'All at once', 'The long one', 'Pick up the pieces', 'Last of four', 'Out of order', 'The message', 'Six o\u2019clock'];
 export const NIGHT = ['', 'One: Handover', 'Two: Visitors', 'Three: Disruption', 'Four: Last of Four'], FIRST = [0, 1, 7, 11, 15], LAST = [0, 6, 10, 14, 18];
@@ -42,4 +43,14 @@ export function digest(raw) {
   for (const N of Object.values(D.nights)) { N.tries = N.tries.slice(-12); N.best = Math.max(0, ...N.tries.map(t => t.total)); N.mins = N.tries.length ? N.tries[N.tries.map(t => t.total).indexOf(N.best)].mins : 0; }
   if (open) { D.stop = { n: open.n, clock: open.clock }; if (!D.nights[open.w].tries.length) put(`stop:${open.n}`, 'left', 'Hasn\u2019t finished the night', 1, { n: open.n }); }
   const W = { broke: 5, slowpc: 4, left: 3, stuck: 2, slow: 1 }; D.issues = Object.values(bad).sort((a, b) => W[b.kind] - W[a.kind] || b.size - a.size).slice(0, 50); D.sits = D.sits.slice(-30); D.think = D.think.slice(-60); D.total = Object.values(D.nights).reduce((t, N) => t + N.best, 0); return D;
+}
+// Anybody could send the inbox anything, so nothing gets through this but the right things, in the right shape, and not too much of them.
+export function clean(x) {
+  const o = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, a = (v, n) => Array.isArray(v) ? v.slice(0, n) : [], i = (v, lo = 0, hi = 1e5) => Math.max(lo, Math.min(hi, Math.round(num(v) * 10) / 10)), on = v => /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(v) ? v : '', d = o(x), id = str(d.id, 40).replace(/[^\w-]/g, ''), ch = v => Math.round(i(v, -1, 18)); if (!id) return null;
+  const nights = {}, chapters = {}; for (const w of [1, 2, 3, 4]) { const N = o(d.nights)[w]; if (N) nights[w] = { tries: a(o(N).tries, 12).map(o).map(t => ({ at: on(t.at), end: str(t.end, 40), total: i(t.total, 0, 1000), e: i(t.e, 0, 400), team: i(t.team, 0, 200), notes: i(t.notes, 0, 200), boss: i(t.boss, 0, 200), how: str(t.how, 10), diff: str(t.diff, 10), mins: i(t.mins), wrote: i(t.wrote, 0, 99), useful: i(t.useful, 0, 99) })), reach: ch(o(N).reach), best: i(o(N).best, 0, 1000), mins: i(o(N).mins) }; }
+  for (let n = 0; n <= 18; n++) if (o(d.chapters)[n]) chapters[n] = i(d.chapters[n], 0, 600);
+  return { id, name: str(d.name, 28).trim() || 'No name', first: on(d.first), last: on(d.last), mins: i(d.mins), early: i(d.early, 0, 99), nights, chapters, stop: d.stop ? { n: ch(o(d.stop).n), clock: str(o(d.stop).clock, 5) } : null,
+    sits: a(d.sits, 30).map(o).map(s => ({ at: on(s.at), mins: i(s.mins), card: str(s.card, 60), screen: str(s.screen, 24), pic: str(s.pic, 12), diff: str(s.diff, 10), fps: i(s.fps, 0, 999), low: i(s.low, 0, 999) })),
+    issues: a(d.issues, 50).map(o).filter(e => ['broke', 'slowpc', 'left', 'stuck', 'slow'].includes(e.kind) && /^\w{4,16}$/.test(e.k)).map(e => ({ k: e.k, kind: e.kind, text: str(e.text, 220), size: i(e.size), times: i(e.times, 1, 999), n: ch(e.n), ...(e.took ? { took: i(e.took) } : {}), ...(e.pick ? { pick: str(e.pick, 70) } : {}), ...(e.kind === 'slowpc' ? { fps: i(e.fps, 0, 999), low: i(e.low, 0, 999), card: str(e.card, 60), pic: str(e.pic, 12) } : {}) })),
+    think: a(d.think, 60).map(o).map(t => ({ n: ch(t.n), clock: str(t.clock, 5), text: str(t.text, 300) })), book: a(d.book, 40).map(o).map(b => ({ t: str(b.t, 5), x: str(b.x, 160), sure: b.sure ? 1 : 0, out: b.out ? 1 : 0 })), total: i(d.total, 0, 4000) };
 }

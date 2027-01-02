@@ -14,7 +14,7 @@ const POOL = [
 const mk = ([id, name, place, kind], x = {}) => ({ id, name, place, kind, age: 0, half: false, ...x });
 const on = g => g.boss?.id === 'big', MORE = ['Nothing new’s coming.', 'One more’s coming.', 'Two more are coming.', 'Three more are coming.', 'Four more are coming.'];
 export async function bigBoss(g, start) {
-  const s = g.s, io = g.io, f = s.flags, D = g.opts.difficulty, fakes = [...FAKE], pool = [...POOL].sort(() => g.rnd() - 0.5), next = B => { const q = pool.shift(); if (q) B.live.push(mk(q)); return q; };
+  const s = g.s, io = g.io, f = s.flags, D = g.opts.difficulty, fakes = [...FAKE], more = n => D === 'easy' ? 1 + n % 2 : D === 'hard' ? 2 + n % 2 : n === 4 ? 3 : 2, pool = [...POOL].sort(() => g.rnd() - 0.5), next = B => { const q = pool.shift(); if (q) B.live.push(mk(q)); return q; };
   const B = {
     id: 'big', name: 'The Big One', sub: 'Leave it, and there are two of it', rounds: 8, mins: 3, live: start.map(x => ({ age: 0, half: false, ...x })), layers: 3, know: false, all: false, tried: 0,
     acts: jobs(g, ['b3_all', 'b3_fix', 'b3_drop', ...(f.fifth && !f.took ? ['b3_give'] : []), 'steady'], { graham: ['b3_fix'], priya: ['b3_fix', 'favour'], callum: ['b3_fix'] }),
@@ -25,7 +25,7 @@ export async function bigBoss(g, start) {
     },
     plan() { B.all = B.hands = false; },
     // How many new ones land at the end of this round, and it tells you. Nobody can plan for a number they can't see.
-    due: g => Math.min(pool.length, D === 'easy' ? 1 + B.n % 2 : D === 'hard' ? 2 + B.n % 2 : 2) + ((B.n === 2 || B.n === 5) && fakes.length ? 1 : 0),
+    due: g => Math.min(pool.length, more(B.n)) + ((B.n === 2 || B.n === 5) && fakes.length ? 1 : 0),
     view(g) {
       const real = B.live.length, hot = B.live.filter(i => i.age >= 1).length; return { score: real, near: real / MAX, track: Array.from({ length: MAX }, (_, k) => { const i = B.live[k]; return i ? { t: i.name, k: `job ${WHO[i.kind]}${i.age >= 1 ? ' hot' : ''}${i.half ? ' half' : ''}`, sub: `${i.place}${i.half ? '. Half done' : ''}` } : { t: '', k: k === MAX - 1 ? 'free last' : 'free' }; }),
         next: B.all ? `Everybody’s on the cause. ${B.layers > 1 ? MORE[B.due(g)] : ''}` : !real ? `The board’s clear. ${MORE[B.due(g)]}` : hot ? `${hot === 1 ? 'The red one splits' : `The ${['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][hot]} red ones split`} in two if you leave ${hot === 1 ? 'it' : 'them'}. ${MORE[B.due(g)]}` : `Nothing’s about to split. ${MORE[B.due(g)]}`, left: B.know ? `${real} of 8. The cause: ${B.layers === 3 ? 'not touched yet' : B.layers === 2 ? 'a third of the way' : 'nearly there'}` : `${real} on the board. Eight, and it all stops` };
@@ -38,12 +38,12 @@ export async function bigBoss(g, start) {
         else { B.over = 'fixed'; return; }
       }
       const was = B.live.length, grew = []; for (const i of [...B.live]) { if (i.false) { if (i.age++ >= 1) { B.live = B.live.filter(x => x !== i); io.caption(`“${i.name}, ${i.place}” takes itself off the board`, 'dark'); await io.wait(900); } continue; } if (i.age >= 1) { i.age = 0; const q = next(B); if (q) grew.push(q); } else i.age++; }
-      if (B.layers > 0) for (let k = 0, n = D === 'easy' ? 1 + B.n % 2 : D === 'hard' ? 2 + B.n % 2 : 2; k < n; k++) { const q = next(B); if (q) grew.push(q); } if ((B.n === 2 || B.n === 5) && fakes.length) B.live.push(mk(fakes.shift(), { false: true }));
+      if (B.layers > 0) for (let k = 0, n = more(B.n); k < n; k++) { const q = next(B); if (q) grew.push(q); } if ((B.n === 2 || B.n === 5) && fakes.length) B.live.push(mk(fakes.shift(), { false: true }));
       if (grew.length) { io.fx('ring', 'desk'); io.caption(`on the board: ${grew.slice(0, 3).map(q => `${q[1].toLowerCase()} at ${q[2]}`).join(', ')}${grew.length > 3 ? ', and more' : ''}`, 'dark'); await io.wait(1100); } g.fearAll(3 + Math.max(0, B.live.length - 4) * 2);
       if (!B.know && B.n >= 2) { B.know = true; await g.one({ graham: 'We can do this all morning. It’s the junction box at Saltry. Fix that, and the rest of it goes away. It wants all of us, though, and we’d have to drop everything.', priya: 'Hang on. They’ve all got Saltry on them somewhere. It’s one box, isn’t it? It’s one stupid box. It’d take all of us to sort that out.', callum: 'Sorry, only, I’ve drawn a map, and every single line goes through the same box at Saltry. We’d all have to stop what we’re doing, though.', }); }
       if (B.live.length >= MAX) B.over = 'stopped'; else if (B.live.length >= 6 && was < 6) await g.one({ callum: 'There’s nearly no room left on the board.', graham: 'That’s the board nearly full.', priya: 'I’m running out of board. What happens when I run out of board?' }, '~');
     },
-    last: () => 'held',
+    last: () => 'held', lost: how => how === 'stopped' && ['The board filled up, and the railway stopped', null, B.layers === 3 ? 'They were all coming off the same fault, and nobody had got to it.' : `You were ${B.layers === 2 ? 'a third' : 'two thirds'} of the way to the fault they were all coming off.`],
   };
   const gone = async () => { const d = left.find(i => i.id === 'driver'); if (left.some(i => i.id === 'units')) f.lateUnits = true; if (d) await d.bad(g); else { const x = left.find(i => i.bad); if (x) await x.bad(g); } };
   const how = await showdown(g, B); f.big = how; const left = B.live.filter(i => !i.false); f.cleared = (f.cleared || 0) + (B.done_ || 0);

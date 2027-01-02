@@ -67,7 +67,12 @@ export function contradicts(fact, text) {
   if (val.startsWith('n:')) return others.size > 0;
   return false;
 }
-export function savesPerson(p, text) {
-  const n = read(text);
-  return has(n, 'pp:' + p.full) && p.truths.some(t => t.some(k => has(n, k)));
+// Somebody's whole name, and one true thing they told you. Anything they've really said counts, as long as there's a proper word of it in there: `said` is every word they've used.
+const COMMON = new Set('graham priya callum about after again all also always another anybody anything anyway are around asked back because been before being both bring came cant come could crew dont does doing done down each else even ever every everybody everything fleet from gave getting give goes going gone good have having hello here hers herself himself information into isnt just keep kept knew know last leave left like little long look made make many maybe mean might mind more most much must myself name named need never next night nobody nothing okay once only other ours over person please probably quite really right said same says send shall should some somebody something somewhere sorry still sure take tell than thank thanks that thats their them then there theres these they theyre thing things think this those though thought time told tonight took tried turn twice under until very wait want wanted well went were what when where which while whole will with without wont work works would year years your youre yours'.split(' '));
+export const named = (p, text) => has(read(text), 'pp:' + p.full);
+export const wordsIn = l => [...new Set(l.flatMap(t => { const n = read(t); return [...n.words.filter(w => w.length > 3 && !COMMON.has(w)), ...[...n.nums].map(x => '#' + x)]; }))];
+export function trueOf(p, text, said) {
+  const n = read(text); if (p.truths.some(t => t.some(k => has(n, k)))) return true; if (!said?.size) return false;
+  const own = p.full.toLowerCase().split(' '); return n.words.some(w => w.length > 3 && !COMMON.has(w) && !own.includes(w) && (said.has(w) || said.has(w + 's') || w.endsWith('s') && said.has(w.slice(0, -1)) || w.length > 5 && [...said].some(x => x.length > 5 && lev(x, w) < 2))) || [...n.nums].some(x => said.has('#' + x));
 }
+export const savesPerson = (p, text, said) => named(p, text) && trueOf(p, text, said);

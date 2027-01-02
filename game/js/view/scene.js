@@ -8,6 +8,7 @@ import { GATE_CAM, GateScene } from './gate.js';
 import { World } from './world.js';
 import { NightScene } from './nights.js';
 import { InsetScene } from './inset.js';
+import { PlaceScene } from './places.js';
 import { PassScene } from './pass.js';
 import { Traffic, step, LAST, OFF } from './traffic.js';
 import { loadArt, roomMaterial, personMaterial, personGeometry, reliefMaterial, shared, Lens, drawScreens } from './look.js';
@@ -95,7 +96,7 @@ export class Scene {
 
 
   // ---- people ----
-  makeFigure(id) { const g = new THREE.Group(), art = this.art.people[id] || this.art.people.graham, mat = personMaterial(art), mesh = new THREE.Mesh(this.pgeo, mat); mesh.frustumCulled = false; mesh.renderOrder = 2; g.add(mesh); return { id, g, mesh, u: mat.uniforms, face: [0, 1], pose: 'stand', drop: 0, light: C('#888') }; }
+  makeFigure(id) { const g = new THREE.Group(), art = this.art.people[id] || this.art.people.graham, mat = personMaterial(art), mesh = new THREE.Mesh(this.pgeo, mat); if (id === 'relief') mat.uniforms.uRim.value = 0; mesh.frustumCulled = false; mesh.renderOrder = 2; g.add(mesh); return { id, g, mesh, u: mat.uniforms, face: [0, 1], pose: 'stand', drop: 0, light: C('#888') }; }
   figure(id) { let f = this.people.get(id); if (!f) { f = this.makeFigure(id); this.room.add(f.g); this.people.set(id, f); } return f; }
   sync(g) {
     const s = g.s, fresh = this.g !== g; if (fresh) this.clearMugs(); const cut = fresh || this.cutNow || this.hidden(); this.cutNow = false; this.g = g; const seen = new Set(), n15 = g.fact(6, 14, 15) === 15; this.piece.stairs14.visible = !n15; this.piece.stairs15.visible = n15; this.piece.off.visible = !s.falseDoor; if (this.piece.false_on) this.piece.false_on.visible = s.falseDoor;
@@ -171,7 +172,7 @@ export class Scene {
   spotOf(id) { const p = M.SPOTS[{ graham: 'fleet', priya: 'crew', callum: 'info', you: 'duty' }[id] || 'duty']; return V3(wx(p[0]), 0, wz(p[1])); }
   // With a zoom, it's a shot the story wants, and the camera goes there. Without one, it only moves if it has to, and only as far as it has to.
   focus(pos, z, tight) {
-    if (this.map !== 'room') return; const x = wx(pos[0]), y = 0.4 + M.high(...pos), q = wz(pos[1]); if (z) { this.ttarget.set(x, y, q); this.tzoom = z < 18 ? 17 : z; this.staged = true; this.atHome = false; return; } // two distances, near and far, and never anything in between
+    if (this.map !== 'room') return; const x = wx(pos[0]), y = 0.4 + M.high(...pos), q = wz(pos[1]); if (z) { this.ttarget.set(x, y, q); this.tzoom = z < 18 ? 14.5 : z; this.staged = true; this.atHome = false; return; } // two distances, near and far, and never anything in between
     if (Math.abs(y - this.ttarget.y) > 1) { this.ttarget.set(x, y, q); return; } // up on the roof, or back down
     const need = () => { const c = Math.cos(this.tyaw), s = Math.sin(this.tyaw), dx = x - this.ttarget.x, dz = q - this.ttarget.z, half = this.tzoom * Math.tan(this.fov0 * Math.PI / 360), R = half * Math.min(1.9, this.w / this.h), D = half / Math.sin(this.ttilt), r = dx * c - dz * s, d = dx * s + dz * c, over = (v, lo, hi) => v > hi ? v - hi : v < lo ? v - lo : 0, a = over(r, tight ? -R * 0.34 : -R * 0.84, R * 0.8), b = over(d, -D * 0.74, D * 0.62); return [a * c + b * s, -a * s + b * c]; };
     let m = need(); if ((m[0] || m[1]) && this.staged) { this.home(); m = need(); } // rather than chase somebody about from close up, it goes back to where it lives
@@ -179,14 +180,16 @@ export class Scene {
     this.ttarget.x += m[0]; this.ttarget.z += m[1];
   }
   // Where the camera lives when nothing's happening: the whole desk, a bit to the right, because the list of jobs is on the left.
-  home() { if (this.map !== 'room' || !this.staged) return; this.staged = false; this.atHome = true; this.settleHome(); this.tzoom = this.myZoom || 24; }
-  settleHome() { const c = Math.cos(this.tyaw), s = Math.sin(this.tyaw), a = -1.8, b = -0.5; this.ttarget.set(wx(19.1) + a * c + b * s, 0.4, wz(6.6) - a * s + b * c); } // the same picture whichever way you've turned the room
+  home() { if (this.map !== 'room' || !this.staged) return; this.staged = false; this.atHome = true; this.settleHome(); this.tzoom = this.myZoom || (this.w < this.h ? 24 : 19.6); }
+  settleHome() { const c = Math.cos(this.tyaw), s = Math.sin(this.tyaw), a = -1.45, b = -0.35; this.ttarget.set(wx(19.1) + a * c + b * s, 0.4, wz(6.6) - a * s + b * c); } // the same picture whichever way you've turned the room
   stationX(i) { return sx(i); }
   stationName(i) { return STATIONS[i]; }
   focusStation(i, z) { this.ttarget.set(sx(i), 0, 1.6); if (z) this.tzoom = z; }
   firstPerson(on, look) { this.fp = on ? { pos: V3(wx(20) + 0.5, 1.42, wz(9) + 0.45), look: look || V3(wx(18.7), 1.2, wz(6.6)) } : null; }
   at(pos, h = 1.6) { return V3(wx(pos[0]), h + M.high(...pos), wz(pos[1])); }
   headOf(id) { const f = this.people.get(id); return f && f.g.visible ? f.g.position.clone().setY(f.g.position.y + (f.seated ? 1.5 : 1.75)) : null; }
+  // Where everybody is on the screen, so that nothing gets put on top of them.
+  folk() { if (this._ff === this.fr) return this._fo; this._ff = this.fr; const out = []; if (this.map === 'room' && !this.place && this.fpk < 0.3) for (const f of this.people.values()) { if (!f.g.visible || !f.id) continue; const p = f.g.position, a = this.project(p.clone().setY(p.y + (f.seated ? 1.55 : 1.9))), b = this.project(p), h = b.y - a.y; if (a.off || h < 4) continue; const w = Math.max(11, h * 0.24); out.push({ id: f.id, w, x0: a.x - w, x1: a.x + w, y0: a.y - 4, yh: a.y + h * 0.42, y1: b.y }); } return this._fo = out; }
   phonePos() { return V3(wx(20) + 1.2, 0.95, wz(8) + 0.1); }
   linePos(who) { if (who === 'wendy') return this.stationPos[2]; if (who === 'dez') return this.depotPos; const S = this.g?.s; if (who === 'ellen') return this.stationPos[S?.flags.early ? 3 : S?.night === 3 ? (S.part >= 12 ? 0 : 3) : S?.chapter === 1 ? 1 : 3]; if (who === 'tom' && S?.flags.early) return this.stationPos[4]; if (who === 'tom' || who === 'gordon' || who === 'joan') return this.stationPos[0]; return this.stationPos[2]; }
   project(v) { const p = v.clone().project(this.cam); return { x: (p.x + 1) / 2 * this.w, y: (1 - p.y) / 2 * this.h, off: p.z > 1 }; }
@@ -204,7 +207,7 @@ export class Scene {
 
   lightAt(x, z, room, out) { const T = this.art.tile[Math.round(x + M.W / 2 - 0.5) + ',' + Math.round(z + M.H / 2 - 0.5)], w = this.w3[RI.indexOf(room)] || this.w3[2]; if (!T) return room === 'roof' ? out.setRGB(0.075 + (this.dk || 0) * 0.62, 0.082 + (this.dk || 0) * 0.46, 0.098 + (this.dk || 0) * 0.36) : out.setRGB(0.3, 0.3, 0.3); const f = q => (T.c[0][q] * w[0] + T.c[1][q] * w[1] + T.c[this.dawnT || 2][q] * w[2]) * 0.95 + (this.night ? 0.045 : 0.012); out.setRGB(f(0), f(1), f(2)); const t = shared.uTorch.value; if (t.w > 0) { const d = Math.hypot(x - t.x, z - t.z), k = t.w * Math.max(0, 1 - d / 5) * 0.55; out.r += k; out.g += k * 0.8; out.b += k * 0.52; } const m = Math.max(out.r, out.g, out.b); if (m > 0.95) out.multiplyScalar(0.95 / m); return out; }
   frame() {
-    if (!this.ready) return; const dt = Math.min(0.05, this.clock.getDelta()); this.t += dt; this.fr++; const e = 1 - Math.pow(0.002, dt), t = this.t, U = shared; U.uTime.value = t % 1000;
+    if (!this.ready) return; const dt = Math.min(0.05, this.clock.getDelta()); this.t += dt; this.fr++; const e = 1 - Math.pow(0.002, dt), t = this.t, U = shared; U.uTime.value = t % 1000; if (this.place) return this.placeFrame(dt);
     this.yaw += (this.tyaw - this.yaw) * e; this.tilt += (this.ttilt - this.tilt) * e; const es = t - (this.moved ?? -9) < 1.2 ? e : 1 - Math.pow(0.03, dt); this.zoom += (this.tzoom - this.zoom) * es; this.target.lerp(this.ttarget, es); const drift = this.night ? 0.006 : 0.003;
     const y_ = this.yaw + Math.sin(t * 0.31) * drift, tl = this.tilt + Math.sin(t * 0.23) * drift, orbit = V3(Math.sin(y_) * Math.cos(tl), Math.sin(tl), Math.cos(y_) * Math.cos(tl)).multiplyScalar(this.zoom).add(this.target);
     this.fpk += ((this.fp ? 1 : 0) - this.fpk) * (1 - Math.pow(0.02, dt)); if (this.fp) this.fpl = this.fp; const k = this.fpk < 0.003 ? 0 : this.fpk > 0.997 ? 1 : this.fpk; let look = this.target.clone();
@@ -256,8 +259,8 @@ export class Scene {
     const L = this.lens.u, F = this.fx, S = (u, v, s = e * 0.6) => { u.value += (v - u.value) * s; }, near = this.relief.visible && isRoom; S(L.uFog, isRoom ? (this.night ? 1.5 : this.half ? 1.05 : 0.55) + this.rot * 0.8 : 0.9); S(L.uSick, 0.2 + this.rot * 0.45 + (this.night ? 0.12 : 0)); S(L.uExp, isRoom ? (this.night ? (this.g?.s.power === 'off' ? 3.0 : 2.2) : this.target.y > 1.6 ? 4.2 - (this.dk || 0) * 2.5 : this.half ? 1.28 : 1.5) : 1.35); S(L.uDark, this.night ? 1 : 0); S(L.uGrain, (this.night ? 0.105 : 0.065) + this.rot * 0.05); S(L.uAb, 1 + this.rot * 1.6); L.uCrunch.value += ((F.crunch || 0) - L.uCrunch.value) * 0.25; L.uFadeK.value = F.fade; { const d = this.dk || 0, c = this.night ? [0.050, 0.062, 0.070] : [0.085, 0.10, 0.105]; L.uFogC.value.setRGB(c[0] + d * 0.24, c[1] + d * 0.14, c[2] + d * 0.12); } L.uGrade.value.setRGB(1.05 + this.rot * 0.1, 0.99, 0.86 - this.rot * 0.12);
     if (near) { const p = this.relief.position.clone().setY(1.2), q = p.clone().project(this.cam), d = this.cam.position.distanceTo(p); L.uVoid.value.set((q.x + 1) / 2, (q.y + 1) / 2, Math.min(0.2, 2.4 / d), 0); this.vk = (this.vk || 0) + ((q.z < 1 ? 1 : 0) - (this.vk || 0)) * e; } else this.vk = (this.vk || 0) * 0.9; L.uVoid.value.w = this.vk; if ((this.pip || this.inset) && isRoom) { const pw = this.inset ? Math.min(0.42, 460 / this.w) : this.ccHold === 4 ? Math.min(0.46, 600 / this.w) : Math.min(0.42, 420 / this.w), ph = pw * this.w / this.h * 9 / 16; if (this.pipAt) L.uPip.value.set(...this.pipAt); else L.uPip.value.set(1 - pw - 14 / this.w, 74 / this.h, pw, ph); } else L.uPip.value.set(0, 0, 0, 0); L.uPipL.value = this.inset ? 1 : 0; L.uCC.value = this.inset ? this.inRT.texture : this.ccRT.texture;
     const wz_ = this.woozy || 0, sw = this.swim || 0; // tired eyes: the focus wanders off, and has to be fetched back
-    this.lens.render(this.scene, this.cam, this.cam.position.distanceTo(k > 0.5 ? V3(wx(18.8), 1.2, wz(6.8)) : this.target) * (1 + Math.sin(t * 0.37) * 0.10 * wz_ - sw * 0.42), (k > 0.5 ? 0.5 : this.opts.quality === 'low' ? 0 : 1.7) * (1 + wz_ * 0.5 + sw * 1.9));
+    this.lens.render(this.scene, this.cam, this.cam.position.distanceTo(k > 0.5 ? V3(wx(18.8), 1.2, wz(6.8)) : this.target) * (1 + Math.sin(t * 0.37) * 0.10 * wz_ - sw * 0.42), (k > 0.5 ? 0.5 : this.opts.quality === 'low' ? 0 : 1.15) * (1 + wz_ * 0.5 + sw * 1.9));
   }
 }
-Object.assign(Scene.prototype, GateScene, World, NightScene, InsetScene, PassScene);
+Object.assign(Scene.prototype, GateScene, World, NightScene, InsetScene, PassScene, PlaceScene);
 export const roomCentre = r => { const R = M.ROOMS[r]; return [(R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2]; };

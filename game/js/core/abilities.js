@@ -4,6 +4,7 @@ import { FACTS } from '../content/facts.js';
 import { PEOPLE } from '../content/people.js';
 import { showOut } from '../content/gate.js';
 import { AWAKE } from '../content/awake.js';
+import { QUIET } from '../content/chat.js';
 import { open, board, takeOn, letGo, giveIt, chase, announce } from '../content/board.js';
 import { searched, numbers } from '../content/secrets.js';
 
@@ -25,7 +26,7 @@ const noPhones = g => down(g, 'phone') || (g.s.phones ? '' : 'The phones are dea
 const again = (g, x) => x.id !== 'priya' && !g.frozen(x) && !x.job && !x.lured && !x.fading && (!g.acted || g.acted(x.id) || x.ready > g.s.t + 3);
 
 export const ABILITIES = {
-  ...AWAKE,
+  ...AWAKE, ...QUIET,
   // ---- you ----
   ring: { name: 'Ring', min: 3, text: 'Phone a signaller, a driver or the depot.', why: g => noPhones(g) || (book(g).length ? '' : 'Nobody to ring right now'),
     async run(g, u, cmd) {
@@ -108,6 +109,7 @@ export const ABILITIES = {
       const s = g.s, who = roll(g, [g.you, ...g.team(), ...s.visitors.filter(v => v.guest && !v.double)]); // whoever's been let up counts as well
       const extra = s.relief.on && s.relief.room !== 'roof' ? (g.inRoom(s.relief.room).length ? g.vary('onemorehere', [n => ` No, hang on. That\u2019s one too many, in ${n}.`, n => ` And then there\u2019s one more, in ${n}, and I don\u2019t know who that is.`]) : g.vary('onemore', [n => ` And who\u2019s that in ${n}? That\u2019s one more than I\u2019ve got.`, n => ` Then who\u2019s that in ${n}? I haven\u2019t got anybody in ${n}.`, n => ` And there\u2019s somebody in ${n}, and it isn\u2019t any of us.`]))(ROOM[s.relief.room]) : '';
       await g.say('priya', `${g.vary('count', ['Who\u2019ve I got?', 'Right, I\u2019m counting everybody.', 'Let me see who\u2019s here.'])} ${who}.${extra}`); s.phantoms = [];
+      for (const u of g.team()) if (u.fading && u.id !== 'priya') await g.say('priya', g.vary('goingname', [n => `And there\u2019s [[${n}]]. I nearly didn\u2019t count him. Why did I nearly not count him?`, n => `[[${n}]]. That\u2019s his name. I had to look at his desk to get it.`])(PEOPLE[u.id].full), { mood: 'scared' });
       if (extra) g.io.fx('mark', s.relief.room);
       if (s.t < (s.screens || 0)) { s.combos.headcount = true; await changed(g, 'priya', true); }
       s.rolled = s.t + 12;

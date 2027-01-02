@@ -4,6 +4,7 @@
 import * as M from '../core/map.js';
 import { PEOPLE, TEAM } from './people.js';
 import { clock } from '../core/game.js';
+import { useIt, gotIt } from './chat.js';
 export const board = g => (g.s.board ||= []);
 export const live = g => board(g).filter(i => i.state === 'open' || i.state === 'on');
 export const open = (g, u) => board(g).filter(i => i.state === 'open');
@@ -32,16 +33,16 @@ async function worse(g, i) {
 export async function takeOn(g, u) {
   const l = open(g).sort((a, b) => a.at - b.at); if (!l.length) return false;
   const id = await g.io.pickIncident?.(l, u, g), i = l.find(x => x.id === id); if (!i) return false;
-  i.state = 'on'; i.who = u.id; let m = mins(i, u); i.end = g.s.t + m + (i.room && g.roomOf(u) !== i.room ? 1 : 0); show(g); u.ready = g.s.t + m; u.job = i.id;
+  i.state = 'on'; i.who = u.id; let m = mins(i, u); const set = u.set; if (set) { m = Math.max(2, Math.ceil(m / 2)); await useIt(g, u, true); } i.end = g.s.t + m + (i.room && g.roomOf(u) !== i.room ? 1 : 0); show(g); u.ready = g.s.t + m; u.job = i.id;
   if (i.room && g.roomOf(u) !== i.room) { const p = M.path(g.grid(), u.pos, ROOMSPOT[i.room], g.blocker(u)); if (p && p.length > 1) await g.walk(u, p); m += 1; }
-  await g.say(u.id, g.vary('take' + u.id, TAKE[u.id])); g.debt = (g.debt || 0) + m; i.end = g.s.t + m; finishLater(g, i, u, m); if (i.mid) g.after(Math.max(2, Math.round(m * 0.45)), '', async g => { if (i.state === 'on') await i.mid(g, u, i); }, { job: true }); return true;
+  await g.say(u.id, set ? gotIt(g, u) : g.vary('take' + u.id, TAKE[u.id])); g.debt = (g.debt || 0) + m; i.end = g.s.t + m; finishLater(g, i, u, m); if (i.mid) g.after(Math.max(2, Math.round(m * 0.45)), '', async g => { if (i.state === 'on') await i.mid(g, u, i); }, { job: true }); return true;
 }
 const ROOMSPOT = { equip: [8, 10], kitchen: [12, 10], corridor: [10, 7], stairs: [3, 6] };
 function finishLater(g, i, u, m) {
   i.timer = g.after(m, '', async g => {
     if (i.state !== 'on') return; if (!u.active) { u.job = null; i.state = 'open'; i.who = null; i.at = g.s.t + 9; i.dueT = g.after(9, '', async g => { if (i.state === 'open') await worse(g, i); }); show(g); return; } // they've gone, so it's going spare again
     if (i.end > g.s.t + 0.5) return finishLater(g, i, u, i.end - g.s.t); u.job = null;
-    if (i.false) { i.state = 'old'; show(g); g.s.flags.wasted = (g.s.flags.wasted || 0) + 1; await i.ok?.(g, u); g.conf(-5); g.fear(u, 14); } else { i.state = 'done'; g.s.flags.cleared = (g.s.flags.cleared || 0) + 1; show(g); await i.ok?.(g, u); g.conf(2.5); g.trust(u, 1.5); }
+    if (i.false) { i.state = 'old'; show(g); g.s.flags.wasted = (g.s.flags.wasted || 0) + 1; g.because(`${u.id === 'you' ? 'You' : PEOPLE[u.id].first} spent a go on \u201c${i.name}\u201d at ${i.place}, and it wasn\u2019t a job`, null, i.place === 'Tarrow Halt' ? 'There are six stations on The Line, and Tarrow Halt isn\u2019t one of them.' : i.was || 'The same report had come in, word for word, on another night.'); await i.ok?.(g, u); g.conf(-5); g.fear(u, 14); } else { i.state = 'done'; g.s.flags.cleared = (g.s.flags.cleared || 0) + 1; show(g); await i.ok?.(g, u); g.conf(2.5); g.trust(u, 1.5); }
     if (i.room && u.active && u.id !== 'you') { u.ready = Math.max(u.ready, g.s.t + 1); await g.walkTo(u.id, HOME[u.id]); }
   });
 }
