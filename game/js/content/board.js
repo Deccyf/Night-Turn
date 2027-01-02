@@ -14,7 +14,7 @@ export const extend = (g, i, n) => { i.end += n; const u = g.unit(i.who); if (u)
 export const mins = (i, u) => Math.round(i.min * i.slow * (u.id === 'you' ? 1 : (1 + Math.max(0, u.fear - 20) / 220) * (u.trust < 40 ? 1.25 : u.trust > 78 ? 0.9 : 1)) * (FIT[u.id].includes(i.kind) ? 1 : 1.7) * (u.id === 'you' ? 1.15 : 1));
 
 export function show(g) {
-  const s = g.s; s.todo = board(g).filter(i => i.state !== 'old').map(i => ({ id: i.id, k: i.state === 'given' ? 'blank' : i.state, done: ['done', 'gone', 'dropped', 'given'].includes(i.state), text: `${i.name}, ${i.place}` + (i.state === 'open' ? `. Worse at ${clock(i.at)}` : i.state === 'on' ? `. ${i.who === 'you' ? 'You\u2019re' : PEOPLE[i.who].first + '\u2019s'} on it` : i.state === 'given' ? ' \u2014\u2014\u2014' : i.state === 'gone' ? '. Lost' : '') }));
+  const s = g.s; s.todo = board(g).filter(i => i.state !== 'old').map(i => ({ id: i.id, k: i.state === 'given' ? 'blank' : i.state, done: ['done', 'gone', 'dropped', 'given'].includes(i.state), text: `${i.name}, ${i.place}` + (i.state === 'open' ? `. Worse at ${clock(i.at)}` : i.state === 'on' ? `. ${i.two ? `${i.who === 'you' ? 'You' : PEOPLE[i.who].first} and ${PEOPLE[i.two].first} are` : i.who === 'you' ? 'You\u2019re' : PEOPLE[i.who].first + '\u2019s'} on it` : i.state === 'given' ? ' \u2014\u2014\u2014' : i.state === 'gone' ? '. Lost' : '') }));
   s.line.trouble = live(g).filter(i => i.st != null).map(i => i.st); s.line.halt = live(g).some(i => i.place === 'Tarrow Halt'); g.io.sync(g);
 }
 export async function raise(g, i) {
@@ -79,4 +79,13 @@ export async function chase(g) {
   const l = board(g).filter(i => i.state === 'on' && i.who !== 'priya'); if (!l.length) return false; const i = l.sort((a, b) => b.end - a.end)[0]; i.end = Math.max(g.s.t + 1, i.end - 5); const u = g.unit(i.who); u.ready = Math.min(u.ready, i.end + 1); if (i.timer) i.timer.t = i.end;
   s_ch(g); await g.say('priya', g.vary('chase', CHASE)(i.name)); g.trust(i.who, -1); return true;
 }
+// Two people on one job. It only helps if there's a fair bit of it left, and only once.
+export const lendable = (g, u) => board(g).filter(i => i.state === 'on' && i.who !== u.id && !i.two && i.end - g.s.t >= 6);
+export async function lend(g, u, to) {
+  const l = lendable(g, u).sort((a, b) => b.end - a.end); if (!l.length) return false; const id = to || (l.length > 1 ? await g.io.pickIncident?.(l, 'lend', g) : l[0].id), i = l.find(x => x.id === id); if (!i) return false;
+  const left = i.end - g.s.t, m = Math.max(2, Math.round(left * (FIT[u.id].includes(i.kind) ? 0.5 : 0.65))), o = g.unit(i.who); i.two = u.id; i.end = g.s.t + m; o.ready = Math.min(o.ready, i.end + 1); if (i.timer) i.timer.t = i.end;
+  await g.say(u.id, g.vary('lend' + u.id, LEND[u.id])); if (i.who !== 'you') await g.say(i.who, g.vary('ta' + i.who, TA[i.who]), { auto: 'quip' }); g.debt = (g.debt || 0) + m; g.trust(u, 1); if (i.who !== 'you') g.fear(o, -6); show(g); return true;
+}
+const LEND = { graham: ['Shove up. I\u2019ll hold the other end.', 'Two of us\u2019ll be quicker. Budge over.', 'I\u2019ll do the ringing, and you do the writing.'], priya: ['Give me half of that. The worse half, go on.', 'Right, what\u2019s left? I\u2019ll take the phone.', 'You\u2019re going to be there all night. Move up.'], callum: ['I could help with that? I could do the boring bit.', 'Do you want a hand? I\u2019m only sitting here.', 'I\u2019ll look things up, and you talk.'] };
+const TA = { graham: ['Ta.', 'I had it. But ta.', 'Mind my flask.'], priya: ['Oh, thank God.', 'Finally.', 'You\u2019re a star. Here, have this bit.'], callum: ['Oh, thank you. Thank you.', 'I wasn\u2019t stuck. I was a bit stuck.', 'Yes please.'] };
 export async function announce(g) { for (const i of open(g)) if (!i.false && i.dueT) { i.at += 5; i.dueT.t += 5; } g.s.flags.annT = g.s.t + 16; show(g); await g.say('callum', g.vary('tellall', ['This is a real person, at a real desk. We know. We\u2019re working through it in order, and you\u2019re all on the list.', 'We\u2019re sorry for the delays this evening. There\u2019s a lot of them, and they\u2019re all different. We\u2019ll get to yours.', 'If you\u2019re waiting for a train, thank you. If you\u2019ve stopped waiting, that\u2019s fair enough.']), { style: 'tannoy' }); return true; }

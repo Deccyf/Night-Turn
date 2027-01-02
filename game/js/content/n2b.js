@@ -13,14 +13,15 @@ export async function goodReasons(g) {
   await io.card({ time: '00:31', title: 'Good reasons', n: 8, night: 2 }, g); await g.goal('Decide who comes up, and who doesn\u2019t'); io.music('calm'); g.reliefGap && (s.relief.on = false);
 
   await lisle(g);
-  g.when('00:56', '', joel);
+  f.late = g.rnd() < 0.5 ? 'joel' : 'bea'; // one of these two tonight, and the other another time. Both of them, and it's a very long night
+  if (f.late === 'joel') g.when('00:56', '', joel);
   g.when('01:16', '', echo);
   g.when('01:34', '', robin);
   if (f.eleven) g.when('01:46', '', eleven);
   g.when('02:00', '', catt2, { sharp: true });
-  g.when('02:11', '', bea);
+  if (f.late === 'bea') g.when('02:11', '', bea);
   const loop = g => { g.after(8, '', async g => { await roam(g); loop(g); }, { tick: true, hidden: true }); }; loop(g);
-  await g.phase({ until: at('02:31'), quiet: true }); if (s.over) return nextTurn(g); s.timers = []; if (!s.gate?.bea) await bea(g);
+  await g.phase({ until: at('02:31'), quiet: true }); if (s.over) return nextTurn(g); s.timers = []; if (f.late === 'bea' && !s.gate?.bea) await bea(g);
   for (const v of [...s.visitors]) if (!v.false && !['robin', 'dunmore'].includes(v.id)) await goOut(g, v.id); s.todo = [];
   await g.pass(at('02:33')); io.music('none'); await g.say('wendy', 'Saltry panel. I have been trying to ring you for ten minutes. A woman answered. She told me you were with somebody.', P);
   await g.say('priya', 'A woman answered? It wasn\u2019t me. Don\u2019t look at me. I never touched it.'); g.fearAll(8); io.fx('flicker1'); await io.wait(1000);
@@ -60,7 +61,7 @@ async function joel(g) {
 async function echo(g) {
   const s = g.s, f = s.flags, pick = (id, re) => s.said.find(l => l.who === id && re.test(l.text))?.text;
   const first = pick('kit', /pizzas for the night turn/) || 'Hiya.', r = await gate(g, { id: 'kit', false: true, name: 'Kit, pizza', first: 'Kit', key: 'echo', kind: 'big', prompt: 'It\u2019s the girl with the pizzas. She hasn\u2019t got any pizzas.', hello: [first.replace(' It\u2019s tipping it down out here.', ''), pick('catt', /expected/)?.split('. ')[2]?.replace(/\.?$/, '.') || 'I\u2019m expected.'],
-    asks: [{ id: 'left', s: 'Did you leave something behind?', reply: [pick('joel', /left his rabbit/)?.split('. ')[0]?.replace(/\.?$/, '.') || 'You did. Well, somebody did.'] }, { id: 'name', s: 'What\u2019s your name?', reply: ['Hanne Quill.'] }],
+    asks: [{ id: 'left', s: 'Did you leave something behind?', reply: [pick('joel', /left his rabbit/)?.split('. ')[0]?.replace(/\.?$/, '.') || pick('lisle', /see to the piano/)?.split('. ').at(-1) || 'I\u2019m expected.'] }, { id: 'name', s: 'What\u2019s your name?', reply: ['Hanne Quill.'] }],
     look: { by: 'callum', lines: ['She\u2019s dry. It\u2019s been raining since teatime, and she\u2019s dry.', 'Sorry. I keep looking for her shadow. I think it\u2019s the angle. Is it the angle?'] },
     check: async (g, v) => { await g.say('callum', 'I rang the shop again. They shut at midnight, and Kit went home at half past eleven. They said, who\u2019s asking?', { mood: 'scared' }); } });
   if (r === 'up') { f.echo = 'in'; signIn(g, 'kit', 'Kit, pizza', { guest: true, false: true }); s.visitors.push({ id: 'kit', pos: [3, 7], face: [1, 0], noShadow: true, false: true, guest: true }); g.io.sync(g); await g.io.wait(900); await g.say('priya', 'Did you hear her come up the stairs? I didn\u2019t hear anybody come up the stairs.', { mood: 'unsure' }); g.fearAll(6); g.trustAll(-2); }

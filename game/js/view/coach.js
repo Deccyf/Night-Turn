@@ -24,6 +24,7 @@ export const CoachUI = {
   turned() { return Math.abs(this.sc.tyaw - this.turned0) > 0.5; }, where() { return this.sc.map; }, camera() { return !!this.sc.pip; },
   // Leaving part way: put everything on the screen away. Whatever was waiting for an answer never gets one.
   clearAll() {
+    this.nowShut?.();
     this.hideLine(0); this._hq = []; this._go = null; this.snd.bossBeat?.(null); clearTimeout(this._h);
     this.run++; for (const k of ['bubble', 'choose', 'panel', 'hint', 'book', 'coach', 'order', 'card', 'mail', 'todo', 'team', 'pick', 'pausecard', 'elsewhere', 'boss', 'bname']) { const e = $(k); if (e) e.hidden = true; } $('day')?.remove(); $('page')?.remove(); $('ledger')?.remove(); document.body.classList.remove('ledger'); $('caption').textContent = ''; { const l = $('lids'); if (l) l.className = ''; } if (this.napping) this.snd.volume(this.set.volume);
     const sc = this.sc; if (this.stormy) this.nightFx('stormout'); this.night(false); sc.firstPerson(false); sc.clearReach(); sc.active(null); sc.inYard = false; sc.closePlace(); sc.fx.fade = 1; clearInterval(this._pl); sc.gateWant = 0; sc.ccHold = null; sc.ccMe = false; sc.ccStare = 0; sc.flick = null; sc.shake = 0; sc.fx.crunch = 0; sc.rotTo(0, 9); sc.ttilt = 0.74; document.body.classList.remove('yard', 'atgate', 'cc', 'atdesk', 'early', 'place'); if (this._yaw != null) { sc.tyaw = this._yaw; this._yaw = null; }

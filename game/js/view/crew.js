@@ -1,6 +1,8 @@
 // Your team's go. One panel for all four of you: hand the jobs out in any order you like, and then carry on. Nothing else happens until you do.
 import { PEOPLE, TEAM } from '../content/people.js';
 import { ROOM, ABILITIES, STARTING } from '../core/abilities.js';
+import { helps } from '../content/how.js';
+import { partner } from '../content/teamwork.js';
 const $ = id => document.getElementById(id), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 const ALL = ['you', ...TEAM];
 // What it says under somebody's name when they can't take an order, and what you could do about it.
@@ -32,7 +34,7 @@ export const CrewUI = {
           const b = el('button', `who ${k}${u.fading ? ' fading' : ''}${u.set ? ' set' : ''}`, `<span class="face">${this.face(id)}</span><b>${esc(nm)}</b>${id === 'you' ? '' : `<i class="bar" data-k="${u.trust < 24 ? 'low' : u.trust < 42 ? 'mid' : 'ok'}"><u style="width:${Math.max(4, Math.round(u.trust))}%"></u></i>`}<em>${esc(st)}</em>`);
           b.type = 'button'; b.tabIndex = -1; b.dataset.who = id; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', id === x.id); b.setAttribute('aria-label', `${nm || 'You'}${st ? ', ' + st : ''}`); b.onclick = () => pick(id); tabs.append(b);
         }
-        p.append(tabs);
+        p.append(tabs); if (g.lastOut?.text && !g.only && !g.boss) p.append(el('p', 'came', `<b>${esc((g.lastOut.who === 'you' ? 'Your ' : PEOPLE[g.lastOut.who].first + '\u2019s ') + g.lastOut.name)}:</b> ${esc(g.lastOut.text.replace(/^(Everybody|You|The|There|That|It)\b/, c => c.toLowerCase()))}`)); // what came of the last thing anybody did
         const act = (cmd, html, fn, desc, cls = '') => { const b = el('button', 'act ' + cls, html); b.type = 'button'; b.dataset.cmd = cmd; b.onclick = () => you && cmd !== 'end' ? this.slowly(fn, b) : fn(); b.onfocus = b.onmouseenter = () => { const e = $('desc'); if (e) e.textContent = desc || ''; }; says.push(desc || ''); p.append(b); return b; };
         // somebody's fading: that comes before anything else, whoever you're looking at
         let n = 0; const no = [];
@@ -42,7 +44,7 @@ export const CrewUI = {
         else if (!x.ok) p.append(el('p', 'cant', esc(CANT[x.why]?.[1] ?? x.why + '.')));
         else if (!x.canAct && x.jobs.length) p.append(el('p', 'cant done', esc('Done: ' + x.jobs.at(-1).replace(/^./, c => c.toLowerCase()) + '.')));
         if (x.ok && !x.canAct && u.set && x.jobs.length && !g.only && g.s.night !== 3) act('ahead', `<kbd>${++n}</kbd><span>Use the extra go</span><i>ready</i>`, () => done({ type: 'ahead', unit: x.id }), `${PEOPLE[u.id].first} got ahead earlier, so that\u2019s one more go, straight away. It only works once.`, 'ahead').dataset.n = n;
-        else if (x.canAct) for (const a of x.abilities) { if (a.why) { no.push(a); continue; } const k = ++n < 10 ? n : 0, b = act('act', `<kbd>${k || ''}</kbd><span>${esc(a.name)}</span><i>${a.min && !a.boss ? a.min + ' min' : ''}</i>`, () => done({ type: 'act', id: a.id, unit: x.id }), a.text); if (k) b.dataset.n = k; }
+        else if (x.canAct) for (const a of x.abilities) { if (a.why) { no.push(a); continue; } const k = ++n < 10 ? n : 0, job = helps(g, a.id), two = partner(g, x.id, a.id, list), tn = two && (two.who === 'you' ? 'your' : PEOPLE[two.who].first + '\u2019s'), b = act('act', `<kbd>${k || ''}</kbd><span>${esc(a.name)}${two?.done ? `<small class="two">goes with ${esc(tn)} ${esc(two.name)}</small>` : job ? `<small class="job">${esc(job)}</small>` : ''}</span><i>${a.min && !a.boss ? a.min + ' min' : ''}</i>`, () => done({ type: 'act', id: a.id, unit: x.id }), a.text + (two ? ` ${two.done ? 'It goes with' : 'It goes well with'} ${tn} ${two.name}. ${two.text}` : '')); if (k) b.dataset.n = k; }
         if (u.wrong && x.ok) act('wrong', `<kbd></kbd><span>${u.wrong}</span><i></i>`, () => { u.wrong = null; this.snd.soft(); this.caption('nobody taught them that', 'dark'); draw(); }, 'You don\u2019t remember this one.', 'odd');
         if (x.canMove && x.reach.length) { const mv = act('move', `<kbd>${this.pad ? '' : 'M'}</kbd><span>Move</span><i>1 min</i>`, async () => { if (this.tiles) return this.endTiles(null); p.classList.add('dim'); const t = await this.tilePick(x.reach, u); p.classList.remove('dim'); if (t) done({ type: 'move', to: [t.x, t.z], unit: x.id }); else if (!over) mv.focus(); }, 'Walk up to six squares. Click a square, or use the arrow keys.'); }
         for (const a of u.taken || []) if (ABILITIES[a] && x.ok && !g.boss) no.push({ name: ABILITIES[a].name, why: 'Forgotten. That went when something was at your desk' }); // so that it doesn't just vanish

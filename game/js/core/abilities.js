@@ -6,7 +6,7 @@ import { showOut } from '../content/gate.js';
 import { AWAKE } from '../content/awake.js';
 import { QUIET } from '../content/chat.js';
 import { STROKE } from '../content/cat.js';
-import { open, board, takeOn, letGo, giveIt, chase, announce } from '../content/board.js';
+import { open, board, takeOn, letGo, giveIt, chase, announce, lend, lendable } from '../content/board.js';
 import { searched, numbers } from '../content/secrets.js';
 
 export const STARTING = {
@@ -74,6 +74,7 @@ export const ABILITIES = {
   showout: { name: 'Show them out', min: 3, text: 'Walk a visitor to the stairs and see them off.', why: () => '', async run(g, u) { return showOut(g, u); } },
   // ---- Night Three: the board ----
   take: { name: 'Pick one up', min: 0, text: 'Take a fault off the board and deal with it. They\u2019re tied up until it\u2019s done.', why: (g, u) => open(g).length ? '' : 'Nothing waiting', async run(g, u) { return takeOn(g, u); } },
+  lend: { name: 'Lend a hand', min: 0, text: 'Help somebody with the job they\u2019re on. It gets done a good bit sooner, and it ties you both up till it is.', why: (g, u) => lendable(g, u).length ? '' : 'Nobody needs a hand', async run(g, u, cmd) { return lend(g, u, cmd.target); } },
   letgo: { name: 'Let one go', min: 1, text: 'Decide not to do it, and say so. Somebody pays for it, but they know where they stand.', why: g => open(g).length ? '' : 'Nothing waiting', async run(g) { return letGo(g); } },
   give: { name: 'Give one to the fifth line', min: 0, text: 'It\u2019s free. It says it\u2019s free.', why: g => g.s.flags.took ? 'You\u2019ve taken them back' : open(g).length ? '' : 'Nothing waiting', async run(g) { return giveIt(g); } },
   chase: { name: 'Chase somebody up', min: 1, text: 'Five minutes off the longest job anybody else is doing.', why: g => g.s.t < (g.s.flags.chaseT || 0) ? 'She\u2019s only just done that' : board(g).some(i => i.state === 'on' && i.who !== 'priya') ? '' : 'Nobody else is on anything', async run(g) { return chase(g); } },

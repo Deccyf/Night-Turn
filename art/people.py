@@ -13,6 +13,7 @@ MOOD = {
 }
 for m_ in ('calm', 'unsure', 'scared', 'cold'):   # the same face with its eyes shut, and the same face looking straight at you
     MOOD[m_ + 'blink'] = [x for x in MOOD[m_] if 'eye-left-' not in x[0] and 'eye-right-' not in x[0]] + [(E + 'eye-left-closure', 1), (E + 'eye-right-closure', 1)]; MOOD[m_ + 'look'] = MOOD[m_]
+import faces; PLAIN = bool(os.environ.get('PLAIN'))
 CAST = {
  'graham': dict(sex='male', old=.92, weight=.62, muscle=.45, extra=[('head/head-square', .5), ('nose/nose-scale-horiz-incr', .5), ('nose/nose-hump-incr', .4), ('ears/l-ear-scale-incr', .5), ('ears/r-ear-scale-incr', .5)], skin='#c98f72', red=.5, hair='#8f8a80', style='bald', brow='#8d877d', brw=1.35, stubble=.5, top='#a8763a', inner='#cfc7b2', legs='#3b3d46', shoe='#2a2220', eye='#5b6f78', lanyard='#2c4a6e', open=1, neck='shirt'),
  'priya': dict(sex='female', old=.32, weight=.46, muscle=.4, eth={'asian': .3, 'caucasian': .5, 'african': .2}, extra=[('head/head-oval', .7), ('mouth/mouth-lowerlip-volume-incr', .5), ('mouth/mouth-upperlip-volume-incr', .4), ('cheek/l-cheek-bones-incr', .4), ('cheek/r-cheek-bones-incr', .4), ('chin/chin-width-decr', .5), ('eyes/l-eye-scale-incr', .35), ('eyes/r-eye-scale-incr', .35)], skin='#9c6243', red=.25, hair='#1d1614', style='bun', brow='#1d1614', brw=.72, stubble=0, top='#8c2f42', inner='#d9cfbf', legs='#2b2a33', shoe='#1f1a1c', eye='#3a241a', lanyard='#c9a24d', open=1, neck='crew'),
@@ -228,12 +229,13 @@ def build(cid, pose='stand', mood=None, big=1.42, detail=1, gaze=(0, 0)):
         for x in list(d): d.remove(x)
     MATS.clear(); [bpy.data.materials.remove(x) for x in list(bpy.data.materials)]
     c = CAST[cid]; ps = POSES[pose]; mood = mood or ps.get('mood', 'calm')
-    V0m = H.shape(c['sex'], c['old'], c['weight'], c['muscle'], c.get('eth', 'caucasian'), extra=tuple(c['extra']) + tuple(MOOD[mood])); HS = big
+    V0m = H.shape(c['sex'], c['old'], c['weight'], c['muscle'], c.get('eth', 'caucasian'), extra=(tuple(c['extra']) if PLAIN else tuple(x for x in c['extra'] if x[0].startswith('head/')) + tuple(faces.face(cid))) + tuple(MOOD[mood])); HS = big
     P_ = {k: list(v) for k, v in ps['P'].items()}; lift_ = -7 if detail < 2 else 1; P_['neck01'] = [('x', lift_)] + P_.get('neck01', []); P_['head'] = [('x', lift_)] + P_.get('head', [])
     for a, z in (('upperarm01.L', -7), ('upperarm01.R', 7)): P_[a] = [('z', z)] + P_.get(a, [])
     V, T, J = H.pose(V0m, P_, {'head': big, 'wrist.L': 1.12, 'wrist.R': 1.12, 'upperleg01.L': .89, 'upperleg01.R': .89}); V[:, 1] += ps.get('lift', 0)
     HEADAX = T['head'][:3, :3] / big; l, r = [np.unique(np.concatenate(faces_of(f'helper-{s}-eye'))) for s in 'lr']; eyes = [V[l].mean(0), V[r].mean(0)]
     HEADC = (T['head'] @ np.r_[(J['head____head'] * .56 + J['head____tail'] * .44) + [0, -.05, .45], 1])[:3]; HEADC[1] += ps.get('lift', 0)
+    global HEADTOP; HEADTOP = V[HEADW > .6][:, 1].max() * S
     # skin
     sk = np.array(srgb(c['skin'])[:3]); col = np.tile(sk, (len(V), 1)); rng = np.random.default_rng(3)
     red = np.clip(CHEEK * .8 + NOSE * 1.0, 0, 1)[:, None] * c['red']; col = col * (1 - red * .55) + np.array(srgb('#b5523f')[:3]) * red * .55
@@ -297,9 +299,18 @@ def build(cid, pose='stand', mood=None, big=1.42, detail=1, gaze=(0, 0)):
                     if np.dot(i1 - i0, o1 - o0) < 0: o0, o1 = o1, o0
                     for _ in range((7 if up_l == 2 else 3) if c['sex'] == 'female' else (4 if up_l == 2 else 1)): w = rg.random(); a, b = i0 + (i1 - i0) * w, o0 + (o1 - o0) * w; A.append(a + (b - a) * np.linspace(0, rg.uniform(.5, .95) * (1 if c['sex'] == 'female' else .7), 5)[:, None])
         hairs('lash', np.array(A), hairmat('lash', '#17110f', .7, .2), .0040, (1, .9, .7, .4, .1))
+    if FINE == 2 and cid in faces.WHISK and not PLAIN: whiskers(c, V, V0m, Nb, *faces.WHISK[cid])
     hair(c, V, SK)
     return V, lo
 
+def whiskers(c, V, W, N, kind, n, long):
+    """A beard, a moustache or a bit of stubble, one hair at a time. W is the face before it was posed."""
+    rg = np.random.default_rng(21); m = W[LIPS > .5]; top, bot, mx = m[:, 1].max(), m[:, 1].min(), np.abs(m[:, 0]).max(); y, z, x = W[:, 1], W[:, 2], np.abs(W[:, 0]); k = lambda a, lo, hi: np.clip((a - lo) / (hi - lo), 0, 1); nose = W[NOSE > .4][:, 1].min()
+    jaw = k(-y, -7.05, -6.80) * k(z, .15, .5) * k(y, 6.02, 6.2) * (LIPS < .12); tash = k(-x, -(mx + .16), -(mx - .02)) * k(-y, -(nose + .02), -(nose - .05)) * k(y, (top + bot) / 2 - .02, (top + bot) / 2 + .03) * k(z, .6, .8) * (LIPS < .35)
+    a = {'full': np.maximum(jaw * np.clip(1 - .9 * k(-x, -.45, -.1) * k(y, bot - .02, top), 0, 1), tash), 'tash': tash, 'goat': np.maximum(jaw * k(-x, -.5, -.36), tash * .8), 'stub': np.maximum(jaw, tash) * .9}[kind]
+    fs = [f for f in BODY if HEADW[f].mean() > .5 and a[f].max() > .15]; T = np.array([[f[0], f[1], f[2]] for f in fs] + [[f[0], f[2], f[3]] for f in fs if len(f) > 3]); A, B, C = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; w = np.linalg.norm(np.cross(B - A, C - A), axis=1) * a[T].mean(1); i = rg.choice(len(T), n, p=w / w.sum()); u = rg.random((n, 2)); s = u.sum(1) > 1; u[s] = 1 - u[s]; b = np.c_[1 - u.sum(1), u]; ok = (b * a[T[i]]).sum(1) > rg.random(n) * .8; i, b = i[ok], b[ok]; n = len(i)
+    mixs = lambda Q: np.einsum('ij,ijk->ik', b, Q[T[i]]); p, nn, x0 = mixs(V), D.unit(mixs(N)), mixs(W)[:, 0]; up, side = HEADAX[:, 1], HEADAX[:, 0]; big = HS; d = D.unit(nn * (.55 if kind != 'tash' else .42) - up * .8 + side * (np.clip(x0 * (1.5 if kind == 'tash' else .5), -.9, .9))[:, None] + rg.normal(0, .16, (n, 3))); L = long * big * rg.uniform(.55, 1.25, n); t = np.linspace(0, 1, 6); P = p[:, None] - nn[:, None] * .01 + d[:, None] * L[:, None, None] * t[None, :, None] - up[None, None] * (L[:, None] * .35)[:, :, None] * (t ** 2)[None, :, None]
+    hairs('whisk', P, hairmat('whisk', c.get('beard', c['hair']) if kind != 'tash' else c['hair'], .75, .5), .0026 if kind != 'stub' else .0018, (1, 1, .9, .75, .4, .15))
 def studio(portrait=False):
     s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.samples = 40; s.cycles.use_denoising = True; s.render.film_transparent = True; s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGBA'; s.view_settings.view_transform = 'Standard'; s.cycles.max_bounces = 4; s.render.use_persistent_data = False; s.render.threads_mode = 'AUTO'
     for o in list(bpy.data.objects):
@@ -327,7 +338,7 @@ PMOOD = {'wrong': (0, 0, 0), 'calm': (0, 0, 0), 'unsure': (4, 3, -4), 'scared': 
 def portrait_view(mood):
     for o in list(bpy.data.objects):
         if o.type in ('LIGHT', 'CAMERA'): bpy.data.objects.remove(o, do_unlink=True)
-    h = Vector(cv(HEADC)); s = bpy.context.scene; s.render.resolution_x = s.render.resolution_y = 560; s.cycles.samples = 28; t = h + Vector((0, 0, -.052 - (.0 if mood != 'scared' else -.012))); camera(h + Vector((.36, -1.5, .02)), t, lens=158 if mood != 'scared' else 146); s.world.node_tree.nodes['Background'].inputs[1].default_value = .16
+    h = Vector(cv(HEADC)); s = bpy.context.scene; s.render.resolution_x = s.render.resolution_y = 560; s.cycles.samples = 20; t = h + Vector((0, 0, -.052 - (.0 if mood != 'scared' else -.012))); t.z += max(0, HEADTOP + .026 - (t.z + .160)); camera(h + Vector((.36, -1.5, .02)), t, lens=158 if mood != 'scared' else 146); s.world.node_tree.nodes['Background'].inputs[1].default_value = .16
     sc = mood == 'scared'; light('AREA', h + Vector((-.85, -.34, -.3 if sc else .55)), h, 15 if sc else 19, (1, .86, .62), .13); light('AREA', h + Vector((.8, .42, .35)), h, 17, (.40, .62, .9), .25); light('AREA', h + Vector((.2, -1.2, -.3)), h, .5 if sc else 1.3, (.7, .9, .8), .8)
 if __name__ == '__main__':
     import time; bpy.ops.wm.read_factory_settings(use_empty=True); studio(); mode, cid = sys.argv[1:3]; os.makedirs('out', exist_ok=True)
@@ -335,6 +346,9 @@ if __name__ == '__main__':
         t = time.time(); V, lo = build(cid, sys.argv[3] if len(sys.argv) > 3 else 'stand'); print('build', time.time() - t)
         for k in (0, 1, 3): sprite_view(k, lo * S); bpy.context.scene.render.filepath = f'out/t_{cid}_{k}.png'; t = time.time(); bpy.ops.render.render(write_still=True); print('render', time.time() - t)
 
+    if mode == 'sketch':   # quick and rough, to see whether a face is right: python3 people.py sketch graham,priya [mood]
+        for cid in cid.split(','):
+            m = sys.argv[3] if len(sys.argv) > 3 else 'calm'; build(cid, 'stand', m, big=1.12, detail=2, gaze=(4, 0)); portrait_view(m); s = bpy.context.scene; s.render.resolution_x = s.render.resolution_y = 300; s.cycles.samples = 7; s.render.filepath = f'out/k_{cid}.png'; bpy.ops.render.render(write_still=True)
     if mode == 'portrait':
         for m in (sys.argv[3].split(',') if len(sys.argv) > 3 else ['calm', 'unsure', 'scared', 'cold', 'talk']):
             b_ = m.replace('blink', '').replace('look', ''); build(cid, 'scared' if b_ == 'scared' else 'stand', m, big=1.12, detail=2, gaze=(15, 1) if m.endswith('look') else (4, 0)); portrait_view(b_); bpy.context.scene.render.filepath = f'out/f_{cid}_{m}.png'; bpy.ops.render.render(write_still=True)

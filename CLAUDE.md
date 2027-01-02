@@ -67,6 +67,8 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | `content/odd.js` | The train that isn't booked, and the passengers who aren't anything |
 | `content/cat.js` | The cat: her visit, what she gets up to, stroking her, and the one that isn't there |
 | `content/day.js` | The short days at home between nights |
+| `content/how.js` | "What now?" (H): what's left to do and who could do it. It can say who and how, never which answer's right or what to write down |
+| `content/teamwork.js` | Jobs that go together (`PAIRS`), and the line that says what came of a job (`outcome()`) |
 | `content/chat.js` | The quiet goes: chats, getting ahead, and going to the toilet |
 | `content/shots.js` | The pictures inside the tunnel on Night Three |
 | `content/endings.js` | Night One's ten endings |
@@ -93,6 +95,9 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | `view/log.js` | The play log: what happened and how long it took, for playtesting, and sending it |
 | `view/digest.js` | Turns a play log into one row for the board, and cleans up anything that arrives |
 | `view/places.js` | Places that aren't the building: the tunnel |
+| `view/now.js` | The "What now?" page, and "Where you were" when somebody carries on a saved night |
+| `view/building.js` | The noises the building makes. Never footsteps or voices, never a caption, and only ordinary ones in the early turn |
+| `view/pace.js` | The "Automatic" picture setting: finds the best picture that stays smooth, and remembers it |
 | `view/settings.js` | Settings and controls: the pages, every option and what it does, and getting about it with arrows or a controller |
 | `view/controls.js` | The drawn keyboard, mouse and controller, and the list of what each key does |
 | `view/audio.js` | Every sound, made in code, and the piano: three short tunes for the menu, the dawn and the sad bits, written for this game |
@@ -113,13 +118,18 @@ Useful to know:
 - **The showdowns are turn by turn.** They're meant to be won about three times in four by somebody who keeps notes, and about half the time without (the last one depends on the notes most). In the last one it always tries something else as well as asking, so each of them has to choose between stopping that and helping you. It says what it's going to do, your team goes, and then it does it (`showdown()` in `content/boss.js`). Nobody can kill one, losing one never ends the night, and the next night remembers how it went. Everything else stops while one's on. Each of your team gets jobs that only exist in there (`acts`), and it always shows what's coming, because nobody can plan for something they can't see.
 - **The score's never shown to the player**, and nor is anything that works it out. It would tell them which choice was right. It's in the play log file and on the playtest board, and nowhere else.
 - **The play log goes to the owner's private board by itself, unless the player says no.** He asked for that: on for everybody, with a clear way to say no, and they're told on the sign-on page before anything's sent. `INBOX` at the top of `view/log.js` is where it goes, and while it's blank nothing's sent and nobody's asked. It never sends the notebook, and saying no later deletes what was sent. It only ever sends from the real site, never from a test. They can still save a file from Settings, "Play log". He said no to a Google form.
-- `tools/inbox/worker.js` is the receiver: a Cloudflare Worker with a small database, on the free plan. It only takes things in. It's at https://night-turn.declanfinch777.workers.dev and its database is `night-turn-logs` (6635a499-bbbd-4594-b212-05404e4c8182). Cloudflare's connected to this repo and puts it up again by itself after every push to `main`, going by `wrangler.jsonc` in the main folder. That file has nothing to do with the game, and don't add the database's id or change the name `night-turn` in it.
+- `tools/inbox/worker.js` is the receiver: a Cloudflare Worker with a small database, on the free plan. It takes things in from anybody playing, and only gives them back to somebody with the owner's secret code: `LOOK` in there is the code's fingerprint, never the code. Don't ever put the code itself in the repo. It's at https://night-turn.declanfinch777.workers.dev and its database is `night-turn-logs` (6635a499-bbbd-4594-b212-05404e4c8182). Cloudflare's connected to this repo and puts it up again by itself after every push to `main`, going by `wrangler.jsonc` in the main folder. That file has nothing to do with the game, and don't add the database's id or change the name `night-turn` in it.
 - `tools/board/` is the owner's private page (Claude artifact 654d4d6a-71b4-4cee-b4da-8674eb7543cc, with five files from `game/fonts/` beside it) for reading them: scores, playtime, and what went wrong. It lives in his Claude account, not on the public site. It fills itself in every three minutes through his own Cloudflare connector (`live.js`): the tool it uses cuts long answers short, and puts its errors in an ordinary answer, so everything's asked for in small pieces. Saved files can still be added by hand. Publish `index.html`, `live.js`, `example.js` and `digest.js` after changing any of them. `game/js/view/digest.js` is what turns a log into a row (the game, the receiver and the board all use it, so publish it beside the board as `digest.js`). If you change what the log writes, run `node tools/board/check.mjs` on a saved log, and keep old logs working.
+- The same board is on an ordinary web page as well: https://night-turn.declanfinch777.workers.dev/board goes to `tools/board/` on the public site, and it only fills in with the owner's private link (the code comes after a `#`). The owner asked for that. `tools/board/digest.js` just points at the game's own copy, so on the Claude artifact publish `game/js/view/digest.js` instead of it. If the link gets out, make a new code and change `LOOK`.
 - `s.lock` shuts the phone, notebook or camera for a while, and it's a time. Night One starts before 22:00, which is less than nothing on this clock, so "not locked" has to be checked for, not assumed.
 - When The Relief's at your desk (`body.atdesk`), the answers go on the left and its words go along the top, so it can be seen. Keep everything else off that screen.
 - Rain's never drawn over the floor (`keepDry()` in `view/scene.js`), because the roof's only missing so that you can see in.
 - The Relief still can't cross a lit floor that somebody's watching. Held up twice at the same door, it goes through the moment it gets the light out.
 - The camera starts closer than it used to (home is 19.6, a near shot is 14.5), so that people can be made out.
+- **Jobs that go together** (`content/teamwork.js`): two people doing their halves within twelve minutes get something extra. The panel says so beside the action, and in its description. On Night Three it's Lend a hand instead (`lend` in `board.js`).
+- A job on the list needs an entry in `HOW` in `content/how.js`: who could do it, and the actions that get a mark beside them on the panel.
+- **Sound has two desks** in `view/audio.js`: `bg` is rain and hum, and `out` is everything that happens. Any caption that's `'dark'` makes the rain drop away for a moment (`over()`). After changing a sound, run `node tools/hear.mjs`: footsteps should sit near -30, a phone near -20, the scare near -10, and the calm rain near -40.
+- Night Two has two late callers, Joel and Bea, and only one of them comes each time (`f.late` in `n2b.js`), because both made it too long.
 - **The camera stays still.** `sc.focus(pos)` only moves if it has to, and only as far as it has to. `sc.focus(pos, zoom)` is a shot the story wants: there are two distances, near and far, and it goes back to where it lives on the next go. Don't add a zoom to anything that happens more than once a chapter.
 - **The screen empties when people talk** (`data-mode` on the body: story, ask, crew). Jobs, faces and what's coming only show when it's your go, or for a few seconds when they change. Yellow notes come one at a time.
 - `g.phase({ quiet: true })` skips empty time: the clock goes straight to the next thing that happens.
@@ -201,6 +211,9 @@ node tools/insetshot.mjs 1280 720             # photographs The Line in the corn
 node tools/timeshot.mjs                       # photographs the clock running on between chapters, and makes sure nobody jumps
 node tools/voicecheck.mjs                     # your answers are said out loud, and "Carry on by themselves" works
 node tools/doubt.mjs word first               # plays Word for Word in the real page and photographs it. Also: rang, days, all. "last" instead of "first" picks the other answers
+node tools/hear.mjs                          # plays every sound into memory and measures how loud it is
+node tools/pacecheck.mjs                     # "Automatic" on six pretend computers
+node tools/nowshots.mjs 1280 720             # photographs "What now?", "Where you were", and jobs that go together
 node tools/tray.mjs                          # makes a coffee in the real page, photographs the tray, and complains if anybody real ever jumps. QUICK=1 skips the coffee
 node tools/names.mjs                         # finds two things on the screen object with the same name
 node tools/leave.mjs                          # leaves nights at awkward moments, and makes sure nothing from them turns up later
@@ -235,6 +248,7 @@ The card that shows when somebody shares the link is `game/share.jpg` (make it a
 - `cat.py` builds the cat out of nothing but maths: `python3 cat.py sprites`, then `pack`, then `portrait calm,blink,cross`, then `face`.
 - `passengers.py` twists four of the portraits into the oddities' faces.
 - `lightmaps.py` and `pack.py` write the results into `game/art/`.
+- `faces.py` is what makes everybody look different: the shape of each person's head, and their beards. `python3 people.py sketch graham,priya` draws quick ones to look at.
 - `people.py` draws portraits and walking figures (`python3 people.py portrait graham calm`, `python3 people.py sprites graham`), then `finish.py faces graham` or `finish.py sprites graham` paints them.
 - Light always has to match geometry. If you change a room, bake it again and pack both together.
 
@@ -244,4 +258,4 @@ A full room bake takes 30 to 40 minutes on two processor cores, and much less on
 
 1. Check the speed on a real graphics card, on each picture setting. The target is 60 frames a second at 1080p on an RTX 3060 Ti. It was built on a machine with no graphics card, so this has never been measured.
 2. Watch somebody play who hasn't read any of this, and time them.
-3. Better faces. They're decent, but they share one base head.
+3. Listen to it. The sound's been measured, but nobody who worked on it has heard it.

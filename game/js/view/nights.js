@@ -61,7 +61,7 @@ export const NightUI = {
   },
   // The platform that isn't on the map, seen from the map.
   async halt(on, g) { const sc = this.sc; if (on) { sc.show('line'); this.mapLabel(); this.snd.burst(120, 2.4, 0.16, 0, 'lowpass'); sc.focusStation(5.35, 13); await sleep(2600); } else { await sleep(300); sc.show('room'); this.mapLabel(); await sleep(420); } },
-  pickIncident(l, u, g) { return this.list(!u ? 'Which one do we let go?' : u === 'fifth' ? 'Which one does the fifth line take?' : u.id === 'you' ? 'Which one do you pick up?' : `Which one does ${PEOPLE[u.id].first} pick up?`, l.slice(0, 8).map(i => ({ id: i.id, name: `${i.name}, ${i.place}`, text: `Gets worse at ${clock(i.at)}${u && u !== 'fifth' ? `. About ${mins(i, u)} minutes for ${u.id === 'you' ? 'you' : PEOPLE[u.id].first}${quicker(g, i, u)}` : u === 'fifth' ? '. No time at all' : ''}` })), true); },
+  pickIncident(l, u, g) { return this.list(!u ? 'Which one do we let go?' : u === 'fifth' ? 'Which one does the fifth line take?' : u === 'lend' ? 'Which one do they help with?' : u.id === 'you' ? 'Which one do you pick up?' : `Which one does ${PEOPLE[u.id].first} pick up?`, l.slice(0, 8).map(i => ({ id: i.id, name: `${i.name}, ${i.place}`, text: u === 'lend' ? `${i.who === 'you' ? 'You\u2019re' : PEOPLE[i.who].first + '\u2019s'} on it till ${clock(i.end)}` : `Gets worse at ${clock(i.at)}${u && u !== 'fifth' ? `. About ${mins(i, u)} minutes for ${u.id === 'you' ? 'you' : PEOPLE[u.id].first}${quicker(g, i, u)}` : u === 'fifth' ? '. No time at all' : ''}` })), true); },
   // Night Four: the other three notebooks, to read and not to write in.
   olds() { const out = [null]; let b = this.g.s.before; for (let n = 3; n >= 1; n--) { out[n] = b || null; b = b?.before; } return out; },
   drawOld() {

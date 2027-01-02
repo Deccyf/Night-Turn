@@ -1,4 +1,4 @@
-import { Scene } from './view/scene.js';
+import { Scene } from './view/scene.js'; import { Pace } from './view/pace.js';
 import { loadFaces } from './view/look.js';
 import { Sound } from './view/audio.js';
 import { UI } from './view/ui.js';
@@ -23,7 +23,8 @@ import { lastOfFour, outOfOrder } from './content/n4a.js';
 import { theMessage, sixOClock } from './content/n4b.js';
 
 const mem = { get(k) { try { return JSON.parse(localStorage.getItem('nightturn.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('nightturn.' + k, JSON.stringify(v)); } catch { /* no storage here: the game still plays */ } } };
-const set = { difficulty: 'normal', text: 100, instant: 0, flow: 0, pencil: 1, captions: 1, scares: true, woozy: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1, flash: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0, quality: 'high', volume: 70, music: 1, ...mem.get('settings') };
+const set = { difficulty: 'normal', text: 100, instant: 0, flow: 0, pencil: 1, captions: 1, scares: true, woozy: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1, flash: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0, quality: 'auto', volume: 70, music: 1, ...mem.get('settings') };
+if (set.quality === 'high' && !mem.get('pace')) set.quality = 'auto'; // it used to be High for everybody, whether they'd chosen it or not
 const canvas = document.getElementById('c');
 let scene; const bar = document.getElementById('bar0');
 loadFaces();
@@ -31,7 +32,7 @@ try { await document.fonts?.load('600 20px Alegreya').catch(() => {}); scene = a
 const sound = new Sound(set), ui = new UI(scene, sound, set); ui.store = () => mem.set('settings', set);
 
 // ---------- input ----------
-const KEYS = { Space: 'confirm', Enter: 'confirm', NumpadEnter: 'confirm', Escape: 'cancel', Backspace: 'cancel', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyN: 'book', KeyC: 'cctv', Tab: 'map', KeyM: 'move' };
+const KEYS = { Space: 'confirm', Enter: 'confirm', NumpadEnter: 'confirm', Escape: 'cancel', Backspace: 'cancel', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyN: 'book', KeyC: 'cctv', Tab: 'map', KeyM: 'move', KeyH: 'now' };
 const held = new Set();
 // Moving the mouse over something chooses it, so there's only ever one thing lit up.
 addEventListener('pointermove', e => { ui.awake(); if (e.pointerType !== 'mouse' || !(e.movementX || e.movementY) || ui.tiles) return; const b = e.target.closest?.('#panel button, #choose button, #menu button, #day button'); if (b && !b.disabled && document.activeElement !== b) b.focus({ preventScroll: true }); }); addEventListener('pointerdown', () => ui.awake());
@@ -52,21 +53,19 @@ canvas.addEventListener('pointerdown', e => { sound.start(); drag = { x: e.clien
 canvas.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect(); if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.m += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY; if (drag.m > 6) { if (drag.b === 2) scene.pan(-dx * 0.09, -dy * 0.09); else { scene.rotate(-dx * 0.007); scene.tiltBy(dy * 0.005); } } } else ui.hover(e.clientX - r.left, e.clientY - r.top); });
 canvas.addEventListener('pointerup', e => { const r = canvas.getBoundingClientRect(), d = drag; drag = null; if (d && d.m <= 6) ui.tap(e.clientX - r.left, e.clientY - r.top); });
 canvas.addEventListener('contextmenu', e => e.preventDefault()); canvas.addEventListener('wheel', e => { e.preventDefault(); scene.zoomBy(Math.sign(e.deltaY) * 0.09); }, { passive: false });
-const PAD = { 11: 'cctv', 0: 'confirm', 1: 'cancel', 2: 'book', 3: 'map', 9: 'settings', 12: 'up', 13: 'down', 14: 'left', 15: 'right' }; let was = {}, stick = 0;
+const PAD = { 8: 'now', 11: 'cctv', 0: 'confirm', 1: 'cancel', 2: 'book', 3: 'map', 9: 'settings', 12: 'up', 13: 'down', 14: 'left', 15: 'right' }; let was = {}, stick = 0;
 function pads(dt) {
   let p = null; try { p = [...(navigator.getGamepads?.() || [])].find(Boolean); } catch { return; } if (!p) { ui.padId = ''; return; } if (ui.padId !== p.id) { ui.padId = p.id; ui.glyphs = null; if (ui.settingsOpen && ui.page === 'pad') document.querySelector('#settings [data-tab=pad]')?.click(); }
   p.buttons.forEach((b, i) => { if (b.pressed && !was[i]) { ui.pad = true; if (PAD[i]) ui.key(PAD[i]); if (i === 4 && !ui.settingsOpen) scene.rotate(Math.PI / 4); if (i === 5 && !ui.settingsOpen) scene.rotate(-Math.PI / 4); } if (b.pressed !== !!was[i]) ui.lit('pad', i, b.pressed); was[i] = b.pressed; });
   const [lx = 0, ly = 0, rx = 0, ry = 0] = p.axes; ui.sticks(p.axes); if (ui.settingsOpen) { stick -= dt; if (stick <= 0 && Math.max(Math.abs(lx), Math.abs(ly)) > 0.55) { stick = 0.2; ui.key(Math.abs(lx) > Math.abs(ly) ? (lx > 0 ? 'right' : 'left') : ly > 0 ? 'down' : 'up'); } return; } if (Math.abs(rx) > 0.2) scene.rotate(-rx * dt * 2.2); if (Math.abs(ry) > 0.2) scene.tiltBy(ry * dt * 1.2); const z = (p.buttons[6]?.value || 0) - (p.buttons[7]?.value || 0); if (Math.abs(z) > 0.1) scene.zoomBy(z * dt * 1.4);
   stick -= dt; if (stick <= 0 && Math.max(Math.abs(lx), Math.abs(ly)) > 0.55) { stick = 0.2; ui.pad = true; ui.key(Math.abs(lx) > Math.abs(ly) ? (lx > 0 ? 'right' : 'left') : ly > 0 ? 'down' : 'up'); }
 }
-let last = performance.now(), fps = 60, slow = 0, told = 0;
-// If it can't keep up, it quietly draws a slightly smaller picture. The setting stays as you left it.
+let last = performance.now(), told = 0; const pacer = new Pace(scene, mem), fit = () => { if (!navigator.webdriver && pacer.on) { pacer.done = false; pacer.use(); } }; scene.onAuto = fit; fit();
 function pace(dt, n) {
-  if (set.speed && n - told > 500) { told = n; const e = document.getElementById('speed'); e.hidden = false; e.textContent = `${Math.round(fps)} frames a second \u00b7 ${scene.lens.w} \u00d7 ${scene.lens.h}`; } else if (!set.speed) document.getElementById('speed').hidden = true;
-  if (navigator.webdriver || document.hidden || dt > 0.3) return; slow = fps < 47 ? slow + dt : Math.max(0, slow - dt * 2); if (slow < 5) return; slow = 0;
-  if (scene.auto > 0.6) { scene.auto *= 0.85; scene.resize(); } else if (!scene.plain) { scene.plain = true; }
+  if (set.speed && n - told > 500) { told = n; const e = document.getElementById('speed'); e.hidden = false; e.textContent = `${Math.round(pacer.fps)} frames a second \u00b7 ${scene.lens.w} \u00d7 ${scene.lens.h}`; } else if (!set.speed) document.getElementById('speed').hidden = true;
+  if (!navigator.webdriver && !document.hidden) pacer.tick(dt);
 }
-function loop(n) { requestAnimationFrame(loop); const dt = Math.min(0.1, (n - last) / 1000); last = n; fps += (1 / Math.max(dt, 0.001) - fps) * 0.05; pads(dt); pace(dt, n); if (held.size) { const h = c => held.has(c) ? 1 : 0; scene.pan((h('KeyD') - h('KeyA')) * dt * 28, (h('KeyS') - h('KeyW')) * dt * 28); scene.tiltBy((h('KeyR') - h('KeyF')) * dt * 0.9); scene.zoomBy((h('KeyX') - h('KeyZ')) * dt * 0.9); } scene.frame(); ui.frame(); }
+function loop(n) { requestAnimationFrame(loop); const real = (n - last) / 1000, dt = Math.min(0.1, real); last = n; pads(dt); pace(real, n); if (held.size) { const h = c => held.has(c) ? 1 : 0; scene.pan((h('KeyD') - h('KeyA')) * dt * 28, (h('KeyS') - h('KeyW')) * dt * 28); scene.tiltBy((h('KeyR') - h('KeyF')) * dt * 0.9); scene.zoomBy((h('KeyX') - h('KeyZ')) * dt * 0.9); } scene.frame(); ui.frame(); }
 requestAnimationFrame(loop);
 
 // ---------- the night ----------
@@ -113,7 +112,7 @@ async function start() {
     if (c === 'cont' || c === 'back') {
       let n = sv?.at, json = sv?.json; if (c === 'back') { n = +await menuList('Which chapter?', chs.map(k => ({ id: k, name: title(+k) }))); if (!n) continue; json = mem.get('chapters')[n]; }
       if (!asked()) { const a = await menuList('Tell the person who made this how you get on? That\u2019s your name on the rota, your scores, how long you play, what you pick, and how well it runs. You can change your mind in Settings.', [{ id: 'yes', name: 'Yes, that\u2019s fine' }, { id: 'no', name: 'No thanks', text: 'Nothing gets sent' }]); if (!a) continue; ui.tellThem(a === 'yes'); }
-      const g = Game.load(ui.session(), json); g.setDifficulty(set.difficulty); g.opts.scares = set.scares; ui.hinted = {}; await sitting(g, night(g, n)); continue;
+      const g = Game.load(ui.session(), json); g.setDifficulty(set.difficulty); g.opts.scares = set.scares; ui.hinted = {}; window.__nt.g = ui.g = g; await sitting(g, ui.recap(g, title(n)).then(() => night(g, n))); continue;
     }
     const n = +String(c).slice(1), last = past[n - 1]; if (!n) continue;
     if (sv && await menuList(`You\u2019re part way through ${title(sv.at)}. If you start a night now, you\u2019ll lose your place.`, [{ id: 'go', name: `Start Night ${WORD[n]}`, text: 'From the beginning' }], true) !== 'go') continue; // one wrong click shouldn't cost anybody half a night
@@ -126,5 +125,5 @@ async function offerInstall() {
   try { const d = await window.claude?.use?.('desktop'); if (!d?.install) return; if (await d.install.state() === 'available') ui.install = () => d.install.request().catch(() => {}); if (ui.titleOn && ui.install) ui.addInstall(); } catch { /* not available here */ }
 }
 offerInstall(); webInstall(ui);
-window.__nt = { scene, ui, sound, set, T: {}, get fps() { return fps; } };
+window.__nt = { scene, ui, sound, set, T: {}, get fps() { return pacer.fps; }, pacer };
 start();

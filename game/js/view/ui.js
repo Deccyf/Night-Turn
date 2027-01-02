@@ -17,6 +17,8 @@ import { CoachUI } from './coach.js';
 import { AwakeUI } from './awake.js';
 import { InsetUI } from './inset.js';
 import { CatUI } from './cat.js';
+import { Building } from './building.js';
+import { NowUI } from './now.js';
 import { TimeUI } from './pass.js';
 import { CrewUI } from './crew.js';
 import { LogUI, listen } from './log.js';
@@ -32,7 +34,7 @@ export class UI {
   constructor(scene, sound, set) {
     this.sc = scene; this.snd = sound; this.set = set; this.scope = null; this.scopes = []; this.busy = 0; this.g = null; this.bookOpen = false;
     this.sc.onStep = id => { const f = this.sc.people.get(id), g = f?.g.position; this.snd.from(g && [g.x + 12.5, g.z + 6.5], () => this.snd.step(0.07)); }; this.snd.ears = p => this.sc.hear(p); this.sc.onHiss = p => { this.snd.from([p.x + 12.5, p.z + 6.5], () => this.snd.hiss()); if (!$('caption').textContent) this.caption('a hiss. the cat\u2019s got her back up', 'dark'); }; this.sc.onMap = m => this.lookedAway(m); this.sc.onPass = p => { if (this.titleOn || this.sc.map !== 'room') return; this.snd.passing(p.lit ? 1 : 0.7, 210 / p.v); }; $('ccbtn').onclick = () => this.cctv(); this.sc.covered = () => this.titleOn || !$('card').hidden && !$('card').classList.contains('out') && !$('card').classList.contains('soft') || !!$('day') && !$('day').classList.contains('out'); this.last = performance.now(); this.g_ = 0; this.run = 0;
-    $('bookbtn').onclick = () => this.toggleBook(); $('mapbtn').onclick = () => this.toggleMap(); $('elsewhere').onclick = () => this.toggleMap(); $('setbtn').onclick = () => this.settings();
+    $('bookbtn').onclick = () => this.toggleBook(); $('mapbtn').onclick = () => this.toggleMap(); $('elsewhere').onclick = () => this.toggleMap(); $('setbtn').onclick = () => this.settings(); $('nowbtn').onclick = () => this.whatNow();
     $('rl').onclick = () => this.sc.rotate(Math.PI / 4); $('rr').onclick = () => this.sc.rotate(-Math.PI / 4); $('bookclose').onclick = () => this.closeBook();
     $('noteform').onsubmit = e => { e.preventDefault(); this.submitNote(); };
     $('bubble').onclick = e => { e.stopPropagation(); this.advance(); }; $('pencil').onclick = e => { e.stopPropagation(); if (!this.bookOpen) this.toggleBook(); };
@@ -63,7 +65,7 @@ export class UI {
     if (this.settingsOpen && ['up', 'down', 'left', 'right'].includes(k)) return this.setNav(k);
     if (['up', 'down', 'left', 'right'].includes(k)) { if (this.tiles) return this.moveCursor(k); if (this.crewStep && this.scopes.at(-1) === $('panel') && (k === 'left' || k === 'right')) return this.crewStep(k === 'left' ? -1 : 1); return this.nav(k === 'up' || k === 'left' ? -1 : 1); }
     if (this.settingsOpen && ['cctv', 'book', 'map', 'move'].includes(k)) return;
-    if (k === 'cctv') return this.cctv(); if (k === 'book') return this.toggleBook(); if (k === 'map') return this.toggleMap(); if (k === 'settings') return this.settingsOpen ? this.closeSettings() : this.settings();
+    if (k === 'now') return this.whatNow(); if (this.nowOpen && ['cctv', 'book', 'map', 'move', 'settings'].includes(k)) return; if (k === 'cctv') return this.cctv(); if (k === 'book') return this.toggleBook(); if (k === 'map') return this.toggleMap(); if (k === 'settings') return this.settingsOpen ? this.closeSettings() : this.settings();
     if (k === 'move') return !$('panel').hidden && $('panel').querySelector('[data-cmd=move]:not([disabled])')?.click();
     if (/^\d$/.test(k)) { const n = this.scopes.at(-1); const b = n && n.querySelector(`[data-n="${k}"]:not([disabled]):not([hidden])`); b?.click(); }
   }
@@ -138,11 +140,12 @@ export class UI {
     const run = [...this.g.s.line.trains.map(t => ({ id: t.id, state: t.state, m: this.sc.lineTrains.get(t.id) })), ...this.sc.traffic.list.map(a => ({ id: a.id, state: 'run', m: a.m }))].filter(x => x.m?.visible !== false && x.m && Math.abs(x.m.position.x + 1) < 17.4);
     for (let i = 0; i < 6; i++) { const e = $('tr' + i), x = run[i]; if (!x) { e.textContent = ''; continue; } if (e.textContent !== x.id) e.textContent = x.id; e.className = 'tr ' + x.state; put(e, x.m.position.clone().add({ x: 0, y: 1.1, z: -0.6 })); }
   }
-  caption(t, k = '') { if (!this.set.captions) return; const c = $('caption'); c.textContent = `[${t}]`; c.className = k; c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; clearTimeout(this._cap); this._cap = setTimeout(() => { c.textContent = ''; }, 4200); }
+  caption(t, k = '') { if (k === 'dark') this.snd.over?.(2.4, 0.4); /* the rain drops away, so that you listen */ if (!this.set.captions) return; const c = $('caption'); c.textContent = `[${t}]`; c.className = k; c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; clearTimeout(this._cap); this._cap = setTimeout(() => { c.textContent = ''; }, 4200); }
   hint(id) {
     const pad = this.pad, H = {
       notes: ['Write it down', pad ? 'A pencil means there\u2019s something worth writing down. Press X while they\u2019re still talking, and pick out the details that matter.' : 'A pencil means there\u2019s something worth writing down. Press N, or click it, while they\u2019re still talking. Pick out the details that matter, or type your own.'],
       turn: ['Your team\u2019s go', pad ? 'Nothing happens while you\u2019re choosing. Everybody can move once and do one thing, in any order. Left and right change who you\u2019re looking at. Then choose Carry on.' : 'Nothing happens while you\u2019re choosing. Everybody can move once and do one thing, in any order. Click a face, or use the left and right arrows. Then choose Carry on.'],
+      now: ['Not sure what to do?', pad ? 'Press the small button to the left of the middle. It says what\u2019s left to do, and who could do it.' : 'Press H, or click \u201cWhat now?\u201d at the bottom. It says what\u2019s left to do, and who could do it.'],
       light: ['What\u2019s coming', 'Look along the top when it\u2019s your go. Somebody else has one as well, and there\u2019s no name on it.'],
       trust: ['They\u2019re making up their minds about you', 'Each bar is how far somebody trusts you. When it runs low, they stop doing what you ask and do what they think best.'],
       gate: ['Somebody at the gate', 'You can ask them two things, look at them on the camera, or make them wait while somebody checks. It all takes minutes. Then it\u2019s up to you.'],
@@ -223,7 +226,7 @@ export class UI {
   // Look at the other map and come back, and they've all turned round.
   lookedAway(m) { const g = this.g; if (m !== 'room' || !g || g.s.chapter < 4 || !g.s.relief.on || g.s.power === 'main') return; this.away = (this.away || 0) + 1; if (this.away > 1 && Math.random() > 0.45) return; this.sc.stare = 1; this.snd.soft(); if (this.away === 1) this.caption('they were all looking at you', 'dark'); setTimeout(() => { if (!this.idle) this.sc.stare = 0; }, 1500); }
   pulse() {
-    const n = performance.now(), g = this.g, late = g && g.s.chapter >= 4 && g.s.relief.on && g.s.power !== 'main' && !this.titleOn; if (n - (this._p || 0) < 500) return; this._p = n; this.pipBox(); if (!late) { this.snd.dread?.(g && !this.titleOn && g.s.chapter === 1 ? 0.12 : 0.05); return; }
+    const n = performance.now(), g = this.g, late = g && g.s.chapter >= 4 && g.s.relief.on && g.s.power !== 'main' && !this.titleOn; if (n - (this._p || 0) < 500) return; this._p = n; this.pipBox(); this.buildingNoise(n); if (!late) { this.snd.dread?.(g && !this.titleOn && g.s.chapter === 1 ? 0.12 : 0.05); return; }
     const near = { roof: 0.25, stairs: 0.45, corridor: 0.7, kitchen: 0.75, equip: 0.6, control: 1, desk: 1 }[g.s.relief.room] || 0.3; this.snd.dread?.(near); if (near > 0.65 && Math.random() < 0.05) { const p = this.spot(g.s.relief.room); this.snd.from(p, () => Math.random() < 0.5 ? this.snd.whisper(6) : this.snd.creak()); }
     if (n - this.last > 42000 && !this.paused && !$('panel').hidden) this.falsePause();
     if (n - this.last > 21000 && !this.idle && !this.paused) { this.idle = 1; this.sc.stare = 1; this.sc.ccStare = 1; this.caption('nobody is moving', 'dark'); }
@@ -411,5 +414,5 @@ export class UI {
   }
   end(html) { this.titleOn = true; return new Promise(res => { const m = $('menu'); m.innerHTML = `<div class="endcard">${html}<button class="main">Back to the start</button></div>`; m.hidden = false; document.body.classList.add('title'); this.push(m, m.querySelector('.main')); m.querySelector('.main').onclick = () => { m.hidden = true; this.pop(m); res(); }; }); }
 }
-Object.assign(UI.prototype, GateUI, DayUI, NightUI, CoachUI, AwakeUI, SettingsUI, InsetUI, CatUI, TimeUI, CrewUI, LogUI, ShowdownUI, PlaceUI);
+Object.assign(UI.prototype, GateUI, DayUI, NightUI, CoachUI, AwakeUI, SettingsUI, InsetUI, CatUI, TimeUI, CrewUI, LogUI, ShowdownUI, PlaceUI, Building); Object.defineProperties(UI.prototype, Object.getOwnPropertyDescriptors(NowUI));
 listen(UI);
