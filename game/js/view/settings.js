@@ -1,7 +1,8 @@
 // Settings and controls: one page that never changes shape. The pages are stops on a line down the left, and the way back is always at the top of it.
 import { keyboard, controller, looksLikePS } from './controls.js';
+import { CHANGES, day } from '../content/changes.js';
 const $ = id => document.getElementById(id), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; }, esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-const PAGES = [['opt', 'Options'], ['key', 'Keyboard and mouse'], ['pad', 'Controller'], ['warn', 'Content warning'], ['log', 'Play log'], ['lic', 'Credits']], ONOFF = [[1, 'On'], [0, 'Off']];
+const PAGES = [['opt', 'Options'], ['key', 'Keyboard and mouse'], ['pad', 'Controller'], ['warn', 'Content warning'], ['log', 'Play log'], ['new', 'Change log'], ['lic', 'Credits']], ONOFF = [[1, 'On'], [0, 'Off']];
 const ROW = {
   difficulty: ['Difficulty', [['easy', 'Gentle'], ['normal', 'Normal'], ['hard', 'Harsh']]], scares: ['Jump scares', ONOFF], flash: ['Flashing', [[0, 'Normal'], [1, 'Reduced']]], woozy: ['When you\u2019re tired', [[1, 'Blur and lag'], [0, 'Neither']]],
   text: ['Text size', [[90, 'Small'], [100, 'Normal'], [120, 'Large'], [145, 'Largest']]], instant: ['Text appears', [[0, 'Letter by letter'], [1, 'All at once']]], flow: ['Conversations', [[0, 'Wait for me'], [1, 'Carry on by themselves']]], pencil: ['Show what\u2019s worth writing down', [[1, 'Yes'], [0, 'No']]], captions: ['Sound captions', ONOFF],
@@ -15,7 +16,7 @@ const HELP = {
   text: 'How big the words are, everywhere in the game.', instant: 'Whether people\u2019s words arrive one letter at a time, or all together.', flow: 'Whether you click for each line, or people just talk. Anything worth writing down always waits for you.', pencil: 'Puts a small pencil next to anything that\u2019s worth putting in your notebook. Turn it off if you\u2019d rather work that out for yourself.', captions: 'Tells you in words about sounds that matter, like footsteps or a phone ringing.',
   volume: 'How loud everything is.', music: 'The piano on the menu, and near the end of a night.', quality: 'Automatic finds the best picture your computer can keep smooth, and remembers it. Choose one of the others and it stays there.', full: 'Fills the whole screen. Your browser may ask you to press Esc to come back out.', speed: 'Shows how many pictures a second you\u2019re getting. 60 is smooth.', send: 'Say no, and it stops sending. It also deletes what you\u2019ve already sent.', log: 'Turn this off, and it stops writing things down. What\u2019s already there stays until you clear it.',
 };
-const SAY = { key: 'Press a key and it lights up. Point at a line to see which keys do it.', opt: 'Point at anything to see what it does.', warn: 'You can change these whenever you like, even part way through a night.', lic: 'The full licences are further down the page.', log: 'It helps whoever\u2019s making the game to see where people get stuck.' };
+const SAY = { key: 'Press a key and it lights up. Point at a line to see which keys do it.', opt: 'Point at anything to see what it does.', warn: 'You can change these whenever you like, even part way through a night.', lic: 'The full licences are further down the page.', log: 'It helps whoever\u2019s making the game to see where people get stuck.', new: `You\u2019re playing version ${CHANGES[0].v}, from ${day(CHANGES[0].on)}.` };
 
 export const SettingsUI = {
   row(k, z = '') {
@@ -32,6 +33,7 @@ export const SettingsUI = {
         <section data-page="warn" class="read" hidden><p><b>This is a horror game for adults.</b> It has sustained dread, darkness, being watched, people disappearing, sudden loud noises and flashing light. When you\u2019re tired in the game, the picture goes in and out of focus.</p><p>There\u2019s no gore, and nobody is hit by a train.</p><h3>Things you can turn down</h3>${['scares', 'flash', 'woozy'].map(k => this.row(k, '2')).join('')}</section>
         <section data-page="log" class="read" hidden></section>
         <section data-page="lic" hidden><div class="lic read" tabindex="0" aria-label="Credits and licences"></div></section>
+        <section data-page="new" hidden><div class="lic read news" tabindex="0" aria-label="Change log">${CHANGES.map(c => `<article><header><b>${c.v}</b><time datetime="${c.on}">${day(c.on)}</time></header><div><h3>${esc(c.t)}</h3><ul>${c.l.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></article>`).join('')}</div></section>
       </div><p id="setsay" aria-live="polite"></p></div>`;
     s.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { if (this.page === b.dataset.tab && b.matches(':focus-visible')) return this.intoPage(); this.setPage(b.dataset.tab); });
     s.querySelectorAll('[data-k]').forEach(b => b.onclick = () => this.choose_(b)); s.querySelectorAll('[data-vol]').forEach(b => b.onclick = () => this.volume_((+this.set.volume || 0) + +b.dataset.vol)); s.querySelectorAll('.meter').forEach(m => m.onclick = e => { const r = m.getBoundingClientRect(); this.volume_(Math.ceil((e.clientX - r.left) / r.width * 10) * 10); });
@@ -41,7 +43,7 @@ export const SettingsUI = {
     this.meter(); this.setPage(tab || 'opt'); this.unsafe(s); s.hidden = false; this.push(s, s.querySelector(`[data-tab=${this.page}]`));
   },
   setPage(k) {
-    const s = $('settings'); if (k === 'log') { const z = s.querySelector('[data-page=log]'); z.innerHTML = this.logPage(); z.querySelectorAll('[data-k]').forEach(b => b.onclick = () => this.choose_(b)); z.querySelectorAll('.row').forEach(r => { if (r.dataset.row) r.onmouseenter = r.onfocusin = () => this.help(r); }); this.logKeys(z); } this.page = k; s.querySelectorAll('[data-page]').forEach(x => { x.hidden = x.dataset.page !== k; }); s.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-pressed', x.dataset.tab === k)); s.querySelector('.inner').scrollTop = 0;
+    const s = $('settings'); if (k === 'log') { const z = s.querySelector('[data-page=log]'); z.innerHTML = this.logPage(); z.querySelectorAll('[data-k]').forEach(b => b.onclick = () => this.choose_(b)); z.querySelectorAll('.row').forEach(r => { if (r.dataset.row) r.onmouseenter = r.onfocusin = () => this.help(r); }); this.logKeys(z); } this.page = k; s.querySelectorAll('[data-page]').forEach(x => { x.hidden = x.dataset.page !== k; }); s.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-pressed', x.dataset.tab === k)); s.querySelector('.inner').scrollTop = 0; s.querySelector(`[data-tab=${k}]`).scrollIntoView({ block: 'nearest', inline: 'center' });
     $('setsay').textContent = k === 'pad' ? (this.padId ? 'Press a button and it lights up.' : 'Plug in a controller and press a button.') : SAY[k]; if (k === 'lic') this.credits(); if (k === 'pad') this.drawPad(this.glyphs || (looksLikePS(this.padId) ? 'ps' : 'xbox'));
   },
   drawPad(m) {

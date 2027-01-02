@@ -76,6 +76,7 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | `content/boss.js` to `boss4.js` | The showdown at the end of each night. `boss.js` has the rules they share and Night One's |
 | `content/score.js` | What a night was worth out of 1,000. It only ever goes in the play log |
 | `content/doubt.js` | The three long endings that might not have happened: Word for Word (Night One: you let a changed line in your notebook stand), Nobody Rang (Night Three: you sent people to two or more jobs that weren't real, and didn't spot many), and Days Off (Night Four: three or more mix-ups about which night it was, and you still said no to a fifth) |
+| `content/changes.js` | The change log in Settings: every version, its date and what changed |
 | `content/people.js` | Everyone in it |
 | `view/scene.js` | Both maps, people, camera, light and lens effects |
 | `view/look.js` | Loads the art. Materials and shaders |
@@ -135,6 +136,7 @@ Useful to know:
 - **The camera stays still.** `sc.focus(pos)` only moves if it has to, and only as far as it has to. `sc.focus(pos, zoom)` is a shot the story wants: there are two distances, near and far, and it goes back to where it lives on the next go. Don't add a zoom to anything that happens more than once a chapter.
 - **The screen empties when people talk** (`data-mode` on the body: story, ask, crew). Jobs, faces and what's coming only show when it's your go, or for a few seconds when they change. Yellow notes come one at a time.
 - `g.phase({ quiet: true })` skips empty time: the clock goes straight to the next thing that happens.
+- **Every push that changes the game gets an entry at the top of `content/changes.js`**, with its date. The owner asked for that. Testers read it too, so keep it free of spoilers: it can't even say that there's a fifth night. Put the same number in `package.json`.
 - Every page that isn't the night itself needs a way back. Lists on the menu go through `menuList()` in `main.js`, which adds one.
 - Leaving part way through (Settings, "Leave the night") works by giving each sitting its own `ui.session()`. Once you've left, everything it was waiting for stops for good. Never hand a `Game` the bare `ui`.
 - `g.phase({ roam: true })` only skips empty time if you carry on without doing anything. It's for searching a room.
