@@ -44,9 +44,9 @@ export async function guestTo(g, id, to) {
 export async function comeUp(g, v, o) {
   const s = g.s, io = g.io, first = v.first || PEOPLE[v.id].first, free = g.team().filter(u => !g.frozen(u) && !u.fading && !u.outside);
   const e = signIn(g, v.id, v.name, { guest: true, false: !!v.false, many: v.many, why: v.why });
-  io.fx('doorsteps'); s.visitors.push({ id: v.id, pos: [...M.SPOTS.landing], face: [1, 0], noShadow: !!v.false, false: !!v.false, guest: true }); io.sync(g); await io.climb?.(v.id);
+  io.fx('doorsteps', v.false ? 'dry' : 'up'); s.visitors.push({ id: v.id, pos: [...M.SPOTS.landing], face: [1, 0], noShadow: !!v.false, false: !!v.false, guest: true }); io.sync(g); await io.climb?.(v.id);
   const who = o.stay ? 'stay' : await g.decide({ id: 'with_' + (v.key || v.id), prompt: `Who goes with ${first}?`, options: [...free.map(u => ({ id: u.id, s: ASK[u.id][0], u: ASK[u.id][1] })), { id: 'you', s: 'I\u2019ll go with them.' }, { id: 'alone', s: 'It\u2019s only down the corridor. They\u2019ll find it.' }] });
-  e.with = who; await guestTo(g, v.id, o.spot); const u = TEAM.includes(who) || who === 'you' ? g.unit(who) : null;
+  e.with = who; e.room = M.roomAt(g.grid(), ...o.spot); await guestTo(g, v.id, o.spot); const u = TEAM.includes(who) || who === 'you' ? g.unit(who) : null;
   if (u) { const p = M.path(g.grid(), u.pos, beside(g, o.spot, u), g.blocker(u)); if (p && p.length > 1) await g.walk(u, p); u.ready = s.t + o.mins; u.busy = s.t + o.mins; }
   e.alone = who === 'alone'; if (e.alone) { s.flags.alone = (s.flags.alone || 0) + 1; g.trustAll(-2); }
   return e;
@@ -55,7 +55,7 @@ const ASK = { graham: ['Graham, you\u2019re with them.', 'Graham, would you mind
 // Still up here? You can show a real visitor out before they've finished, and then whatever they'd come for doesn't happen.
 export const upHere = (g, id) => g.s.visitors.some(v => v.id === id && !v.false);
 export async function goOut(g, id, unseen) {
-  const s = g.s, e = book(g).find(x => x.id === id && !x.gone); await guestTo(g, id, M.SPOTS.landing); s.visitors = s.visitors.filter(v => v.id !== id); if (e) e.gone = true; g.io.fx('doorsteps'); g.io.goDown?.(id); g.io.sync(g);
+  const s = g.s, e = book(g).find(x => x.id === id && !x.gone); await guestTo(g, id, M.SPOTS.landing); s.visitors = s.visitors.filter(v => v.id !== id); if (e) e.gone = true; g.io.fx('doorsteps', 'down'); g.io.goDown?.(id); { const u = TEAM.includes(e?.with) && g.unit(e.with); if (u && u.active && !u.outside && !u.lured && !u.fading && !g.frozen(u) && e.room !== 'control' && g.roomOf(u) === e.room) g.place(u.id, PEOPLE[u.id].spot, [0, -1]); } /* and whoever was with them goes back to their desk */ g.io.sync(g);
   if (e && !unseen) signOut2(g, e); else if (e) e.unseen = true;
 }
 function signOut2(g, e) { e.out = g.s.t; g.io.fx('sign'); g.io.sync(g); }

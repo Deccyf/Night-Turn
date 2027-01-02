@@ -1,4 +1,5 @@
 // CHAPTER 5. 04:00 ERASED
+import { trainBoss } from './boss.js';
 import { falseDirector } from './trust.js';
 import { nightRepeats, itLearns, believedLater, settleCopy } from './mind.js';
 import { at, clock } from '../core/game.js';
@@ -51,12 +52,15 @@ export async function chapter5(g) {
   await g.goal('Get the railway ready for the morning'); s.todo = [{ id: 'points', text: 'Ring Wendy at 04:30 to release the points' }, { id: 'six', text: 'Ring Dez to get 016 ready' }, { id: 'drv', text: 'Find a driver for the first train' }];
   hooks(g, done); events(g, done); g.armZ();
   s.relief.on = true; s.relief.room = f.oncall === 'rank' ? 'corridor' : f.seven === 'give' ? 'stairs' : 'roof'; s.relief.next = s.t + 5; io.caption(f.oncall === 'rank' ? 'somebody is already on their way up' : 'the hatch, opening', 'dark'); io.sync(g);
-  await g.phase({ until: at('05:00'), done: () => s.t >= at('04:54') && f.points && f.ready && f.driver && f.names && ['roof', 'stairs'].includes(s.relief.room) && !g.team().some(u => u.fading) }); s.timers = []; settleCopy(g); // all done, and it's nowhere near: on to daylight s.lock = null;
+  await g.phase({ until: at('04:46'), done: () => s.t >= at('04:41') && f.points && f.names && ['roof', 'stairs'].includes(s.relief.room) && !g.team().some(u => u.fading) }); s.timers = []; settleCopy(g); s.lock = null; // all done, and it's nowhere near: on to daylight
   if (!s.over && g.team().some(u => u.fading)) { s.relief.held = 1e8; await g.phase({ last: true, done: g => !g.team().some(u => u.fading) }); }
   if (s.over) return nextTurn(g);
+  // ---- the train nobody's driving ----
+  if (!f.ready && s.t >= at('04:12')) f.sixLate = true; await trainBoss(g); if (s.over) return nextTurn(g);
 
   // ---- 05:00 ----
   s.relief.on = false; s.phantoms = []; s.power = 'main'; s.emOut = {}; s.lights = {}; s.dawn = 0.12; await g.pass(Math.max(s.t, at('05:02'))); io.sync(g); io.fx('mainsback'); io.music('hum');
+  await missing(g); // somebody may have noticed an empty chair by now
   if (on('priya') && s.choices.home === 'five') {
     await g.say('priya', g.noted(26) ? 'It\u2019s five o\u2019clock. You said I could go at five. Did you mean it?' : 'It\u2019s five o\u2019clock. Did you say something about me going at five? Did you?');
     await g.decide({ id: 'promise', prompt: 'You promised Priya five o\u2019clock.', options: [
@@ -140,7 +144,8 @@ async function number(g) {
 
 function events(g, done) {
   const s = g.s, io = g.io, f = s.flags, on = id => s.units[id].active, any = () => g.team().find(u => !g.frozen(u) && !u.fading) || g.team()[0];
-  g.when('04:12', '', g => falseDirector(g));
+  // four ways the night turns on you. Two of them tonight, and the other two another time
+  g.some(1, [['04:07', g => believedLater(g)], ['04:08', g => falseDirector(g)]]); g.some(1, [['04:21', g => nightRepeats(g)], ['04:22', g => itLearns(g)]]);
   g.when('04:10', '', async g => {
     const u = any(), t = { graham: '[[Joan Pellow]]\u2019ll be here at six. She always [[rings from the gate]] first, because the door code\u2019s never worked for her.', priya: 'It\u2019s Joan at six. Have you met [[Joan Pellow]]? She always [[rings from the gate]] first, because the code doesn\u2019t work for her. It works for everybody else.', callum: 'It\u2019s Joan at six, [[Joan Pellow]]. She always [[rings from the gate]] first, because she says the door code doesn\u2019t like her. She said that. I didn\u2019t say that.' };
     if (u) await g.say(u.id, t[u.id], { facts: [32] }); else await g.say('you', 'There\u2019s a note by the phone. \u201c[[Joan Pellow]] always [[rings from the gate]] first.\u201d', { facts: [32] });
@@ -149,10 +154,7 @@ function events(g, done) {
     if (f.marked && on(f.marked) && !s.units[f.marked].fading) return g.fade(f.marked);
     if (g.D.rub && g.team().every(u => u.fading || g.protectedPerson(u.id))) return g.rub(); if (g.tier() >= 3 && !g.D.rub) return; const u = g.team().filter(u => !u.fading && !g.protectedPerson(u.id)).sort((a, b) => a.trust - b.trust)[0]; if (u && g.team().length > 1) await g.fade(u.id);
   });
-  g.when('04:19', '', async g => { if (g.forge('Joan Pellow won\u2019t ring first. She comes straight up.', at('21:44') - 1440)) { io.fx('forged'); io.caption('a pen, writing. It isn\u2019t yours', 'dark'); await io.wait(1600); } });
-  g.when('04:07', '', g => believedLater(g));
-  g.when('04:21', '', g => nightRepeats(g));
-  g.when('04:26', '', g => itLearns(g));
+  g.when('04:19', '', async g => { if (g.forge('Joan Pellow won\u2019t ring first. She comes straight up.', at('21:44') - 1440)) { g.beats = (g.beats || 0) + 1; io.fx('forged'); io.caption('a pen, writing. It isn\u2019t yours', 'dark'); await io.wait(1600); } });
   g.when('04:23', '', async g => {
     if (f.graham !== 'let' || !on('graham')) return;
     await g.say(null, `This is a staff announcement. ${s.said.find(l => l.who === 'graham' && /^There never was a unit nineteen/.test(l.text))?.text || 'No such train.'} Thank you.`, { style: 'tannoy', quiet: true, nobody: true, wrong: true });
@@ -167,13 +169,12 @@ function events(g, done) {
     if (!s.relief.on || !['corridor', 'control', 'kitchen'].includes(s.relief.room) || !s.book.some(n => n.ink && !n.struck && !n.forged)) return;
     await g.decide({ id: 'strike', prompt: `It\u2019s in ${ROOM[s.relief.room]}. It stops when it hears your pen.`, options: [
       { id: 'yes', s: 'Strike a line out of the notebook.', run: async g => { const i = await io.pickNote(g); if (i != null) g.strike(i); } }, { id: 'no', s: 'Keep every word.', run: g => { g.conf(1); } }] });
-  });
+  }, { spare: true });
   // It comes for your own line last. You can write it again, if you've seen it go and you've room.
-  g.when('04:31', '', async g => { if (!g.D.rub || !g.noted(29)) return; for (const n of g.linesFor(29)) { n.struck = true; n.rubbed = true; } await io.relief('rub', 'you', g); io.sync(g); });
+  g.when('04:31', '', async g => { if (!g.D.rub || !g.noted(29)) return; for (const n of g.linesFor(29)) { n.struck = true; n.rubbed = true; } g.beats = (g.beats || 0) + 1; await io.relief('rub', 'you', g); io.sync(g); });
   g.when('04:37', '', g => names(g));
-  g.when('04:43', '', g => { if (!f.points) { io.fx('ring', 'desk'); return points(g, done, true); } });
-  g.when('04:47', '', g => missing(g));
-  g.when('04:52', '', async g => { if (!f.driver && on('priya') && !g.frozen(s.units.priya) && s.units.priya.trust >= 20 && !s.timers.some(t => t.label === 'Find cover')) { await g.say('priya', 'Has anybody thought about who\u2019s driving the first train? No? Shall I do it, then?'); await driver(g); g.conf(-2); } });
+  g.when('04:41', '', g => { if (!f.points) { io.fx('ring', 'desk'); return points(g, done, true); } });
+  g.when('04:34', '', async g => { if (!f.driver && on('priya') && !g.frozen(s.units.priya) && s.units.priya.trust >= 20 && !s.timers.some(t => t.label === 'Find cover')) { await g.say('priya', 'Has anybody thought about who\u2019s driving the first train? No? Shall I do it, then?'); await driver(g); g.conf(-2); } }, { spare: true });
 }
 
 // Two names are going. There's time to write one.

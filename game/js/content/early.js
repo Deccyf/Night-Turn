@@ -9,7 +9,7 @@ export async function earlyTurn(g) {
   s.line.trains = [{ id: '2M41', unit: '005', at: 1.2, to: 4, state: 'run' }]; io.sync(g); await io.card({ time: '13:10', title: 'Last early turn', n: 0, sub: 'Fifty minutes, and then four days off' }, g); io.music('morning');
   const K = () => io.keys?.() || {}, coach = (t, ok) => io.coach?.(t, ok, g), off = () => io.coach?.(null);
   // One person's turn, with only the one thing to do. If they finish without doing it, they just get another go.
-  const turn = async (id, only, text, ok) => { g.only = only; for (let i = 0; i < 9 && !ok(); i++) { g.phaseOn = true; const u = g.unit(id); u.ready = s.t; for (const x of Object.values(s.units)) if (x !== u) x.ready = Math.max(x.ready, s.t + 1); io.sync(g); coach(text()); await g.unitTurn(u); } g.phaseOn = false; g.only = null; off(); await g.pass(s.t + 1); io.sync(g); };
+  const turn = async (id, only, text, ok) => { g.only = only; g.onlyWho = id; for (let i = 0; i < 9 && !ok(); i++) { g.phaseOn = true; for (const x of Object.values(s.units)) x.ready = s.t; io.sync(g); coach(text()); await g.teamTurn(); } g.phaseOn = false; g.only = g.onlyWho = null; off(); await g.pass(s.t + 1); io.sync(g); };
 
   // reading, and choosing
   coach(`<b>Reading</b>When you\u2019ve read what somebody says, click, or press ${K().ok || 'Space'}. Once it\u2019s gone, you can\u2019t get it back.`);
@@ -39,22 +39,24 @@ export async function earlyTurn(g) {
 
   // taking turns
   g.canDiagnose = () => ''; let found = false, told = false; g.diagnose = async () => { found = true; await g.say('graham', 'It\u2019s a door fault, third one back. And you\u2019ll like this. There\u2019s an umbrella stuck in it.'); };
-  coach('<b>Taking turns</b>Everybody takes turns. The names along the top show who\u2019s next. On each turn, somebody can move once and do one thing, and the clock moves on.'); await g.say('priya', 'It\u2019s a train, and it\u2019s broken. Whose job\u2019s that, I wonder? I\u2019m looking at you, Graham.'); await g.say('graham', 'I\u2019m getting up, I\u2019m getting up.');
-  await turn('graham', 'diagnose', () => `<b>Graham\u2019s turn</b>Choose <em>Diagnose</em>. Everybody\u2019s good at different things, and he\u2019s the one who knows trains.`, () => found); if (!found) await g.diagnose();
+  coach('<b>Giving out jobs</b>When something needs doing, everything stops and waits for you. There\u2019s no hurry. You choose who does what.'); await g.say('priya', 'It\u2019s a train, and it\u2019s broken. Whose job\u2019s that, I wonder? I\u2019m looking at you, Graham.'); await g.say('graham', 'I\u2019m getting up, I\u2019m getting up.');
+  await turn('graham', 'diagnose', () => `<b>A job for Graham</b>Everybody\u2019s good at different things, and Graham\u2019s the one who knows trains. Choose <em>Diagnose</em>.`, () => found); if (!found) await g.diagnose();
   g.openIssue = async g => { told = true; await umbrella(g); };
-  await turn('you', 'makecall', () => '<b>Your turn</b>You\u2019re in charge. Choose <em>Make the call</em>, and decide what happens.', () => told); if (!told) { g.openIssue = null; await umbrella(g); }
+  await turn('you', 'makecall', () => '<b>A job for you</b>You\u2019re in charge, so this one\u2019s yours. Choose <em>Make the call</em>, and decide what happens.', () => told); if (!told) { g.openIssue = null; await umbrella(g); }
   s.line.trains = [{ id: '2M41', unit: '005', at: 4, to: 5, state: 'run' }]; io.sync(g);
 
   // looking after people
   await g.pass(Math.max(s.t, at('13:37'))); const c = s.units.callum; c.fear = 58; io.sync(g); await g.say('callum', 'I\u2019ve got to go on the speakers now and say sorry for that. At all six stations. All at the same time.', { mood: 'unsure' });
   const near = () => M.dist(s.units.you.pos, c.pos) <= 3; let calm = false;
   await turn('you', 'move', () => '<b>Moving</b>Callum\u2019s nervous. You have to be close to somebody to calm them down. Choose <em>Move</em>, then a square near his desk.', near); if (!near()) await g.walkTo('you', [22, 6]);
-  await turn('you', 'steady', () => '<b>Steady</b>Now choose <em>Steady</em>. The bar under each name is how far they trust you. People who trust you do what you ask.', () => calm || (calm = c.fear < 40)); if (!calm) c.fear = 10;
+  await turn('you', 'steady', () => '<b>Steady</b>Now choose <em>Steady</em>. The line under each face is how far they trust you. People who trust you do what you ask.', () => calm || (calm = c.fear < 40)); if (!calm) c.fear = 10;
   let said = false; g.announce1 = async () => { said = true; await g.say('callum', 'We\u2019re sorry that the 13:14 was held at Thornholt. It was a door fault, and the door fault was an umbrella. It\u2019s moving again now. Thank you for waiting.', { style: 'tannoy' }); };
-  await turn('callum', 'announce', () => '<b>Callum\u2019s turn</b>Choose <em>Announce</em>.', () => said); if (!said) await g.announce1(); await g.say('callum', 'I did it! I didn\u2019t even look at the paper.'); await g.say('priya', 'We heard you. Everybody heard you.', { auto: 'quip' }); g.trust('callum', 6);
+  await turn('callum', 'announce', () => '<b>A job for Callum</b>He\u2019s the one who talks to the passengers. Choose <em>Announce</em>.', () => said); if (!said) await g.announce1(); await g.say('callum', 'I did it! I didn\u2019t even look at the paper.'); await g.say('priya', 'We heard you. Everybody heard you.', { auto: 'quip' }); g.trust('callum', 6);
+  // the whole team at once: that's how it is on nights
+  let went = false; await turn(null, 'carry', () => { const n = went; went = true; return n ? '' : `<b>All four of you</b>On nights you get everybody at once. Each of you can move once and do one thing, in any order you like. ${K().who || 'Click a face, or use the left and right arrows, to see what somebody can do.'} There’s nothing that needs doing now, so choose <em>Carry on</em>, and the clock moves.`; }, () => went);
 
   // staying awake
-  s.energy = 58; f.mug = true; await g.pass(Math.max(s.t, at('13:41'))); io.sync(g); await g.say('priya', 'Is anybody making a coffee? Or is it me? It\u2019s me, isn\u2019t it? It\u2019s always me.'); let made = false;
+  s.energy = 58; f.mug = true; await g.pass(Math.max(s.t, at('13:41'))); io.sync(g); await g.say('priya', 'I need a coffee. I made the last one, and the one before that. I\u2019m only saying.'); let made = false;
   await turn('you', 'coffee', () => { made ||= !!s.brew; return '<b>Staying awake</b>The mug by the clock is how awake you are. On nights it empties. When it\u2019s nearly empty, you can\u2019t see straight, and you can\u2019t think. Choose <em>Coffee</em>.'; }, () => made || (made = !!s.brew));
   coach('<b>Staying awake</b>Coffee takes eight minutes to make, and a while to work. So have one before you need it, and not after. If the mug runs out, you can’t make big decisions, and you’ll nod off. '); if (s.brew) await g.pass(s.brew.t); await g.say('priya', 'You made everybody one? Who are you, and what have you done with the controller?'); let ate = false;
   await turn('you', 'snack', () => '<b>Your drawer</b>There’s always something to eat in your desk as well. It works straight away, but there are only two things in it, and they have to last all night. Choose <em>Open your drawer</em>, and eat something.', () => ate || (ate = (s.drawer || []).length === 1)); off();

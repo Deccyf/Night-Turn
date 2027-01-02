@@ -4,13 +4,13 @@ const U = 54, G = 5; // one key, and the gap between keys
 const WHAT = [
   ['go', 'Talking and choosing', [['Next, or OK', ['Space', 'Enter'], 'Space Enter m0'], ['Choose an answer', ['1', '9'], [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => 'Digit' + n).join(' ') + ' m0', 'to'], ['Back', ['Esc'], 'Escape Backspace']]],
   ['open', 'Your desk', [['Notebook', ['N'], 'KeyN'], ['Switch map', ['Tab'], 'Tab'], ['CCTV', ['C'], 'KeyC']]],
-  ['move', 'Moving people', [['Move', ['M'], 'KeyM'], ['Pick a square', ['Arrows'], 'ArrowLeft ArrowUp ArrowDown ArrowRight m0'], ['Menus', ['Arrows'], 'ArrowLeft ArrowUp ArrowDown ArrowRight']]],
+  ['move', 'Your team', [['Change person', ['\u2190', '\u2192'], 'ArrowLeft ArrowRight m0'], ['Move', ['M'], 'KeyM'], ['Menus and squares', ['Arrows'], 'ArrowLeft ArrowUp ArrowDown ArrowRight m0'], ['Carry on', ['0'], 'Digit0']]],
   ['look', 'Looking round', [['Turn', ['Q', 'E'], 'KeyQ KeyE m0', '', 'or drag'], ['Tilt', ['R', 'F'], 'KeyR KeyF m0', '', 'or drag'], ['Slide', ['W', 'A', 'S', 'D'], 'KeyW KeyA KeyS KeyD m2', '', 'or right-drag'], ['Zoom', ['Z', 'X'], 'KeyZ KeyX mw', '', 'or wheel']]],
 ];
 // [code, printed on it, width, group, what it does]
 const ROWS = [
   [['Escape', 'Esc', 1, 'go', 'back']],
-  [['Backquote', '`', 1], ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ['Digit' + n, String(n), 1, 'go', '']), ['Digit0', '0', 1], ['Minus', '-', 1], ['Equal', '=', 1], ['Backspace', '\u27F5', 2, 'go', 'back']],
+  [['Backquote', '`', 1], ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ['Digit' + n, String(n), 1, 'go', '']), ['Digit0', '0', 1, 'move', 'carry on'], ['Minus', '-', 1], ['Equal', '=', 1], ['Backspace', '\u27F5', 2, 'go', 'back']],
   [['Tab', 'Tab', 1.5, 'open', 'switch map'], ['KeyQ', 'Q', 1, 'look', 'turn'], ['KeyW', 'W', 1, 'look', 'slide'], ['KeyE', 'E', 1, 'look', 'turn'], ['KeyR', 'R', 1, 'look', 'tilt'], ...'TYUIOP'.split('').map(k => ['Key' + k, k, 1]), ['BracketLeft', '[', 1], ['BracketRight', ']', 1]],
   [['CapsLock', '', 1.75], ['KeyA', 'A', 1, 'look', 'slide'], ['KeyS', 'S', 1, 'look', 'slide'], ['KeyD', 'D', 1, 'look', 'slide'], ['KeyF', 'F', 1, 'look', 'tilt'], ...'GHJKL'.split('').map(k => ['Key' + k, k, 1]), ['Semicolon', ';', 1], ['Quote', '\u2019', 1], ['Backslash', '#', 1]],
   [['ShiftLeft', '', 1.25], ['IntlBackslash', '\\', 1], ['KeyZ', 'Z', 1, 'look', 'closer'], ['KeyX', 'X', 1, 'look', 'further'], ['KeyC', 'C', 1, 'open', 'CCTV'], ['KeyV', 'V', 1], ['KeyB', 'B', 1], ['KeyN', 'N', 1, 'open', 'notes'], ['KeyM', 'M', 1, 'move', 'move'], ['Comma', ',', 1], ['Period', '.', 1], ['Slash', '/', 1], ['ShiftRight', '', 2.75]],

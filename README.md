@@ -14,6 +14,10 @@ You're the duty controller. You talk to people, write things down, and keep trai
 
 Each browser keeps its own saved nights, so stick to one.
 
+## Testing it for somebody
+
+The game keeps a log of how you get on. It stays in your browser and isn't sent anywhere. To share it, open **Settings and controls**, then **Play log**, and press **Save play log**. You can write down anything that annoyed you there too.
+
 ## Play it without the internet
 
 You need [Node.js](https://nodejs.org) (the "LTS" version), once.

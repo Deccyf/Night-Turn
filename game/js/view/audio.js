@@ -38,9 +38,21 @@ export class Sound {
   bed() { if (this.dr) return; const c = this.c; this.dr = c.createGain(); this.dr.gain.value = 0; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; this.dr.connect(lp); lp.connect(this.out); for (const [f, v] of [[110, 0.2], [116.4, 0.2], [164.6, 0.09], [174.9, 0.09], [220.7, 0.04]]) { const o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = 'sawtooth'; o.frequency.value = f; g.gain.value = v; l.frequency.value = 0.05 + Math.random() * 0.11; lg.gain.value = v * 0.8; l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(this.dr); o.start(); l.start(); } this.br = this.loop('bandpass', 520, 0); }
   dread(v) { if (!this.on) return; this.bed(); this.to(this.dr, v * 0.075, 1.6); this.to(this.br, v * 0.035 * (0.6 + 0.4 * Math.sin(this.c.currentTime * 1.4)), 0.4); }
   scene(n) {
-    this.want = n; if (!this.on) return; const S = { calm: [0.05, 0.012, 0.05, 0], night: [0.09, 0.024, 0.04, 0.01], none: [0, 0, 0, 0], dark: [0.07, 0.016, 0, 0.05], near: [0.03, 0.006, 0, 0.12], hum: [0.04, 0.01, 0.07, 0], morning: [0.008, 0, 0.03, 0], title: [0.05, 0.012, 0.03, 0], dawn: [0.035, 0.007, 0.045, 0], sorrow: [0.035, 0.007, 0.015, 0] }[n] || [0, 0, 0, 0]; this.tune({ title: 'title', dawn: 'dawn', morning: 'dawn', sorrow: 'sorrow' }[n]);
+    this.want = n; if (!this.on) return; const S = { calm: [0.05, 0.012, 0.05, 0], night: [0.09, 0.024, 0.04, 0.01], none: [0, 0, 0, 0], dark: [0.07, 0.016, 0, 0.05], near: [0.03, 0.006, 0, 0.12], hum: [0.04, 0.01, 0.07, 0], morning: [0.008, 0, 0.03, 0], title: [0.05, 0.012, 0.03, 0], dawn: [0.035, 0.007, 0.045, 0], sorrow: [0.035, 0.007, 0.015, 0], boss: [0.05, 0.012, 0, 0.085] }[n] || [0, 0, 0, 0]; this.tune({ title: 'title', dawn: 'dawn', morning: 'dawn', sorrow: 'sorrow' }[n]);
     clearInterval(this._b); if (n === 'morning') this._b = setInterval(() => { if (Math.random() < 0.6) this.bird(); }, 900);
     this.to(this.rain, S[0], n === 'none' ? 0.05 : 1); this.to(this.rain2, S[1], n === 'none' ? 0.05 : 1); this.to(this.hum, S[2], n === 'none' ? 0.03 : 0.8); this.to(this.low, S[3], 1.5);
+  }
+  // A showdown's got a beat, and it gets quicker and louder the closer the thing gets. k: 0 is a long way off, 1 is here.
+  bossBeat(id, k = 0) {
+    this.bk = k; if (this.bid === id) return; this.bid = id; clearTimeout(this._bb); if (!id) return;
+    const go = () => {
+      if (this.bid !== id) return; const k = this.bk, v = 0.05 + k * 0.1; let gap = 1000;
+      if (id === 'z19') { gap = 1150 - k * 700; for (const t of [0, 0.13]) { this.burst(150, 0.08, v * 2.2, t, 'lowpass'); this.burst(1900, 0.02, v * 0.22, t); } } // wheels over the joints in the rail
+      else if (id === 'count') { gap = 1700 - k * 900; this.step(v * 1.5); if (Math.random() < 0.18) this.burst(420, 0.05, v, 0.5, 'bandpass', 5); } // somebody walking about
+      else if (id === 'big') { gap = 760 - k * 380; this.tone(58, 0.2, v * 1.6, 'triangle', 0, 44); if (this.bn = ((this.bn || 0) + 1) % 4, !this.bn) for (const f of [400, 450]) this.gate(f, 0.16, 0.012 + k * 0.014, 0.05); } // phones, and something underneath them
+      else { gap = 1250 - k * 480; this.tone(52, 0.16, v * 2.6, 'sine', 0, 38); this.tone(48, 0.16, v * 1.6, 'sine', 0.24, 36); this.burst(3100, 0.012, 0.03, 0.62); } // a heart, and a clock
+      this._bb = setTimeout(go, gap);
+    }; go();
   }
   // Everything played inside from(...) comes from that spot in the building, heard from where the camera is.
   from(pos, f) { if (!this.on || !pos || !this.ears) return f(); const c = this.c, p = c.createPanner(), v = this.ears(pos); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 14; p.rolloffFactor = 1.1; const set = q => { if (p.positionX) { p.positionX.setTargetAtTime(q.x, c.currentTime, 0.03); p.positionY.setTargetAtTime(q.y, c.currentTime, 0.03); p.positionZ.setTargetAtTime(q.z, c.currentTime, 0.03); } else p.setPosition(q.x, q.y, q.z); }; set(v); const g = c.createGain(); g.gain.value = 2.1; g.connect(p); p.connect(this.out); const o = this.out; this.out = g; f(); this.out = o; const iv = setInterval(() => set(this.ears(pos)), 60); setTimeout(() => { clearInterval(iv); }, 9000); }

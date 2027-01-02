@@ -18,7 +18,7 @@ export function show(g) {
 }
 export async function raise(g, i) {
   const s = g.s; const D = g.opts.difficulty; i = { state: 'open', ...i }; i.slow = (s.part === 12 ? 2.4 : 1.5) * ({ easy: 0.8, hard: 1.2 }[D] || 1); i.due += { easy: 5, hard: -2 }[D] || 0; i.t = s.t; i.at = s.t + i.due; board(g).push(i); s.flags.raised = (s.flags.raised || 0) + 1;
-  g.io.fx(i.room ? 'alarm' : 'ring', 'desk'); show(g); if (i.ask) await i.ask(g); for (const [who, text, o] of i.said || []) if (!o?.chip || g.here(who)) await g.say(who, text, o || {});
+  g.io.fx(i.room ? 'alarm' : 'ring', 'desk'); show(g); if (i.ask) await i.ask(g); for (const [who, text, o] of (typeof i.said === 'function' ? i.said(g) : i.said) || []) if (!o?.chip || g.here(who)) await g.say(who, text, o || {});
   for (const u of Object.values(s.units)) if (u.active && !u.job) u.ready = Math.min(u.ready, s.t + 0.5);
   i.dueT = g.after(i.due, '', async g => { if (i.state === 'open') await worse(g, i); }, { due: true });
   if (s.flags.fifth && !s.flags.fifthOff) { const n = open(g).length; if (n >= 3 && g.rnd() < 0.5) { g.io.caption(`on the board, the fifth line has moved itself next to \u201c${i.name}\u201d`, 'dark'); } }

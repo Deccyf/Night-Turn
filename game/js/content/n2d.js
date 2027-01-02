@@ -46,7 +46,7 @@ export async function signingOut(g) {
 
   // the number, for the last time
   await g.pass(at('05:50')); s.atGate = { id: 'catt' }; io.sync(g); io.fx('buzz', 1); await io.gate?.({ id: 'catt' }, g); await g.say('catt', 'Catt. One last count, and then I can go home. How many?', G);
-  const c = await count(g, 'count4', 'How many people are in the building?'); f.lastCount = c.ok; const extra = falseIn(g).length + (f.falseJoan ? 1 : 0);
+  const c = await count(g, 'count4', 'How many people are in the building?'); f.lastCount = c.ok; const extra = falseIn(g).length + (f.falseJoan ? 1 : 0) + (f.bossExtra ? 1 : 0);
   await g.say('catt', extra ? 'Then I\u2019m one over. I\u2019ve been one over all night. I thought it was me.' : c.ok ? 'Then that\u2019s everybody. Do you know, that\u2019s the first night this month it\u2019s come out right?' : 'That isn\u2019t what I\u2019ve got. I\u2019ll put yours. It\u2019s your name on it.', { ...G, mood: c.ok && !extra ? 'calm' : 'cold' }); s.atGate = null; await io.gateEnd?.('away', g); io.sync(g);
 
   await g.pass(at('05:56')); s.dawn = 0.9; io.sync(g);

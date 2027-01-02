@@ -1,4 +1,5 @@
 // NIGHT TWO, CHAPTER 9. 02:36 ONE MORE THAN YOU'VE GOT
+import { countBoss } from './boss2.js';
 import { at } from '../core/game.js';
 import { nextTurn } from './endings.js';
 import * as M from '../core/map.js';
@@ -33,11 +34,13 @@ export async function oneMore(g) {
   g.when('03:24', '', cattAgain);
   if (f.crowd) g.when('03:38', '', busHere);
   if (f.robin === 'in') g.when('03:50', '', robinNotes);
-  g.when('04:05', '', theList);
-  if (f.piano) g.when('04:18', '', async g => { io.fx('piano', f.piano === 'tuned' ? 2 : 3); if (f.piano === 'tuned') { io.caption('behind the wall, somebody plays four bars of something, properly, and stops', 'soft'); g.fearAll(-9); g.conf(3); } else { io.caption('behind the wall, one note, over and over. It\u2019s flat', 'dark'); g.fearAll(9); r.next = Math.max(s.t + 1, r.next - 3); } });
+  g.when('03:56', '', theList);
+  if (f.piano) g.when('04:01', '', async g => { io.fx('piano', f.piano === 'tuned' ? 2 : 3); if (f.piano === 'tuned') { io.caption('behind the wall, somebody plays four bars of something, properly, and stops', 'soft'); g.fearAll(-9); g.conf(3); } else { io.caption('behind the wall, one note, over and over. It\u2019s flat', 'dark'); g.fearAll(9); r.next = Math.max(s.t + 1, r.next - 3); } }, { spare: true });
   const loop = g => g.after(9, '', async g => { await roam(g); loop(g); }, { hidden: true }); loop(g);
   if (falseIn(g).length) g.when('02:52', '', async g => { const u = g.team().find(u => u.id === 'priya') || g.team()[0]; if (u) await g.say(u.id, u.id === 'priya' ? 'I\u2019ve got everybody I should have. And then I\u2019ve got one more. Who\u2019s the one more?' : 'There\u2019s one too many of us.', { mood: 'scared' }); io.hint?.('dry'); });
-  await g.phase({ until: at('04:32') }); if (s.over) return nextTurn(g);
+  await g.phase({ until: at('04:08') }); if (s.over) return nextTurn(g); if (g.team().some(u => u.fading)) { r.held = 1e8; await g.phase({ last: true, done: g => !g.team().some(u => u.fading) }); r.held = 0; if (s.over) return nextTurn(g); }
+  // the one who isn’t on the list
+  s.visitors = s.visitors.filter(v => !v.double || v.double && f.outside); await countBoss(g); if (s.over) return nextTurn(g); await g.pass(Math.max(s.t, at('04:31')));
 
   // the lights come back
   s.timers = []; r.on = false; r.room = 'roof'; s.phantoms = []; s.power = 'main'; s.emOut = {}; s.lights = {}; s.todo = []; io.fx('mainsback'); io.sync(g); io.music('none'); await io.wait(1300);
@@ -55,7 +58,7 @@ async function shutGate(g) {
   if (X === 'leave') { await g.say(T[0]?.id || 'you', { graham: 'Then it\u2019s open house.', priya: 'So we just let them walk in? That\u2019s the plan, is it? All right. It\u2019s a plan.', callum: 'Okay. I\u2019ll keep an eye on the camera. I\u2019ll keep both eyes on it.', you: 'Nobody leaves.' }[T[0]?.id || 'you']); g.fearAll(6); g.trustAll(2); return X; }
   if (X === 'you') return iWent(g);
   const u = g.unit(X); await g.say(X, { graham: 'I\u2019ll be back in five minutes.', priya: 'I\u2019m going, I\u2019m going. I\u2019m not happy about it, and I\u2019m taking the big torch.', callum: 'Okay. I\u2019m going. If I say anything stupid on the intercom, it\u2019s me.' }[X]); g.trust(X, -2);
-  await g.walkTo(X, 'landing'); u.active = false; u.outside = true; f.outside = X; io.fx('doorsteps'); io.goDown?.(X); io.sync(g); return X;
+  await g.walkTo(X, 'landing'); u.active = false; u.outside = true; f.outside = X; io.fx('doorsteps', 'down'); io.goDown?.(X); io.sync(g); return X;
 }
 
 // You go yourself, and when you ring to come back in, you're already upstairs.

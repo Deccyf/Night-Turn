@@ -57,7 +57,7 @@ export async function endings(g, id) {
   if (id === 'memory') {
     await g.say('joan', 'Where\u2019s the log? There\u2019s nothing in this one. There\u2019s nothing in it at all.'); await g.say('you', 'I remember it.'); await g.say('joan', 'All of it?'); await g.say('you', 'Enough of it.'); await g.say('joan', 'Then you\u2019d better not go forgetting.');
   } else {
-    const mine = s.book.filter(n => n.ink && !n.struck && !n.forged).map(n => n.text.replace(/[.\s]+$/, '')), pick = mine.length > 3 ? [mine[1], mine[Math.floor(mine.length / 2)], mine[mine.length - 1]] : mine;
+    const aloud = n => { const h = g.hits(n.text).find(i => i !== 29 && i !== 26 && i !== 28); return n.changed || !h ? n.text.replace(/[.\s]+$/, '') : g.F(h).text; }, mine = [...new Set(s.book.filter(n => n.ink && !n.struck && !n.forged).map(aloud))], pick = mine.length > 3 ? [mine[1], mine[Math.floor(mine.length / 2)], mine[mine.length - 1]] : mine;
     if (pick.length) await g.say('you', pick.join('. ') + '.');
     if (id === 'right') {
       await g.say('joan', 'That\u2019s the best handover I\u2019ve ever had. You look dreadful. Go home.'); const n = team().length + 2, m = on(g, 'callum') ? 'callum' : last()?.id;

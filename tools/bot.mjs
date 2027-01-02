@@ -9,6 +9,7 @@ import { chapter4 } from '../game/js/content/ch4.js';
 import { chapter5 } from '../game/js/content/ch5.js';
 import { chapter6 } from '../game/js/content/ch6.js';
 import { has, read } from '../game/js/core/notes.js';
+import { held, inIt } from '../game/js/content/boss2.js';
 import { heads, book } from '../game/js/content/gate.js';
 import { theGate } from '../game/js/content/n2a.js';
 import { goodReasons } from '../game/js/content/n2b.js';
@@ -52,6 +53,7 @@ export function atGate(b, o, g) {
   return { flood: 'bus', bus: 'taxi', shut: b.rnd() < .7 ? o.options[Math.floor(b.rnd() * Math.min(3, o.options.length))].id : 'leave', catt3: b.rnd() < p(.85, .5) ? 'asked' : 'car', twelve: b.rnd() < p(.85, .5) ? 'stop' : 'let', robin2: 'read', list: b.rnd() < p(.85, .5) ? 'six' : 'hang', blank: b.rnd() < .3 ? 'name' : 'leave', self2: 'book', iwent: 'shoes', slice: 'share', mud: 'light', ring2: 'else', ring_again: 'up', met: 'play' }[o.id];
 }
 
+const l_ = (b, o, act) => { const l = o.abilities.filter(a => !a.why); return l.length ? act(l[Math.floor(b.rnd() * l.length)].id) : null; };
 export class Bot {
   constructor(kind, seed, log) { this.kind = kind; this.r = seed * 7919 + 13; this.log = log; this.sec = 0; this.mem = {}; this.count = {}; }
   rnd() { this.r = (this.r * 1103515245 + 12345) & 0x7fffffff; return this.r / 0x7fffffff; }
@@ -61,6 +63,27 @@ export class Bot {
   async leave() {} async clock(a, b, g) { this.sec += b - a < 6 ? 0.35 : runFor(b - a) / 1000 + 0.1; } async walk() { this.sec += 1; } async first() { this.sec += 2; } async finale() { this.sec += 6; }
   async tooFar(u) { this.sec += 0.8; this.c('tooFar'); } async line(k) { this.sec += 2; this.c(k); } async relief(k, x, g) { this.sec += 2; if (k === 'rub' && this.kind === 'careful' && g.s.book.length < 30 && this.rnd() < 0.55) { this.sec += 10; g.write(x === 'you' ? g.s.name + ' signed on 21:52' : { graham: 'Graham Tull retires in March', priya: 'Priya Raman counts stairs', callum: 'Callum Reeve cat Tannoy' }[x]); } this.c('r_' + k); this.out('   ~relief ' + k + ' ' + (typeof x === 'object' ? JSON.stringify(x) : x) + ' ' + clock(g.s.t)); }
   c(k) { this.count[k] = (this.count[k] || 0) + 1; }
+  async bossCard(n, t) { this.sec += 3.5; this.out(`\n  ******** ${n}: ${t} ********`); } boss(v) { if (v) { const k = `${v.round} ${v.score} ${v.next}`; if (k !== this.bk) { this.bk = k; this.out(`   (${v.round}/${v.rounds}) at ${v.score}. ${v.next}`); } } }
+  async pickOne(q, l) { this.sec += 3; if (this.bossOne) { const r = this.bossOne(l); if (r != null) return r; } return l[this.kind === 'guess' ? Math.floor(this.rnd() * l.length) : 0].id; }
+  // How they do in a showdown. null means there's nothing worth doing.
+  showdown(u, o, g) {
+    const B = g.boss, can = id => o.canAct && o.abilities.some(a => a.id === id && !a.why), act = id => ({ type: 'act', id, unit: u.id }), p = (c, n) => this.rnd() < (this.kind === 'careful' ? c : n), first = l => { const id = l.find(can); return id ? act(id) : null; };
+    const scared = g.team().filter(x => x.fear > 58).sort((a, b) => b.fear - a.fear)[0];
+    if (B.id === 'z19') { this.bossOne = l => p(.85, .5) ? l.find(x => x.id >= B.at + 3)?.id ?? l.at(-1).id : l[0].id; if (u.id === 'you') return scared && can('steady') && p(.8, .4) ? act('steady') : B.at >= 4 && can('b1_wendy') && p(.6, .5) ? act('b1_wendy') : first(p(.85, .5) ? ['b1_talk', 'b1_wendy'] : ['b1_wendy', 'b1_talk', 'b1_power', 'b1_lamp']) || first(['b1_power', 'b1_lamp', 'b1_book', 'b1_find', 'steady']); return p(.92, .7) ? first({ graham: ['b1_power', 'b1_fill'], priya: ['b1_lamp', 'favour'], callum: ['b1_find', 'b1_book'] }[u.id]) : null; }
+    if (B.id === 'relief') return u.id === 'you' ? scared && scared.fear > 74 && can('steady') && p(.6, .3) ? act('steady') : p(.9, .7) ? first(['b4_wait', 'b4_light', 'b4_count', 'b4_hear']) : null : p(.93, .75) ? first({ graham: ['b4_light'], priya: ['b4_count'], callum: ['b4_hear'] }[u.id]) : null;
+    if (B.id === 'big') {
+      if (this.bigGo !== g.goNo) { this.bigGo = g.goNo; const hot = B.live.filter(i => i.age >= 1 && !i.false).length; this.allIn = B.know && g.team().every(x => g.state(x).ok) && (B.layers === 1 ? p(.85, .5) : B.live.length + hot + 2 < 8 && p(.9, .55)); } if (this.allIn && !B.all) return u.id === 'you' && can('b3_all') ? act('b3_all') : null; if (B.all) return null;
+      const real = i => !B.live.find(x => x.id === i.id)?.false; if (u.id === 'you') { if (scared && can('steady') && scared.fear > 72 && p(.8, .4)) return act('steady'); const fk = B.live.find(i => i.false); if (fk && can('b3_drop') && p(.85, .35)) { this.bossOne = l => fk.id; return act('b3_drop'); } if (B.live.length >= 6 && can('b3_drop') && p(.7, .4)) { this.bossOne = l => l.filter(real).at(-1)?.id ?? l[0].id; return act('b3_drop'); } }
+      this.bossOne = l => (p(.9, .55) ? l.find(real) : l[0])?.id ?? l[0].id; return can('b3_fix') && p(.95, .8) ? act('b3_fix') : null;
+    }
+    if (B.id === 'count') {
+      const could = [...B.could], lit = r => g.lit(r), cor = held(g, 'corridor'), exits = B.seen ? { corridor: ['stairs', 'equip', 'kitchen', 'control'] }[B.seen] || ['corridor'] : [], open = exits.filter(r => !held(g, r)), go = r => { this.bossOne = l => l.find(x => x.id === r)?.id ?? null; return act('b2_look'); }, to = (id, r) => { this.bossOne = l => l.find(x => x.id === r)?.id ?? null; return act(id); }, room = g.roomOf(u), dark = could.filter(r => !lit(r));
+      if (!p(.9, .6)) return l_(this, o, act); if (B.seen) { if (!open.length) return u.id === 'you' && scared && can('steady') ? act('steady') : null; const keep = room === B.seen && inIt(g, room).length === 1 || exits.includes(room) && inIt(g, room).length === 1 && lit(room); if (keep && !(u.id === 'graham' && open.some(r => !lit(r)))) return null; const d = open.find(r => !lit(r)); if (u.id === 'graham' && d && can('b2_light')) return to('b2_light', d); return can('b2_look') ? go(open.find(r => !inIt(g, r).length) || open[0]) : null; }
+      if (u.id === 'graham' && dark.length && can('b2_light')) return to('b2_light', dark.find(r => inIt(g, r).length) || dark[0]); if (u.id === 'priya' && could.length > 1 && can('b2_ring')) return to('b2_ring', dark[0] || could.find(r => r !== 'control') || 'kitchen');
+      if (room === 'corridor' && inIt(g, 'corridor').length === 1) return can('b2_hear') && could.length > 2 ? act('b2_hear') : null; if (!cor && lit('corridor') && can('b2_look')) return go('corridor'); const t = could.find(r => lit(r) && !held(g, r)); if (t && can('b2_look')) return go(t); if (u.id === 'callum' && could.length > 2 && can('b2_hear')) return act('b2_hear'); if (u.id === 'you' && could.length === 1 && can('b2_still')) return act('b2_still'); return null;
+    }
+    return null;
+  }
   async say(o, g) {
     const t = o.text.replace(/\[\[|\]\]/g, ''), w = t.split(/\s+/).length; this.sec += (o.ms || 0) / 1000 + 0.6 + w / 210 * 60;
     this.out(`${clock(g.s.t)} ${o.who || '(nobody)'}${o.style ? '/' + o.style : ''}: ${t || '( blank )'}`);
@@ -84,6 +107,7 @@ export class Bot {
       if (o.id === 'mydrawer') return { id: k === 'guess' ? opts[Math.floor(this.rnd() * opts.length)].id : opts[0].id, ms: 3000 };
       if (o.id === 'coffee') { const l = opts.filter(x => x.id !== 'you'); return { id: k === 'guess' ? opts[Math.floor(this.rnd() * opts.length)].id : g.s.relief.on && l.length ? l[Math.floor(this.rnd() * l.length)].id : this.rnd() < .5 || !l.length ? 'you' : l[0].id, ms: 3000 }; }
       if (o.id?.startsWith('mail_')) return { id: k === 'guess' ? opts[Math.floor(this.rnd() * opts.length)].id : has('wrong') && has('again') && this.rnd() < (k === 'careful' ? .8 : .35) ? 'again' : has('right') ? 'right' : 'wrong', ms: 4000 }; }
+    if (g.boss) { const P = { careful: { b1who: .9, b1when: .85, b1road: .8, b1back: .95, b1said: .85 }, none: { b1who: .5, b1when: .45, b1road: .4, b1back: .85, b1said: .4 } }[this.kind]?.[o.id], good = { b1said: 'repeat', b1ring: 'up' }[o.id] || 'ok'; if (P || o.id === 'b1ring' && this.kind !== 'guess') { const hit = this.rnd() < (P ?? .8) && opts.some(x => x.id === good), r = hit ? good : opts.filter(x => x.id !== good)[Math.floor(this.rnd() * (opts.length - 1))]?.id || opts[0].id; this.out(`   ? ${o.prompt}  -> ${opts.find(x => x.id === r).text}`); return { id: r, ms: 8000 }; } }
     const prefer = { door: 'run', z: 'hold', zhold: 'hold', false: 'repeat', pickup: 'up', priyas: 'repeat', breaker: 'lights', callum: 'talk', home: 'five', tell: 'true', echo: 'ignore', repeat1: 'repeat', panel: '6', maureen: 'ask', stairs: 'count', last: 'tom', wake: 'yes', argue: 'both', shortly: 'real', ashing: 'talk', log: 'both', ellen: 'rest', kphone: 'answer', tom: 'bed', screen: 'tell', drawer: 'open', ask19: 'repeat', seven: 'hold', vanish: 'ring', logz: 'log', graham: 'alone', again: 'up', berth: 'repeat', pass: 'book', oncall: 'notes', back: 'ok', back6: 'ok', names: 'both', missing: 'tell', chair: 'no', strike: 'no', promise: 'go', false5: 'repeat', pickup5: 'up', first: 'run', thanks: 'names', director1: 'own', director2: 'vouch', director3: 'back', stair: 'name', wave: 'light', mug: 'make', cab: 'told', over: this.kind === 'careful' ? (this.rnd() < (g.noted(32) ? .9 : .75) ? g.s.flags.variant : g.s.flags.variant === 'door' ? 'phone' : 'door') : this.rnd() < .5 ? 'door' : 'phone' }[o.id]; if (o.id === 'over' && this.kind === 'careful' && opts.some(x => x.id === 'name') && this.rnd() < 0.5) { this.sec += 6; return { id: 'name', ms: 9000 }; }
     if (g.s.night >= 3) { let r = (g.s.night === 4 ? atLast : atBoard)(this, o); if (r && !opts.some(x => x.id === r)) r = null; if (r) { this.out(`   ? ${o.prompt}  -> ${opts.find(x => x.id === r).text}`); return { id: r, ms: 7000 }; } }
     if (g.s.night === 2) { let r = atGate(this, o, g); if (r && !opts.some(x => x.id === r)) r = null; if (r) { this.out(`   ? ${o.prompt}  -> ${opts.find(x => x.id === r).text}`); return { id: r, ms: 7000 }; } }
@@ -101,15 +125,22 @@ export class Bot {
   }
   async truth(p) { this.sec += 7; const u = { callum: 'cat called tannoy' }[p]; return this.kind === 'careful' || this.rnd() < 0.5 ? u : 'he is nice'; }
   async rota(u, g) { this.sec += 10; this.c('rota'); const ok = this.force?.rota === 0 ? 0 : this.kind === 'careful' ? 0.98 : this.kind === 'none' ? 0.5 : 0.15; return this.rnd() < ok ? { graham: 'Graham Tull retires in March', priya: 'Priya Raman counts stairs', callum: 'Callum Reeve cat Tannoy' }[u.id] : 'someone who was nice'; }
-  async handover(o, g) { this.sec += 14; this.c('asked'); const p = g.noted(o.id) ? 0.95 : this.kind === 'guess' ? 0.3 : this.mem[o.id] ? 0.8 : 0.3, ok = this.rnd() < p; this.out(`   ## ${o.q}? ${ok ? 'right' : 'wrong'}`); return ok ? g.F(o.id).a : o.options.find(x => x !== g.F(o.id).a); }
+  async handover(o, g) { this.sec += 14; if (o.id === 'you') return o.options[0]; this.c('asked'); const p = g.noted(o.id) ? 0.95 : this.kind === 'guess' ? 0.3 : this.mem[o.id] ? 0.8 : 0.3, ok = this.rnd() < p; this.out(`   ## ${o.q}? ${ok ? 'right' : 'wrong'}`); return ok ? g.F(o.id).a : o.options.find(x => x !== g.F(o.id).a); }
   async pickIncident(l, u, g) { this.sec += 4 + l.length * 1.5; const real = l.filter(i => !i.false), fake = l.filter(i => i.false), fit = i => ({ graham: ['fleet', 'track'], priya: ['crew'], callum: ['info'], you: ['fleet', 'crew', 'info', 'track'] })[u?.id]?.includes(i.kind) ? 0 : 6; let i;
     if (this.kind === 'guess') i = l[Math.floor(this.rnd() * l.length)]; else if (!u) i = fake.length && this.rnd() < (this.kind === 'careful' ? .95 : .6) ? fake[0] : real.at(-1) || l[0]; else if (u === 'fifth') i = l[0]; else i = (real.length && this.rnd() < (this.kind === 'careful' ? .93 : .7) ? real : l).slice().sort((a, b) => a.at + fit(a) - b.at - fit(b))[0]; this.out(`   -- ${!u ? 'let go' : u === 'fifth' ? 'FIFTH' : u.id} : ${i.name}, ${i.place}`); return i.id; }
   async pickPlace(l, g) { this.sec += 2; if (g?.s.chapter >= 5) { const f = g.s.flags; if (!f.points && (g.s.chapter === 6 || g.s.t >= 389)) return 'wendy'; if (!f.ready) return 'dez'; } return (l.find(x => x.id === 'wendy') || l[0]).id; } async pickPerson(l) { this.sec += 2; return l[0]; } async pickRoom(l) { this.sec += 2; return l[0]; }
   async learn(u, l) { this.sec += 7; return l[Math.floor(this.rnd() * l.length)].id; }
   near(o, u, to, g) { const gr = g.grid(), d = p => path(gr, p, to)?.length ?? 99; const b = o.reach.map(t => [d([t.x, t.z]), t]).sort((a, c) => a[0] - c[0])[0]; return b && b[0] < d(u.pos) ? { type: 'move', to: [b[1].x, b[1].z] } : null; }
+  // One go for the whole team: they look at the panel once, then hand the jobs out. When it's quiet, nobody hands out jobs for the sake of it.
+  async crew(list, g) {
+    if (this.goNo !== g.goNo) { this.goNo = g.goNo; this.fin = new Set(); this.sec += this.kind === 'guess' ? 2.5 : 4; this.c('goes'); this.goAt = this.sec; }
+    for (const id of ['graham', 'priya', 'callum', 'you']) { const o = list.find(x => x.id === id); if (!o?.ok || this.fin.has(id) || !o.canMove && !o.canAct) continue; if (id !== 'you') { this.c('offered'); if (g.still && !o.jobs.length && this.kind !== 'guess' && !(this.idle ||= {})[g.goNo + id] && ((this.idle[g.goNo + id] = 1), this.rnd() < 0.75)) { this.fin.add(id); continue; } } const cmd = await this.turn(o.u, o, g); if (cmd.type === 'end') { this.fin.add(id); continue; } if (cmd.type === 'act') this.c(id === 'you' ? 'youacts' : 'theiracts'); return { ...cmd, unit: id }; }
+    this.sec += 0.6; return { type: 'end' };
+  }
   async turn(u, o, g) {
-    this.sec += this.kind === 'guess' ? 4 : 6.5; if (o.canMove && o.canAct) this.c('turns');
+    this.sec += this.kind === 'guess' ? 1.8 : 3; if (o.canMove && o.canAct) this.c('turns');
     const can = id => { const a = o.abilities.find(a => a.id === id); return o.canAct && a && !a.why; }, act = id => ({ type: 'act', id }), s = g.s, room = g.roomOf(u);
+    if (g.boss && this.kind !== 'guess') { const r = this.showdown(u, o, g); if (r) return r; const f = g.team().find(x => x.fading); if (u.id === 'you' && f && !this.tried?.[s.t + 'b']) { (this.tried ||= {})[s.t + 'b'] = 1; return { type: 'rota', who: f.id }; } return { type: 'end' }; }
     let cmd;
     if (this.kind === 'guess') { const k = this.rnd(); if (o.canMove && o.reach.length && k < 0.35) { const t = o.reach[Math.floor(this.rnd() * o.reach.length)]; cmd = { type: 'move', to: [t.x, t.z] }; } else { const l = o.abilities.filter(a => !a.why); cmd = o.canAct && l.length ? act(l[Math.floor(this.rnd() * l.length)].id) : { type: 'end' }; } }
     else {

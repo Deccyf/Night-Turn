@@ -18,7 +18,7 @@ export async function chapter2(g) {
       f.last = 'tom'; s.line.trains[1].state = 'run'; s.line.trains[1].to = 5; io.sync(g);
       await g.say('tom', 'No, no, it\u2019s no trouble. I\u2019ve only just taken them off. Which platform am I? Thank you.', P);
       await g.say('priya', 'See? He said yes. That\u2019s [[Tom Vane]]\u2019s [[thirteen]] days in a row, and tonight makes fourteen. And it\u2019s my name on the bottom of the sheet.', { facts: [14], mood: 'unsure' });
-      await g.say('callum', 'That\u2019s the [[last train]] away, the [[23:48]] off [[Pell Street]], bang on time. The cake\u2019s got its own seat.', { facts: [8] }); g.trust('priya', -3); g.trust('callum', 3);
+      await g.say('callum', 'Then the [[last train]]\u2019s the [[23:48]] off [[Pell Street]], same as it says on the board. It\u2019ll be bang on time. The cake\u2019s got its own seat.', { facts: [8] }); g.trust('priya', -3); g.trust('callum', 3);
     } },
     { id: 'hold', s: 'Hold it. Priya, find me somebody else.', u: 'Can we hold it while you find someone, Priya?', k: 'Hold it. Just hold it. Is there anybody else?', run: async g => {
       f.last = 'hold'; await g.say('priya', 'At this time of night? I\u2019ll see who owes me. At least it isn\u2019t [[Tom Vane]] again. He\u2019s done [[thirteen]] days in a row, and it\u2019s my name on the bottom of the sheet.', { facts: [14] }); g.trust('priya', 6);
@@ -29,7 +29,7 @@ export async function chapter2(g) {
       await g.say('priya', 'Well, at least I don\u2019t have to wake [[Tom Vane]] up. He\u2019s done [[thirteen]] days in a row, and it\u2019s my name on the bottom of the sheet.', { facts: [14] });
     } }] });
 
-  s.todo.push({ id: 'log', text: 'Get the log straight' }); const hide = s.todo; s.todo = hide.filter(t => t.id === 'cover'); io.sync(g);
+  const hide = s.todo; s.todo = hide.filter(t => t.id === 'cover'); io.sync(g);
   hooks(g, done);
 
   g.when('23:41', '', async g => {
@@ -147,8 +147,8 @@ async function talk(g, done) {
   }, { who: 'graham' });
 }
 async function logIt(g, done) {
-  const s = g.s, f = s.flags; if (f.log) return;
-  await g.say('callum', 'The log won\u2019t let me put unit eleven for that failed train. I type eleven, and it changes it to twelve. I\u2019ve done it six times.');
+  const s = g.s, f = s.flags, io = g.io; if (f.log) return;
+  s.todo.push({ id: 'log', text: 'Get the log straight' }); io.sync(g); await g.say('callum', 'The log won\u2019t let me put unit eleven for that failed train. I type eleven, and it changes it to twelve. I\u2019ve done it six times.');
   await g.say('graham', 'Well, it isn\u2019t twelve. I can see twelve. It\u2019s on road eight. They\u2019re numbered one to [[twenty-four]], with [[no nineteen]].', { facts: [13] }); await g.say('callum', 'Why\u2019s there no nineteen?', { auto: 'quip' }); await g.say('graham', 'There just isn\u2019t.', { auto: 'quip' });
   await g.decide({ id: 'log', kind: 'big', prompt: 'What goes in the log?', options: [
     { id: 'a11', s: 'Unit eleven. Ellen was sat in it.', u: 'Unit eleven? Ellen was in it. She\u2019d know.', facts: [9], run: async g => { f.log = 'a11'; await g.say('callum', 'Unit eleven. Oh. It\u2019s let me. It went in really easily that time.'); } },

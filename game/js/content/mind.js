@@ -46,7 +46,7 @@ const SWAP = {
 };
 export async function nightRepeats(g) {
   const s = g.s, io = g.io, f = s.flags, id = [1, 2].map(i => [g.rnd(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]).find(i => s.said.some(l => l.who === 'maureen' && l.facts?.includes(i))); if (!id) return;
-  const W = SWAP[id], line = s.said.find(l => l.who === 'maureen' && l.facts?.includes(id)).text, keep = { power: s.power, relief: s.relief.on, em: s.emOut, held: s.relief.held };
+  const W = SWAP[id], line = s.said.find(l => l.who === 'maureen' && l.facts?.includes(id)).text, keep = { power: s.power, relief: s.relief.on, em: s.emOut, held: s.relief.held, todo: s.todo, goal: s.goal }; s.todo = []; s.goal = null;
   io.music('none'); io.fx('repeat', '22:02'); s.phantoms = []; s.relief.on = false; s.power = 'main'; s.emOut = {}; f.clock = '22:02'; s.visitors = [{ id: 'maureen', pos: [22, 9], face: [-1, 0], noShadow: true, false: true }]; io.sync(g); await io.wait(1900);
   const M = { quiet: true, wrong: true }; await g.say('maureen', 'There you are. Sit, sit, it\u2019s still warm.', M); await g.say('maureen', W.cut(line), M);
   let r = 'again', n = 0;
@@ -61,7 +61,7 @@ export async function nightRepeats(g) {
   if (r === 'no') { const a = await g.decide({ id: 'repeatwhat', prompt: W.ask, options: [[g.rnd(), { id: 'yes', s: W.yes }], [g.rnd(), { id: 'no', s: W.no }]].sort((a, b) => a[0] - b[0]).map(x => x[1]).concat({ id: 'lost', s: 'I don\u2019t know any more.' }) }); good = a === 'yes'; }
   if (good) { await g.say('maureen', '', { ...M, ms: 2200 }); s.altered = s.altered.filter(x => x !== id); g.conf(6); f.repeat = 'caught'; }
   else { f.repeat = 'let'; for (const n of g.linesFor(id)) { n.struck = n.rubbed = true; f.rubbedBy = id; } if (!s.altered.includes(id)) s.altered.push(id); if (id === 2) s.line.roads[13] = '019'; g.conf(-5); }
-  io.fx('repeatend', good); f.clock = null; s.visitors = []; s.power = keep.power; s.emOut = keep.em; s.relief.on = keep.relief; s.relief.next = Math.max(s.relief.next, s.t + (good ? 7 : 2)); io.sync(g); io.music('night'); await io.wait(900);
+  io.fx('repeatend', good); f.clock = null; s.visitors = []; s.todo = keep.todo; s.goal = keep.goal; s.power = keep.power; s.emOut = keep.em; s.relief.on = keep.relief; s.relief.next = Math.max(s.relief.next, s.t + (good ? 7 : 2)); io.sync(g); io.music('night'); await io.wait(900);
   const u = g.team().find(u => !g.frozen(u) && !u.fading); if (u) { await g.say(u.id, { graham: 'Who are you talking to?', priya: 'Who was that? Who are you talking to?', callum: 'Sorry, but who were you talking to?' }[u.id], { mood: 'scared' }); await g.say('you', { s: 'Maureen.', u: 'Maureen. She was just here.', k: 'Maureen. Didn\u2019t you see her? She was right here.' }); await g.say(u.id, { graham: 'Maureen went home at ten past ten.', priya: 'Maureen\u2019s been in bed for hours.', callum: 'Maureen\u2019s not on, though. She went home.' }[u.id]); }
   if (f.rubbedBy) { io.caption('something in your notebook is missing', 'dark'); await io.wait(1200); }
 }

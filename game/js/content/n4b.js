@@ -1,4 +1,5 @@
 // NIGHT FOUR, CHAPTERS 17 AND 18. 02:31 THE MESSAGE, and 05:14 SIX O'CLOCK. And how it ends.
+import { reliefBoss } from './boss4.js';
 import { at, clock } from '../core/game.js';
 import * as N from '../core/notes.js';
 import { didHear } from '../core/record.js';
@@ -7,6 +8,7 @@ import { ENDINGS } from './endings.js';
 import { daysOff } from './doubt.js';
 import { hush } from './n2a.js';
 import { gate, G } from './gate.js';
+import { energy } from './awake.js';
 import { P, R, HOME, any, whenWas, hooks4 } from './n4a.js';
 const tick = (g, id) => { const t = g.s.todo.find(t => t.id === id); if (t) t.done = true; g.io.sync(g); };
 
@@ -37,9 +39,11 @@ export async function theMessage(g) {
   W('03:48', { id: 'tell3', n: 3, key: [303, 304], say: g => g.say('ellen', 'There\u2019s a light ahead. Further in. It\u2019s a platform. I can see people stood on it. They\u2019ve got their coats on, and they\u2019re all looking this way.', { ...R, wrong: true, quiet: true }), right: async g => { const out = !s.before || s.before.ellen === 'safe' && s.before.end !== 'halt'; await g.say('you', { s: out ? 'You turned round, Ellen. We got you out. That was last night.' : 'That was last night, Ellen. I’m sorry. I can’t do anything about last night.', u: out ? 'That was last night. You’re out. It’s finished.' : 'That was last night. I’m so sorry. It’s finished.', k: 'That\u2019s over. That\u2019s over. That was last night.' }); } });
   g.when('03:34', '', async g => { const n = [f.sheet11, f.pad, f.sheet].filter(Boolean).length; if (n < 1) return; io.caption('he isn\u2019t looking at you. he\u2019s standing at the window, looking at the gate', 'dark'); await io.wait(1500); if (on('callum')) await g.say('callum', 'I don\u2019t think he\u2019s after us. I think he\u2019s waiting for somebody, and we keep not being them.', { mood: 'unsure' }); s.relief.next += 8; });
   g.when('04:02', '', async g => { if (s.before?.ellen === 'safe' && (s.before.promised || s.before.coat === 'promise')) { io.fx('radiohiss'); await g.say('ellen', 'Control, this is Ellen. I’m on the first train this morning, so I’m awake. I keep thinking about that man. I told him somebody would come tonight. Somebody is coming, aren\u2019t they?', P); g.conf(2); } });
-  await g.phase({ until: at('04:20'), quiet: true, roam: true, done: () => f.sheet11 && f.pad && f.sheet && s.t >= at('04:04') }); if (s.over) return lost4(g); s.timers = []; s.relief.on = false;
+  await g.phase({ until: at('04:08'), quiet: true, roam: true, done: () => f.sheet11 && f.pad && f.sheet && s.t >= at('03:58') }); if (s.over) return lost4(g); s.timers = [];
+  // it's sitting in your chair
+  for (const u of g.team()) { u.lured = null; u.fear = Math.min(u.fear, 62); } await g.pass(Math.max(s.t, at('04:06'))); if (await reliefBoss(g) === 'over') return lost4(g); s.relief.on = false;
   for (const u of g.team()) { u.fading = 0; u.lured = null; }
-  await g.pass(Math.max(s.t, at('04:24'))); s.power = 'main'; io.sync(g); io.fx('mainsback'); io.music('none'); g.place('you', 'duty'); io.sync(g);
+  await g.pass(Math.max(s.t, at('04:24'))); s.power = 'main'; s.energy = Math.max(energy(g), 64); io.sync(g); io.fx('mainsback'); io.music('none'); g.place('you', 'duty'); io.sync(g); // nobody's too tired for the next bit
   await graham(g);
 }
 // Somebody who says they've come to cover for you.

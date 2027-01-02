@@ -10,7 +10,7 @@ import { tire, nap, wakeUp, awakeList, breather, alsoAwake, woozy } from '../con
 import { mail } from '../content/mail.js';
 import { ABILITIES, STARTING, LEARN } from './abilities.js';
 import { borrowed, habit } from '../content/mind.js';
-import { ownThing, directorDue, director } from '../content/trust.js';
+import { ownThing, ownWants, directorDue, director } from '../content/trust.js';
 
 export const DIFFICULTY = {
   easy:   { name: 'Gentle', relief: 1.2, dither: 0, fade: 4, ink: true, rub: false, first: 1, doubt: 0.9 },
@@ -60,7 +60,8 @@ export class Game {
   setDifficulty(d) { this.opts.difficulty = d; this.D = DIFFICULTY[d]; }
   rnd() { let t = this.seed += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   // Goes round the whole list before anything's said twice.
-  vary(k, a) { const U = (this.s.used ||= {}); let u = U[k] || []; if (u.length >= a.length) u = u.slice(-1); const l = a.map((x, i) => i).filter(i => !u.includes(i)), i = l[Math.floor(this.rnd() * l.length)]; U[k] = [...u, i]; return a[i]; }
+  // `first`: the first one's always the first one (the others say "again").
+  vary(k, a, first) { const U = (this.s.used ||= {}); let u = U[k] || []; if (u.length >= a.length) u = u.slice(-1); const l = a.map((x, i) => i).filter(i => !u.includes(i)), i = first && !(U[k] || []).length ? 0 : l[Math.floor(this.rnd() * l.length)]; U[k] = [...u, i]; return a[i]; }
   pick(a) { return a[Math.floor(this.rnd() * a.length)]; }
   save() { return JSON.stringify({ s: { ...this.s, timers: [] }, seed: this.seed, opts: this.opts, stats: this.stats }); }
   static load(io, json) { const d = JSON.parse(json), g = new Game(io, { ...d.opts, seed: d.seed, name: d.s.name }); g.s = d.s; g.stats = d.stats; return g; }
@@ -133,7 +134,7 @@ export class Game {
     this.io.sync(this); return true;
   }
   // What you write about somebody keeps them here once. Then it comes for the line instead.
-  async rub() {
+  async rub() { this.beats = (this.beats || 0) + 1;
     const who = this.team().filter(u => !u.fading && this.protectedPerson(u.id)).sort((a, b) => a.trust - b.trust)[0]; if (!who) return false;
     const n = this.s.book.filter(n => !n.struck && N.savesPerson(PEOPLE[who.id], n.text)); for (const x of n) { x.struck = true; x.rubbed = true; }
     this.stats.rubbed = (this.stats.rubbed || 0) + 1; this.fear(who, 12); await this.io.relief('rub', who.id, this); this.io.sync(this); return true;
@@ -234,8 +235,14 @@ export class Game {
   heldBack(n, until) {
     const r = n.ref, s = this.s; if (n.kind !== 'timer' || !r.story || r.sharp) return false;
     if (r.wait?.() && n.t < (r.by ?? until - 3)) { r.t = Math.min(r.by ?? until - 3, Math.max(n.t, s.t) + 2); return true; }
-    const t = (this.spoke ?? -99) + GAP; if (n.t < t && t < until - 2) { r.t = t; return true; } return false;
+    const t = (this.spoke ?? -99) + GAP; if (n.t < t && t < until - 2) { r.t = t; return true; }
+    // One thing between each go and the next. Anything else that was going to happen hangs on till you've had another go, and a `spare` one doesn't bother if there's something that matters queueing behind it.
+    if (s.night === 3 || !this.beats || this.lastGo) return false; const go = Math.max(this.you.ready, s.t) + 0.4; if (go >= until - 2) return !!r.spare && this.forget(r);
+    if (r.spare && s.timers.some(x => x !== r && x.story && !x.spare && x.t < go + 4)) return this.forget(r); r.t = go; return true;
   }
+  forget(r) { this.s.timers = this.s.timers.filter(x => x !== r); return true; }
+  // Some of these tonight, and some another night: `n` of them, picked at random. So no two nights go quite the same way, and none of them has everything in it at once.
+  some(n, l) { const q = [...l]; while (q.length > n) q.splice(Math.floor(this.rnd() * q.length), 1); for (const [t, fn, o] of q) this.when(t, '', fn, o); }
   // Nobody's in the middle of anything, and nothing's about to happen. The odd train, an email, or something you've dreamt up can only turn up in one of these.
   get lull() { return this.calm(2.5) && this.s.t - (this.lastSay ?? -99) >= 0.5; }
   calm(n) {
@@ -259,12 +266,12 @@ export class Game {
     c.sort((a, b) => a.t - b.t || a.p - b.p);
     return c[0];
   }
-  // What the turn-order strip shows. The Relief is a line with nothing on it.
-  upcoming(n = 8) {
-    const s = this.s, out = [];
-    for (const u of Object.values(s.units)) { if (!u.active && !u.ghost) continue; for (let i = 0, t = Math.max(u.ready, s.t); i < 3; i++, t += 9) out.push({ kind: u.ghost ? 'ghost' : 'unit', id: u.id, t, frozen: this.frozen(u), fading: u.fading }); }
+  // What's coming, in order: your team's next go, anything that's going to land, and a line with nothing on it.
+  upcoming(n = 6) {
+    const s = this.s, out = [{ kind: 'team', t: this.goAt ?? Math.max(this.you.ready, s.t) }];
+    for (const u of Object.values(s.units)) if (u.ghost) out.push({ kind: 'ghost', id: u.id, t: (this.goAt ?? Math.max(this.you.ready, s.t)) + 1 });
     for (const t of s.timers) if (!t.hidden) out.push({ kind: 'event', t: t.t, label: t.label, who: t.who });
-    if (s.relief.on) for (let i = 0, t = s.relief.next; i < 3; i++, t += this.reliefGap()) out.push({ kind: 'blank', t });
+    if (s.relief.on) for (let i = 0, t = s.relief.next; i < 2; i++, t += this.reliefGap()) out.push({ kind: 'blank', t });
     return out.sort((a, b) => a.t - b.t).slice(0, n);
   }
   async pass(t) { if (t > this.s.t) { const from = this.s.t, s = this.s; s.t = t; if (t - from >= 11 && this.rnd() < 0.7 && s.power === 'main' && !s.relief.on && !s.phantoms.length && !s.flags.early && !s.visitors.some(v => v.false) && !this.team().some(u => u.fear > 50)) this.io.caption(this.vary('goby', quietLine(this))); await this.io.clock(from, t, this); await tire(this); } }
@@ -279,57 +286,70 @@ export class Game {
     let guard = 0;
     while (this.phaseOn && guard++ < 600) {
       if (done?.(this)) break;
-      if (last) { for (const u of Object.values(this.s.units)) u.ready = u.id === 'you' ? Math.min(u.ready, this.s.t + 3) : 1e9; }
+      this.lastGo = !!last; if (last) this.you.ready = Math.min(this.you.ready, this.s.t + 3);
       if (directorDue(this)) { await director(this); this.io.sync(this); if (s_over(this)) break; continue; }
       const n = this.nextUp(); if (!n || n.t >= until) { await this.pass(until === 1e9 ? this.s.t : until); break; }
+      if (n.kind === 'unit' && n.ref.id !== 'you' && this.s.night !== 3) { n.ref.ready = Math.max(this.you.ready, n.t + 0.1); continue; } // everybody goes together, when you do. Night Three's the exception: whoever's free can pick something up
       if (this.s.night === 3 && n.kind === 'unit' && !this.s.board.some(i => i.state === 'open') && !(n.ref.id === 'you' && breather(this))) { await this.aside(Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t))); n.ref.ready = Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t)) + 0.5; continue; } // nothing on the board: straight on to whatever's next
       if (this.heldBack(n, until)) continue;
       const still = (typeof quiet === 'function' ? quiet(this) : quiet) && n.kind === 'unit' && !this.s.visitors.some(v => v.false) && !this.team().some(u => u.fear > 62), soon = still && Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t));
       if (still) await this.aside(soon); if (this.s.over) break;
-      if (still && n.ref.id !== 'you') { n.ref.ready = soon + 2; continue; }
       await this.pass(n.t);
-      if (n.kind === 'timer') { this.s.timers = this.s.timers.filter(x => x !== n.ref); const w = n.ref.who; if (this.s.chapter >= 4 && TEAM.includes(w) && !this.unit(w).active) this.io.caption('nobody can remember who was doing that', 'dark'); else { const w = this.stats.words; await n.ref.fn(this); if (!n.ref.tick && this.stats.words > w) this.spoke = this.s.t; } }
-      else if (n.kind === 'relief') await this.reliefTurn();
-      else { await this.unitTurn(n.ref); if (this.s.night === 3 && !n.ref.job) n.ref.ready = Math.max(n.ref.ready, this.s.t + 4); if (still && !(roam && this.did)) n.ref.ready = Math.max(n.ref.ready, Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t)) + 1); }
+      if (n.kind === 'timer') { this.s.timers = this.s.timers.filter(x => x !== n.ref); const w = n.ref.who; if (this.s.chapter >= 4 && TEAM.includes(w) && !this.unit(w).active) this.io.caption('nobody can remember who was doing that', 'dark'); else { const w = this.stats.words; await n.ref.fn(this); if (!n.ref.tick && this.stats.words > w) { this.spoke = this.s.t; this.beats = (this.beats || 0) + 1; } } }
+      else if (n.kind === 'relief') { if (this.reliefGo === this.goNo && this.s.night !== 3 && !this.lastGo && this.you.ready + 0.8 < until) this.s.relief.next = Math.max(this.you.ready, this.s.t) + 0.8; else { this.reliefGo = this.goNo; await this.reliefTurn(); } } // one move each, and then it's your go
+      else { this.still = !!still; await this.teamTurn(); if (still && !(roam && this.did)) this.you.ready = Math.max(this.you.ready, Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t)) + 1); }
       this.io.sync(this);
     }
     this.phaseOn = false; this.io.sync(this);
   }
 
-  abilities(u) { const l = this.abilities_(u); if (u.id === 'you' && !this.only) l.push(...awakeList(this)); if ((this.s.night || 1) > 1 && this.s.visitors.some(v => v.guest && M.dist(v.pos, u.pos) <= 3 && (v.false || v.id !== 'dunmore'))) l.push('showout'); return l; }
-  abilities_(u) { if (this.only) return this.only === 'move' ? [] : [this.only]; if (this.s.night === 3) return { you: ['take', 'letgo', ...(this.s.flags.fifth ? ['give'] : []), 'steady', 'makecall'], graham: ['take'], priya: ['take', 'chase'], callum: ['take', 'tellall'] }[u.id].filter(a => !u.taken.includes(a)); if (this.s.chapter === 6 && u.id === 'graham') return ['diagnose', 'swap', ...u.known].filter(a => !u.taken.includes(a)); return [...(this.s.chapter === 1 ? STARTING[u.id].slice(0, 2) : STARTING[u.id]), ...u.known].filter(a => !u.taken.includes(a)); }
+  abilities(u) { const l = this.abilities_(u); if (this.boss) return l; if (u.id === 'you' && !this.only) l.push(...awakeList(this)); if ((this.s.night || 1) > 1 && this.s.visitors.some(v => v.guest && M.dist(v.pos, u.pos) <= 3 && (v.false || v.id !== 'dunmore'))) l.push('showout'); return l; }
+  abilities_(u) { if (this.boss) return (this.boss.acts[u.id] || []).filter(a => !u.taken.includes(a)); if (this.only) return ['move', 'carry'].includes(this.only) ? [] : [this.only]; if (this.s.night === 3) return { you: ['take', 'letgo', ...(this.s.flags.fifth ? ['give'] : []), 'steady', 'makecall'], graham: ['take'], priya: ['take', 'chase'], callum: ['take', 'tellall'] }[u.id].filter(a => !u.taken.includes(a)); if (this.s.chapter === 6 && u.id === 'graham') return ['diagnose', 'swap', ...u.known].filter(a => !u.taken.includes(a)); return [...(this.s.chapter === 1 ? STARTING[u.id].slice(0, 2) : STARTING[u.id]), ...u.known].filter(a => !u.taken.includes(a)); }
 
-  async unitTurn(u) {
-    const s = this.s; this.stats.turns++; this.debt = 0;
-    if (u.id === 'you') { await this.beforeYou(); await nap(this); if (!await strange(this) && !await oddity(this)) await mail(this); }
-    if (!this.phaseOn && s.over) return;
-    if (this.frozen(u)) {
-      u.stuck = (u.stuck || 0) + 1; if (u.stuck <= 3 || u.stuck % 3 === 0) await this.say(u.id, this.vary('frozen' + u.id, LINES.frozen[u.id]), { mood: 'scared' });
-      u.fear -= 6; u.ready = s.t + 8; return;
+  // ---------- your team goes, and then the night goes ----------
+  // Everybody takes their turn together, on one panel, in any order you like, and nothing else happens while you're choosing.
+  // Somebody who can't take an order says why on the panel. What they get up to instead happens after you've carried on.
+  state(u) {
+    const s = this.s, busy = u.ready > s.t + 3 && { why: u.note || `Busy till ${clock(u.ready)}` };
+    if (this.only && this.onlyWho && u.id !== this.onlyWho) return { why: 'Not just now' }; if (u.id === 'you') return busy || { ok: true }; if (this.lastGo) return { why: 'There\u2019s no time' };
+    if (u.job) return { why: u.job === 'coffee' ? 'Making a coffee' : busy?.why || 'Nearly done' };
+    if (this.frozen(u)) return { why: 'Too scared to move' }; if (u.lured) return { why: 'Listening to something in the kitchen' }; if (!this.boss && !this.inRange(u)) return { why: 'Too far away to hear you' };
+    if (u.mind) return { why: u.mind === 'own' ? 'Not waiting to be asked' : 'Not listening to you' }; u.note = null; return busy || { ok: true };
+  }
+  async teamTurn() {
+    const s = this.s, you = this.you, mine = this.state(you).ok, did = {}, got = id => (did[id] ||= { mins: 0, move: false, act: false, jobs: [] }); this.stats.turns++; this.goNo = (this.goNo || 0) + 1; const quiet = !this.beats; this.beats = 0;
+    if (mine && !this.only) { await this.beforeYou(); if (!this.boss) await nap(this); if (quiet && !this.boss && !await strange(this) && !await oddity(this)) await mail(this); } if (!this.phaseOn && s.over) return;
+    for (const u of this.team()) { u.mind = null; if (this.only || !this.state(u).ok) continue; u.mind = u.id === 'graham' && s.flags.refuse > 0 ? 'no' : !this.boss && ownWants(this, u) ? 'own' : u.trust < 22 && this.rnd() < 0.3 ? 'no' : null; }
+    const free = id => this.unit(id)?.active && this.state(this.unit(id)).ok; this.acted = id => !!did[id]?.act; this.spend = (id, job) => { const r = got(id); r.act = r.move = true; r.jobs.push(job); }; let guard = 0;
+    while (this.phaseOn && !s.over && !this.boss?.over && guard++ < 80) {
+      for (const u of this.team()) if (u.again) { u.again = false; Object.assign(got(u.id), { move: false, act: false }); }
+      this.goAt = mine ? s.t + got('you').mins + this.base(you) : you.ready; this.io.sync(this);
+      const list = Object.values(s.units).filter(u => u.active || u.ghost).map(u => { const r = got(u.id), st = u.active ? this.state(u) : {}, canMove = !!st.ok && !r.move && (!this.only || this.only === 'move'), canAct = !!st.ok && !r.act && !['move', 'carry'].includes(this.only); return { id: u.id, u, ok: !!st.ok, why: st.why || '', gone: !u.active, jobs: r.jobs, canMove, canAct, abilities: st.ok ? this.abilities(u).map(id => ({ id, ...ABILITIES[id], why: this.why(id, u) })) : [], reach: canMove ? this.reach(u) : [] }; });
+      if (!list.some(x => x.ok)) break; const cmd = await this.io.crew(list, this); if (!cmd || cmd.type === 'end') break; const u = this.unit(cmd.unit), r = got(cmd.unit); if (!u?.active || !this.state(u).ok) continue; this.debt = 0;
+      if (cmd.type === 'move' && !r.move) { const p = M.path(this.grid(), u.pos, cmd.to, this.blocker(u)); if (!p) continue; r.move = true; r.mins += 1; await this.walk(u, p); if (u.id === 'you') await this.arrive(u); }
+      else if (cmd.type === 'act' && !r.act) {
+        const a = ABILITIES[cmd.id]; if (!a || this.why(cmd.id, u)) continue; if (await a.run(this, u, cmd) === false) continue;
+        r.act = true; r.jobs.push(a.name); r.mins += a.min; u.uses++; if (cmd.id === 'ring') habit(this, 'phone', 1.8); if (['steady', 'talk', 'favour', 'rollcall', 'overrule'].includes(cmd.id)) habit(this, 'people', 2); await this.learn(u); if (!this.boss?.over) this.boss?.redraw?.();
+      } else if (cmd.type === 'rota' && u.id === 'you') await this.rota(cmd.who);
+      r.mins += this.debt; this.debt = 0; if (this.only) break;
     }
-    if (u.lured) { const r = await this.lureTurn(u); if (r) return; }
-    if (!this.inRange(u)) { this.auto(u); u.ready = s.t + 7; await this.io.tooFar(u, this); return; }
-    if (u.id === 'graham' && this.s.flags.refuse > 0) { this.s.flags.refuse--; await this.say('graham', this.s.flags.refuse ? 'No.' : 'Said no. Ask me later.', { mood: 'cold' }); u.ready = s.t + 7; return; }
-    if (u.id !== 'you' && await ownThing(this, u)) return;
-    if (u.id !== 'you' && u.trust < 22 && this.rnd() < 0.3) { await this.say(u.id, this.vary('refuse' + u.id, LINES.refuse[u.id]), { mood: 'cold' }); u.ready = s.t + 7; return; }
-    let canMove = !this.only || this.only === 'move', canAct = this.only !== 'move', mins = 0, guard = 0;
-    while ((canMove || canAct) && this.phaseOn && guard++ < 40) {
-      this.io.sync(this);
-      const cmd = await this.io.turn(u, { canMove, canAct, abilities: this.abilities(u).map(id => ({ id, ...ABILITIES[id], why: this.why(id, u) })), reach: canMove ? this.reach(u) : [] }, this);
-      if (cmd.type === 'move' && canMove) {
-        const p = M.path(this.grid(), u.pos, cmd.to, this.blocker(u)); if (!p) continue;
-        canMove = false; mins += 1; await this.walk(u, p); if (u.id === 'you') await this.arrive(u);
-      } else if (cmd.type === 'act' && canAct) {
-        const a = ABILITIES[cmd.id]; if (!a || this.why(cmd.id, u)) continue;
-        const r = await a.run(this, u, cmd);
-        if (r === false) continue;
-        canAct = false; mins += a.min; u.uses++; if (cmd.id === 'ring') habit(this, 'phone', 1.8); if (['steady', 'talk', 'favour', 'rollcall', 'overrule'].includes(cmd.id)) habit(this, 'people', 2); await this.learn(u);
-      } else if (cmd.type === 'rota' && u.id === 'you') { await this.rota(cmd.who); }
-      else if (cmd.type === 'end') { if (canAct && canMove && u.id === 'you') this.conf(-1); break; }
-      if (s.over) return;
+    this.acted = this.spend = this.goAt = null; this.did = Object.values(did).some(r => r.mins > 0); if (s.over) return; if (this.only) { for (const u of Object.values(s.units)) u.ready = s.t; return; }
+    if (!this.did && mine && Object.keys(did).some(free)) this.conf(-1);
+    await this.nightGoes(did);
+    for (const u of [you, ...this.team()]) { const r = got(u.id); if (u.id === 'you' ? !mine : u.job && !r.mins) continue; const b = s.night === 3 ? this.base(u) : u.id === 'you' ? this.base(u) + (this.did ? 0 : 1) : 0; u.ready = Math.max(u.ready, s.t + r.mins + b); if (s.night === 3 && !u.job) u.ready = Math.max(u.ready, s.t + 4); }
+  }
+  // Whoever couldn't take an order does what they were going to do. Only one of them says anything about it, or it's a crowd.
+  async nightGoes(did) {
+    const s = this.s; let said = 0; const tell = async (u, k, l, o) => { if (said++) return; await this.say(u.id, this.vary(k + u.id, l), o); };
+    for (const u of this.team()) {
+      if (s.over || !this.phaseOn) return; if (u.ready > s.t + 3 || u.job || this.lastGo) { u.mind = null; continue; }
+      if (this.frozen(u)) { u.stuck = (u.stuck || 0) + 1; if (u.stuck <= 2 || u.stuck % 3 === 0) await tell(u, 'frozen', LINES.frozen[u.id], { mood: 'scared' }); u.fear -= 6; }
+      else if (u.lured) { const w = this.stats.words; await this.lureTurn(u); if (this.stats.words > w) said++; }
+      else if (!this.boss && !this.inRange(u)) this.auto(u);
+      else if (u.mind === 'no') { if (u.id === 'graham' && s.flags.refuse > 0) { s.flags.refuse--; await tell(u, 'said', ['I said no. Ask me later.', 'Still no.'], { mood: 'cold' }); } else await tell(u, 'refuse', LINES.refuse[u.id], { mood: 'cold' }); }
+      else if (u.mind === 'own' && !did[u.id]?.act) { await ownThing(this, u); said++; }
+      u.mind = null;
     }
-    this.did = mins > 0; u.ready = s.t + mins + this.debt + this.base(u) + (mins ? 0 : 1);
-    this.debt = 0;
   }
   why(id, u) { if (this.only && id !== this.only) return 'Not just now'; const a = ABILITIES[id]; return a.why ? a.why(this, u) : ''; }
   blocker(u) {
@@ -359,7 +379,7 @@ export class Game {
     this.fear(u, dark ? 9 : -3);
   }
   async learn(u) {
-    if (this.s.night === 3 || this.s.chapter < 3 || u.known.length || u.uses < 3) return;
+    if (this.boss || this.s.night === 3 || this.s.chapter < 3 || u.known.length || u.uses < 3) return;
     const pair = LEARN[u.id].filter(id => id !== 'overrule' && id !== 'challenge' || this.level !== 'shaken'); if (!pair.length) return;
     const id = await this.io.learn(u, pair.map(id => ({ id, ...ABILITIES[id] })), this);
     u.known.push(id); this.io.fx('learn');
@@ -418,6 +438,8 @@ export class Game {
     if (!this.guarded(r.room, step)) return this.reliefMove(step);
     r.stuck = (r.stuck || 0) + 1;
     await this.interfere(r.room, step);
+    // Keep it waiting long enough, and the moment the light goes, it's through. It still can't cross a lit floor that somebody's watching.
+    if (r.stuck >= 2 && !s.over && this.phaseOn && !this.guarded(r.room, step)) await this.reliefMove(step);
   }
   async reliefMove(step) {
     const s = this.s, r = s.relief; r.stuck = 0; s.phantoms = [];
@@ -437,11 +459,11 @@ export class Game {
     if (s.phones && s.t > s.dead) kinds.push('phone');
     if (this.team().some(u => this.roomOf(u) === room && !u.lured && u.fear > 20) && s.t > s.dead) kinds.push('voice');
     if (r_last(s) === 'light' && kinds.length > 2) kinds.splice(0, 1);
-    if (r.stuck > 2) kinds.length = 2;
+    if (r.stuck >= 2) kinds.length = 2;
     const k = this.pick(kinds); s.relief.last = k; this.stats.interfere = (this.stats.interfere || 0) + 1;
     if (k === 'light') {
       if (s.torch && this.roomOf(s.units[s.torch]) === room && !s.lights[room] && (s.power !== 'emergency' || s.emOut[room])) { this.fear(s.torch, 14); s.torchHit = (s.torchHit || 0) + 1; if (s.torchHit % 2 && this.tier() > 0) await this.io.relief('torch', room, this); else { s.torchOut = s.t + 12; await this.io.relief('torchout', room, this); for (const u of this.inRoom(room)) this.fear(u, 10); } return; }
-      if (s.lights[room] && !s.flick[room] && this.tier() > 0) { s.flick[room] = 1; await this.io.relief('flicker', room, this); this.fearAll(4); return; }
+      if (s.lights[room] && !s.flick[room] && this.tier() > 0 && r.stuck < 3) { s.flick[room] = 1; await this.io.relief('flicker', room, this); this.fearAll(4); return; }
       if (s.lights[room]) { s.lights[room] = false; s.flick[room] = 0; } else s.emOut[room] = true;
       await this.io.relief('lightsout', room, this); for (const u of this.inRoom(room)) this.fear(u, 12);
     } else if (k === 'voice') {

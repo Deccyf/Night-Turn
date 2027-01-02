@@ -44,7 +44,7 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | File | What it does |
 | --- | --- |
 | `core/game.js` | The night: clock (minutes since 22:00, `at('02:36')`), turn order, timers, confidence, fear, trust, fading, forgetting (`decay`, `drift`), saving |
-| `core/abilities.js` | What each person can do on their turn |
+| `core/abilities.js` | What each person can do in a go |
 | `core/map.js` | The room grid, walking, doors, the ladder and the roof |
 | `core/notes.js` | Decides whether a note counts as having written a fact down. It understands "half past four", "half four" and "twenty past five" as well as 04:30 |
 | `core/record.js` | What one night remembers for the next, and which lines you really heard (so Night Four never asks about one you didn't) |
@@ -66,6 +66,8 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | `content/odd.js` | The train that isn't booked, and the passengers who aren't anything |
 | `content/day.js` | The short days at home between nights |
 | `content/endings.js` | Night One's ten endings |
+| `content/boss.js` to `boss4.js` | The showdown at the end of each night. `boss.js` has the rules they share and Night One's |
+| `content/score.js` | What a night was worth out of 1,000. It only ever goes in the play log |
 | `content/doubt.js` | The three long endings that might not have happened: Word for Word (Night One: you let a changed line in your notebook stand), Nobody Rang (Night Three: you sent people to two or more jobs that weren't real, and didn't spot many), and Days Off (Night Four: three or more mix-ups about which night it was, and you still said no to a fifth) |
 | `content/people.js` | Everyone in it |
 | `view/scene.js` | Both maps, people, camera, light and lens effects |
@@ -80,7 +82,10 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | `view/inset.js` | The Line as a small picture in the corner, while you stay in the room |
 | `view/pass.js` | Time going by: the clock running on between chapters, and people getting up to stretch their legs |
 | `content/quiet.js` | The one-line captions that go past in the quiet bits |
-| `view/ui.js` | Bubbles, notebook, choices, turn panel |
+| `view/ui.js` | Bubbles, notebook, choices |
+| `view/crew.js` | The panel for your team's go, what's coming along the top, and what's on the screen when |
+| `view/showdown.js` | The showdown's name card, the strip along the top, and what it's about to do |
+| `view/log.js` | The play log: what happened and how long it took, for playtesting |
 | `view/settings.js` | Settings and controls: the pages, every option and what it does, and getting about it with arrows or a controller |
 | `view/controls.js` | The drawn keyboard, mouse and controller, and the list of what each key does |
 | `view/audio.js` | Every sound, made in code, and the piano: three short tunes for the menu, the dawn and the sad bits, written for this game |
@@ -89,10 +94,25 @@ Useful to know:
 
 - `s.power` is `main`, `emergency`, `off` or `half` (mains on, but rooms can be switched off through `s.emOut`).
 - `s.chapter` is how far along the night is (it sets the mood and what people can do). `s.night` is which night, and `s.part` is the chapter number the player sees. Night Two is parts 7 to 10, Night Three 11 to 14, Night Four 15 to 18, and each of them runs `s.chapter` 2 to 5.
+- **Your team goes, and then the night goes.** The owner said it felt chaotic, and this is the answer to it, so don't undo it. Everybody takes their go together on one panel (`teamTurn()` in `core/game.js`, `crew()` in `view/crew.js`), in any order, and nothing at all happens until "Carry on". Never give somebody a go by themselves. Night Three's the same, except that a go comes round whenever anybody's free.
+- After "Carry on", in this order: one person who couldn't take an order says so (`nightGoes()`), The Relief gets **one** move, and **one** thing from the story happens. Anything else waits for the next go (`heldBack()`, `g.beats`). If you add something that matters without any words in it, count it yourself: `g.beats = (g.beats || 0) + 1`.
+- `g.when(t, '', fn, { spare: true })` is something that gets dropped if the night's busy. `g.some(1, [[t, fn], [t, fn]])` picks one of them tonight and leaves the other for another night. Use one of those before you add yet another thing that always happens.
+- Somebody who can't take an order has a reason in `g.state(u)`. If you add a new reason, give it a word and a sentence in `CANT` in `view/crew.js`.
+- `g.acted(id)` is whether they've had their go. `u.again = true` gives them another one straight away.
+- **The showdowns are turn by turn.** It says what it's going to do, your team goes, and then it does it (`showdown()` in `content/boss.js`). Nobody can kill one, losing one never ends the night, and the next night remembers how it went. Everything else stops while one's on. Each of your team gets jobs that only exist in there (`acts`), and it always shows what's coming, because nobody can plan for something they can't see.
+- **The score's never shown to the player**, and nor is anything that works it out. It would tell them which choice was right. It's in the play log file and on the playtest board, and nowhere else.
+- **The play log never leaves the browser by itself.** No forms, no servers. The player saves a file from Settings, "Play log", and gives it to the owner. He said no to a Google form.
+- `tools/board/` is the owner's private page (Claude artifact 654d4d6a-71b4-4cee-b4da-8674eb7543cc, with five files from `game/fonts/` beside it) for reading those files: scores, playtime, and what went wrong. It lives in his Claude account, not on the public site. `digest.js` is what turns a log into a row. If you change what the log writes, run `node tools/board/check.mjs` on a saved log, and keep old logs working.
+- `s.lock` shuts the phone, notebook or camera for a while, and it's a time. Night One starts before 22:00, which is less than nothing on this clock, so "not locked" has to be checked for, not assumed.
+- When The Relief's at your desk (`body.atdesk`), the answers go on the left and its words go along the top, so it can be seen. Keep everything else off that screen.
+- Rain's never drawn over the floor (`keepDry()` in `view/scene.js`), because the roof's only missing so that you can see in.
+- The Relief still can't cross a lit floor that somebody's watching. Held up twice at the same door, it goes through the moment it gets the light out.
+- **The camera stays still.** `sc.focus(pos)` only moves if it has to, and only as far as it has to. `sc.focus(pos, zoom)` is a shot the story wants: there are two distances, near and far, and it goes back to where it lives on the next go. Don't add a zoom to anything that happens more than once a chapter.
+- **The screen empties when people talk** (`data-mode` on the body: story, ask, crew). Jobs, faces and what's coming only show when it's your go, or for a few seconds when they change. Yellow notes come one at a time.
 - `g.phase({ quiet: true })` skips empty time: the clock goes straight to the next thing that happens.
 - Every page that isn't the night itself needs a way back. Lists on the menu go through `menuList()` in `main.js`, which adds one.
 - Leaving part way through (Settings, "Leave the night") works by giving each sitting its own `ui.session()`. Once you've left, everything it was waiting for stops for good. Never hand a `Game` the bare `ui`.
-- `g.phase({ roam: true })` only skips empty time if you finish a turn without doing anything. It's for searching a room.
+- `g.phase({ roam: true })` only skips empty time if you carry on without doing anything. It's for searching a room.
 - There's something to eat in your desk, two things a night (`drawer()` and `FOOD` in `content/awake.js`). "Open your drawer" is always on the list from the last trains on.
 - Somebody who's gone can't talk: `g.say` drops the line, and the sweep complains about it. Give the line to whoever's left (`by()` in `n3b.js`).
 - Use `g.vary('name', [...])` for anything that can be said more than once in a night, not `g.pick`.
@@ -100,13 +120,13 @@ Useful to know:
 - `s.flags` holds what the player has decided. Read a fact with `g.F(id)`, never `FACTS[id]`, because three of them depend on earlier choices.
 - **Nobody real ever jumps.** Set somebody's position with `g.place()` and, if you can see them, the picture walks them there by itself (`stroll()` in `view/scene.js`). It only cuts when the screen's covered (a title card, the bedroom, The Line, the yard), for somebody who isn't real, or if you pass `cut` as the last argument. The two Priyas use that, because seeing which way she went would give it away.
 - Whoever makes the coffee carries it back on a tray and hands one to everybody at their desk (`round()` in `content/awake.js`).
-- The screen object is built from nine files that share one set of names. Run `node tools/names.mjs` after adding anything to `view/`: two things with the same name break each other without saying so, and it's happened twice.
+- The screen object is built from twelve files that share one set of names. Run `node tools/names.mjs` after adding anything to `view/`: two things with the same name break each other without saying so, and it's happened twice.
 - **The game doesn't pull you out of the room to show you The Line.** `io.map('line', g, station)` puts it in the corner. `{ full: true }` still fills the screen, and it's only for the last scene of a night. Tab always shows the whole thing.
 - **Time runs on, it doesn't cut.** Only the first card of a night (the one with a `sub`) has a page to itself. After that, `io.card()` runs the clock on over the room while people walk back to their desks. A jump of 8 minutes or more on a calm night has somebody get up and wander about (`potter()`). That's only the picture: as far as the rules go, they never left.
 - `g.chat(['priya', 'callum'], [['priya', 'What she says.'], ['callum', 'His answer.', '~']])` is a bit of conversation. None of it happens unless everybody in the first list is still about, and `'~'` is a short reaction that goes by itself. It returns whether it happened.
 - `g.one({ priya: '...', callum: '...' }, '~')` is one line from whoever's about: the first one listed who's still here says it. Use it to answer a choice when you can't be sure who's left.
 - Night One has the toast (`f.toast`): Priya puts it on just before the lights go, and somebody remembers it at 05:26.
-- `g.phase({ last: true })` is for the turns you're promised to save somebody once the time's run out. Only you get a turn, and the clock hardly moves. Without it the night used to run on past the start of the next chapter.
+- `g.phase({ last: true })` is for the goes you're promised to save somebody once the time's run out. Only you get one, and the clock hardly moves. Without it the night used to run on past the start of the next chapter.
 - Somebody too scared to move says so three times a chapter, and after that they mostly don't (`u.stuck`). Searching the same place twice with nothing new to find gives you a different line (`g.looking`).
 - Priya doesn't ask herself a question and then answer it. It was in nearly everything she said, and it got tiring.
 - Night Four has threads that pay off later: the card (`f.card`), Graham's advice (`f.advice`) and the cake (`f.cakeTest`). Keep both ends if you change one.
@@ -121,7 +141,7 @@ Useful to know:
 - **The odd stuff waits for a quiet moment** (`g.lull`, and `g.aside()` when the clock's about to skip some empty time). It should never land in the middle of a conversation.
 - **`g.goal('...')` is the line under the clock** saying what you're trying to do. Every stretch of every night sets one. It can't give away anything you're supposed to have written down, or which choice is right. `s.todo` is for the steps under it.
 - `g.phase({ quiet })` can be a function, so a stretch can stop giving you empty turns once its job's done.
-- `g.decide()` is a choice, `g.say()` a bubble, `g.phase()` a stretch of turns, `g.when()` and `g.after()` are timers.
+- `g.decide()` is a choice, `g.say()` a bubble, `g.phase()` a stretch of goes, `g.when()` and `g.after()` are timers.
 
 ## Running and testing
 
@@ -144,6 +164,12 @@ node tools/earlyweb.mjs 1280 720              # plays the early turn in the real
 node tools/lesson.mjs                         # the notebook lesson in the early turn, played by somebody who writes it on two lines and presses Space at Ellen
 node tools/early.mjs                          # the early turn's words, and what Maureen says about it
 node tools/goalshot.mjs                       # photographs the line under the clock
+node tools/crewshots.mjs 1280 720             # photographs the team's panel: calm, scared, somebody missing, the board, and what's left while people talk
+node tools/bossshots.mjs 1280 720             # photographs the four showdowns. Add names (z19,count,big,relief) for just those
+node tools/logcheck.mjs                       # plays a bit in the real page, saves a play log, and checks it makes sense
+node tools/readlog.mjs log.json               # reads somebody's play log out in plain English
+node tools/board/check.mjs log.json            # what the playtest board makes of a play log
+node tools/beats.mjs 1                        # how much happens between one go and the next, chapter by chapter. Add a chapter number to read it. Aim for two to four things
 node tools/insetshot.mjs 1280 720             # photographs The Line in the corner, and checks it goes away again
 node tools/timeshot.mjs                       # photographs the clock running on between chapters, and makes sure nobody jumps
 node tools/voicecheck.mjs                     # your answers are said out loud, and "Carry on by themselves" works

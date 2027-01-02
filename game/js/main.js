@@ -39,7 +39,7 @@ addEventListener('keydown', e => {
   ui.awake(); ui.lit('key', e.code === 'NumpadEnter' ? 'Enter' : e.code, 1);
   const typing = e.target.matches?.('input'); sound.start();
   if (typing && e.code === 'Space' && e.target.id === 'note' && ui.bookMode === 'note' && !e.target.value.trim()) { e.preventDefault(); if (!e.repeat) ui.advance(); return; } // nothing written yet, so Space still means "next"
-  if (typing) { if (e.code === 'Escape') { e.preventDefault(); ui.key('cancel'); } else if ((e.code === 'ArrowUp' || e.code === 'ArrowDown') && e.target.id === 'note') { e.preventDefault(); ui.key(KEYS[e.code]); } return; }
+  if (typing) { if (e.code === 'Escape') { e.preventDefault(); ui.key('cancel'); } else if ((e.code === 'ArrowUp' || e.code === 'ArrowDown') && (e.target.id === 'note' || ui.settingsOpen)) { e.preventDefault(); ui.key(KEYS[e.code]); } return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.repeat && !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { if (KEYS[e.code]) e.preventDefault(); return; }
   if (ui.settingsOpen && !KEYS[e.code] && !/\d$/.test(e.code)) return;
@@ -89,10 +89,10 @@ ui.total = TOTAL; const title = n => `Night ${WORD[nightOf(n)]}, chapter ${n - F
 async function sitting(g, played) { const r = await Promise.race([played.then(x => x ?? true), new Promise(res => { ui.goHome = () => res(null); })]); ui.goHome = null; if (!r) { g.dead = true; ui.clearAll(); window.__nt.g = null; } return r; }
 // The early turn before the nights. It's never saved: you either work it or you don't, and Maureen notices.
 async function day() {
-  const name = mem.get('name') || await ui.name(); if (!name) return; mem.set('name', name); const g = new Game(ui.session(), { difficulty: 'easy', scares: false, name }); window.__nt.g = g; ui.hinted = { notes: 1, turn: 1, trust: 1, light: 1 };
+  const name = mem.get('name') || await ui.name('', true); if (!name) return; mem.set('name', name); const g = new Game(ui.session(), { difficulty: 'easy', scares: false, name }); window.__nt.g = g; ui.hinted = { notes: 1, turn: 1, trust: 1, light: 1 };
   const r = await sitting(g, earlyTurn(g)); ui.clearAll(); window.__nt.g = null; const was = mem.get('early');
   if (!r) { if (!was) mem.set('early', { left: true }); return; } mem.set('early', { done: true, ...r, peg: r.peg || !!was?.peg }); // working it again never undoes anything
-  await ui.end(`<div class="fin"><time>14:00</time><h2>Four days off</h2><p>You know how it works now. The nights are different.</p></div><div class="log"><h3>Worth remembering</h3><ol><li>Once somebody\u2019s stopped talking, you can\u2019t hear it again.</li><li>If it matters, write it down. Thirty lines a night.</li><li>One move and one job each turn, and the clock doesn\u2019t stop.</li><li>Calm people down before you need them.</li><li>Look at the camera and The Line now and then.</li></ol></div>`);
+  await ui.end(`<div class="fin"><time>14:00</time><h2>Four days off</h2><p>You know how it works now. The nights are different.</p></div><div class="log"><h3>Worth remembering</h3><ol><li>Once somebody\u2019s stopped talking, you can\u2019t hear it again.</li><li>If it matters, write it down. Thirty lines a night.</li><li>Nothing happens while you\u2019re choosing. Then you carry on, and it does.</li><li>Calm people down before you need them.</li><li>Look at the camera and The Line now and then.</li></ol></div>`);
 }
 // A list that's part of the menu: no clock or desk buttons, and always a way back. `safe` starts you on Back.
 async function menuList(q, l, safe) { ui.titleOn = true; document.body.classList.add('title'); const r = ui.list(q, l, 'Back'); if (safe) document.querySelector('#choose .quiet').focus(); const v = await r; ui.titleOn = false; document.body.classList.remove('title'); return v; }

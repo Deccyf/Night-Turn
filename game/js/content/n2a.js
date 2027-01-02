@@ -32,6 +32,7 @@ export async function theGate(g) {
   await g.say('maureen', { nextturn: 'Are you the new one? Come in, come in. Nobody\u2019s told me your name. I\u2019ve left a gap for it.', nobody: 'You look like you never went home. Sit, sit, it\u2019s still warm.', word: 'I\u2019ve read your log from last night, and it was lovely. It was like being there.', senthome: 'They\u2019ve let you back, then. She rang, you know. Verity. She asked what you were like, and I said, wet.' }[b.end] || 'There you are. Sit, sit, it\u2019s still warm.');
   s.units.you.pos = [20, 9]; io.sync(g);
   await g.say('maureen', 'Did you hear? Somebody got in here last night, and nobody can say who. There was a mug out that wasn\u2019t anybody\u2019s.');
+  { const z = b.bosses?.z19; if (z) await g.say('maureen', { rest: 'And there\u2019s a train been crossed off the sheet, properly, with a ruler. It\u2019s been on there as long as I have. I\u2019d stopped seeing it.', in: 'And they\u2019ve found a train on road three with its doors wide open, and nobody\u2019ll own up to it. They\u2019ve put a sheet over the number.', held: 'And there\u2019s a dry patch on the rails out past the junction, the exact length of a train. In all that rain, love. You explain it.' }[z]); }
   await g.say('maureen', 'So now there\u2019s a book. Everybody who comes up gets signed in, and [[everybody]]\u2019s [[signed out]] by [[06:00]]. It\u2019s underlined twice.', { facts: [201], teach: 'notes' });
   await g.say('maureen', 'And [[visitors]] aren\u2019t to be [[left alone]]. One of you goes with them, the whole time. They\u2019re not to wander.', { facts: [202] });
   await g.say('maureen', 'You\u2019re line one. I\u2019ve put you [[signed in]] at [[21:52]].', { facts: [203] });
@@ -55,8 +56,8 @@ export async function theGate(g) {
   await g.say('priya', 'Do I have to sign out if I go to the loo?'); if (g.here('callum')) await g.say('callum', 'I think so, yeah. I\u2019ve left you a line.');
   await g.say('graham', 'That\u2019s my ruler.');
 
-  await g.goal('Look after whoever comes to the gate'); s.todo = [{ id: 'flood', text: 'Do something about Vennor Road' }]; f.pizza = 0; io.sync(g);
-  g.when('22:12', '', g => flood(g, done));
+  await g.goal('Look after whoever comes to the gate'); s.todo = []; f.pizza = 0; io.sync(g);
+  g.when('22:12', '', g => { s.todo.push({ id: 'flood', text: 'Do something about Vennor Road' }); return flood(g, done); });
   g.when('22:26', '', kit);
   g.when('22:52', '', hanne);
   g.when('23:30', '', catt, { sharp: true });

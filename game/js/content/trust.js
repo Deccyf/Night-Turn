@@ -15,9 +15,10 @@ const OWN = {
 };
 const HIDE = { graham: 'panel', priya: 'kitchen', callum: 'corridor' };
 
-// Their turn, their idea. Returns true if they've used it up.
+// Whether they're going to do their own thing this time. Settled before you choose, so the panel can say so.
+export const ownWants = (g, u) => { const s = g.s, low = u.trust; return s.chapter >= 2 && s.chapter <= 5 && low < 38 && s.t >= (u.ownT || 0) && g.rnd() <= (low < 18 ? 0.8 : low < 28 ? 0.55 : 0.34); };
 export async function ownThing(g, u) {
-  const s = g.s, f = s.flags, low = u.trust; if (s.chapter < 2 || s.chapter > 5 || low >= 38 || s.t < (u.ownT || 0) || g.rnd() > (low < 18 ? 0.8 : low < 28 ? 0.55 : 0.34)) return false;
+  const s = g.s, f = s.flags, low = u.trust;
   u.ownT = s.t + 9; g.stats.own = (g.stats.own || 0) + 1; const L = OWN[u.id], kinds = [];
   if (s.phones && !f.dismissed && low < 32 && s.t > (f.toldT || 0)) kinds.push('tell', 'tell');
   const can = ['rollcall', 'listen', 'screens', 'panels', 'diagnose', 'announce'].filter(id => g.abilities(u).includes(id) && !g.why(id, u)); if (can.length) kinds.push('act');
