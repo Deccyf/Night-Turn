@@ -1,0 +1,24 @@
+// Photographs the cat: coming out of the bag, on the desks, walking about, with her back up, and the other one. node tools/catshots.mjs [W H] [only,comma]
+import { chromium } from 'playwright-core'; import { serve } from './serve.mjs';
+const port = 8900 + Math.floor(Math.random() * 90), srv = await serve(port), [, , W = 1280, H = 720, only] = process.argv;
+const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: +W, height: +H } }), errs = []; p.on('pageerror', e => errs.push(e.message + (e.stack || '').split('\n')[1])); p.on('console', m => m.type() === 'error' && !/404/.test(m.text()) && errs.push(m.text().slice(0, 300)));
+await p.addInitScript(() => { localStorage.setItem('nightturn.settings', JSON.stringify({ instant: 1, volume: 0 })); window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 120); });
+await p.goto(`http://localhost:${port}/`); await p.waitForFunction(() => window.__nt && document.querySelector('#menu nav button'), null, { timeout: 200000 });
+await p.evaluate(async () => { const { Game } = await import('/js/core/game.js'), ui = __nt.ui; window.CAT = await import('/js/content/cat.js'); window.GATE = await import('/js/content/gate.js'); document.getElementById('menu').hidden = true; ui.titleOn = false; document.body.classList.remove('title'); ui.hinted = new Proxy({}, { get: () => 1 });
+  window.fresh = (night, part, chapter, t, o = {}) => { ui.clearAll(); const g = window.G = __nt.g = new Game(ui.session(), { seed: 5, name: 'Sam Carter' }); Object.assign(g.s, { night, part, chapter, t, odd: { n: 9, next: 999, seen: [] }, napT: 999, mail: ['alarm', 'thanks'], ...o }); g.s.flags.mug = true; __nt.scene.staged = true; g.s.goal = 'Look after whoever comes to the gate'; g.phaseOn = true; __nt.scene.show('room'); ui.sync(g); return g; };
+});
+const run = async (n, f, wait = 4500, shots = 1) => { if (only && !only.split(',').some(o => n.includes(o))) return; await p.evaluate(() => __nt.ui.awake()); await p.evaluate(f); for (let i = 0; i < shots; i++) { await p.waitForTimeout(wait); await p.screenshot({ path: `shots/cat-${n}${i || ''}.png` }); } console.log(n, errs.splice(0)); };
+await run('bag', () => { const g = fresh(2, 7, 2, 5, { cat: { at: 'bag', until: 99 } }); __nt.scene.focus([22, 5], 13); }, 5000);
+await run('walk', () => { CAT.catTo(G, 'crew', 30); }, 900, 3);
+await run('desk', () => { const g = fresh(2, 7, 2, 20, { cat: { at: 'fleet', until: 99 } }); __nt.scene.focus([19, 6], 13); g.teamTurn(); }, 6000);
+await run('sleep', () => { const g = fresh(2, 7, 2, 20, { cat: { at: 'duty', until: 99, sleep: true } }); __nt.scene.focus([20, 8], 13); }, 6000);
+await run('rug', () => { const g = fresh(2, 7, 2, 20, { cat: { at: 'rug', until: 99 } }); __nt.scene.focus([18, 7], 13); }, 5000);
+await run('arch', () => { const g = fresh(2, 9, 4, 290, { power: 'half', emOut: { stairs: true }, cat: { at: 'crew', until: 999 }, visitors: [{ id: 'callum', pos: [23, 5], face: [0, -1], noShadow: true, false: true, double: true, guest: true }] }); g.s.units.callum.active = false; g.s.units.callum.outside = true; __nt.ui.sync(g); __nt.scene.focus([21, 6], 13); }, 5000);
+await run('stray', () => { const g = fresh(1, 4, 4, 300, { power: 'emergency' }); __nt.scene.focus([19, 7], 19); setTimeout(() => { __nt.scene.strayIn(); __nt.scene.stray.len = 9; __nt.scene.stray.life = 4; }, 2500); }, 5500);
+await run('straydark', () => { const g = fresh(1, 4, 4, 320, { power: 'off' }); __nt.scene.focus([19, 7], 19); setTimeout(() => { __nt.scene.strayIn(); __nt.scene.stray.len = 9; __nt.scene.stray.life = 4; }, 2500); }, 5500);
+await run('straymain', () => { const g = fresh(3, 12, 3, 120, { power: 'main' }); __nt.scene.focus([19, 7], 19); setTimeout(() => { __nt.scene.strayIn(); __nt.scene.stray.len = 9; __nt.scene.stray.life = 4; }, 2500); }, 5500);
+await run('two', () => { const g = fresh(2, 9, 4, 300, { power: 'half', cat: { at: 'crew', until: 999 } }); __nt.scene.focus([19, 7], 15); setTimeout(() => { __nt.scene.strayIn(); __nt.scene.stray.len = 12; __nt.scene.stray.life = 5; }, 2500); }, 5500);
+await run('book', () => { const g = fresh(2, 10, 5, 424, { dawn: 0.2, cat: { at: 'duty', until: 999, sleep: true } }); g.s.flags.catIn = true; for (const [id, n] of [['you', 'Sam Carter'], ['graham', 'Graham Tull'], ['priya', 'Priya Raman'], ['callum', 'Callum Reeve'], ['kit', 'Kit, pizza']]) GATE.signIn(g, id, n, { guest: id === 'kit', t: id === 'kit' ? 28 : -4 }); __nt.ui.ledger(g, {}); }, 3500);
+await run('say', () => { const g = fresh(2, 7, 2, 8, { cat: { at: 'crew', until: 99 } }); __nt.scene.focus([20, 6], 14); setTimeout(() => G.say('tannoy', 'Miaow.', { quiet: true, mood: 'cold' }), 1500); }, 3600);
+await b.close(); srv.close(); process.exit(0);

@@ -2,6 +2,7 @@
 import { at } from '../core/game.js';
 import { nextTurn } from './endings.js';
 import { PEOPLE, TEAM } from './people.js';
+import { bag, catTo } from './cat.js';
 import { G, gate, say, signIn, signOut, comeUp, goOut, guestTo, sendDown, whoDown, count, book, upHere } from './gate.js';
 const P = { style: 'phone' }, MET = { graham: 'Graham Tull. Fleet. Don\u2019t think we\u2019ve met.', priya: 'Priya Raman, crew. Are you new? You\u2019re looking at me like you know me.', callum: 'Hi, I\u2019m Callum. It\u2019s my first night. They said you\u2019d be nice.' };
 const DESK = ['The signing-in book\u2019s open at tonight. It\u2019s the only page there is.', 'Somebody\u2019s left a line at the bottom of the rota, for a name. There\u2019s always a line at the bottom.', 'I can see Mr Catt\u2019s car from this window, with the light on inside. He\u2019s writing.', 'There\u2019s my pen, and my other pen, and one that isn\u2019t my pen.', 'Under the desk, there\u2019s plugs, and dust, and a dry footprint. I didn\u2019t know you could have a dry footprint.'];
@@ -58,6 +59,7 @@ export async function theGate(g) {
   await g.say('graham', 'That\u2019s my ruler.');
 
   await g.goal('Look after whoever comes to the gate'); s.todo = []; f.pizza = 0; io.sync(g);
+  g.when('22:04', '', bag);
   g.when('22:12', '', g => { s.todo.push({ id: 'flood', text: 'Do something about Vennor Road' }); return flood(g, done); });
   g.when('22:26', '', kit);
   g.when('22:52', '', hanne);
@@ -104,8 +106,8 @@ async function hanne(g) {
     away: { s: 'There\u2019s no owl in here. Goodnight.', u: 'I don\u2019t think there\u2019s an owl. Sorry.' } });
   if (r === 'away') { await g.say('hanne', 'Then it\u2019ll be in there all night, and so will you. I\u2019d sooner be me.', G); f.owl = 'in'; await g.say('graham', 'You\u2019ve sent the owl lady home? Only, there\u2019s something in the equipment room. I heard it scratching at ten o\u2019clock.'); g.fearAll(4); return; }
   const e = await comeUp(g, { id: 'hanne', name: 'Hanne Quill', key: 'hanne' }, { spot: [8, 10], mins: 9 });
-  g.after(4, '', async g => { if (!upHere(g, 'hanne')) return; g.io.fx('owl'); await g.say('hanne', 'Hush, now. Hush. There she is, look. Up in the cables, with a face like a plate.'); if (!e.alone) await g.say(e.with === 'you' ? 'you' : e.with, { you: 'It\u2019s an owl. It\u2019s actually an owl.', graham: 'So that\u2019s what\u2019s been tripping the cables. I\u2019ve been looking for that for a month.', priya: 'That\u2019s an owl. That\u2019s a real owl. Who do I ring about an owl? Oh. She\u2019s already here.', callum: 'It\u2019s looking at me. It\u2019s got its whole head turned round to look at me. Hello.' }[e.with], {}); g.fearAll(-6); });
-  g.after(9, '', async g => { if (!upHere(g, 'hanne')) { f.owl = 'in'; return; } f.owl = 'out'; await g.say('hanne', 'There\u2019s only the [[one owl]], and she\u2019s been [[asleep]] since Tuesday. So that\u2019s not your [[scratching]]. Owls don\u2019t scratch. They sit.', { facts: [210] }); if (e.alone) { await g.say('hanne', 'I went the wrong way first. I\u2019ve been standing in your corridor, talking to a gentleman. He was no help at all.'); g.fearAll(8); g.conf(-3); } else await g.say('hanne', 'If you hear it again, don\u2019t ring me.'); await goOut(g, 'hanne'); });
+  g.after(4, '', async g => { if (!upHere(g, 'hanne')) return; g.io.fx('owl'); if (s.cat) catTo(g, 'equip', 26); await g.say('hanne', 'Hush, now. Hush. There she is, look. Up in the cables, with a face like a plate.'); if (s.cat) await g.say('hanne', 'And somebody keep hold of that cat.', { auto: 'quip' }); if (!e.alone) await g.say(e.with === 'you' ? 'you' : e.with, { you: 'It\u2019s an owl. It\u2019s actually an owl.', graham: 'So that\u2019s what\u2019s been tripping the cables. I\u2019ve been looking for that for a month.', priya: 'That\u2019s an owl. That\u2019s a real owl. Who do I ring about an owl? Oh. She\u2019s already here.', callum: 'It\u2019s looking at me. It\u2019s got its whole head turned round to look at me. Hello.' }[e.with], {}); g.fearAll(-6); });
+  g.after(9, '', async g => { if (!upHere(g, 'hanne')) { f.owl = 'in'; return; } f.owl = 'out'; await g.say('hanne', 'There\u2019s only the [[one owl]], and she\u2019s been [[asleep]] since Tuesday. So that\u2019s not your [[scratching]]. Owls don\u2019t scratch. They sit.', { facts: [210] }); if (e.alone) { await g.say('hanne', 'I went the wrong way first. I\u2019ve been standing in your corridor, talking to a gentleman. He was no help at all.'); g.fearAll(8); g.conf(-3); } else if (s.cat?.at === 'equip') await g.say('hanne', 'That cat hasn\u2019t looked at my owl once. She\u2019s been looking at your wall. If I were you, I\u2019d take more notice of her than of me.'); else await g.say('hanne', 'If you hear it again, don\u2019t ring me.'); await goOut(g, 'hanne'); });
   g.after(26, '', async g => { g.io.caption('scratching. behind the racks', 'dark'); g.io.fx('scratch'); if (g.unit('graham').active) await g.say('graham', f.owl === 'in' ? 'Whatever that is, it\u2019s still in there.' : 'That’s not an owl.'); g.fearAll(6); });
 }
 
@@ -114,6 +116,7 @@ async function catt(g) {
   const s = g.s, f = s.flags; s.atGate = { id: 'catt' }; g.io.sync(g); g.io.fx('buzz', 1); await g.io.gate?.({ id: 'catt' }, g);
   await g.say('catt', 'Catt. Fire safety. I\u2019m expected. I shan\u2019t come up, I don\u2019t care for stairs. I only need to know how many of you there are.', G);
   await g.say('catt', 'How many people are in the building at this moment? Not roughly.', G);
+  if (s.cat) await g.chat(['callum', 'graham'], [['callum', 'Do I count Tannoy?'], ['graham', 'He said people.', '~']]);
   const c = await count(g, 'count1', 'He\u2019s got a pen out. How many people are in the building?'); f.said1 = c.said;
   await g.say('catt', c.ok ? 'Thank you. That\u2019s what I make it.' : 'Is it. I make it something else. I\u2019ve been watching your windows since ten.', { ...G, mood: c.ok ? 'calm' : 'cold' });
   await g.say('catt', 'I\u2019ll be in my car until six. I\u2019ll [[ask again]] at [[02:00]]. People come and go, you see. They think it doesn\u2019t matter.', { ...G, facts: [211] });
@@ -131,6 +134,7 @@ async function supper(g) {
       { id: 'leave', s: 'Leave it out in the corridor, with the light on.', run: async g => { f.slice = 'left'; await g.say('priya', 'Who for? No. Don\u2019t. Don\u2019t tell me who for.'); g.fearAll(3); } },
       { id: 'bin', s: 'Bin it.', run: async g => { f.slice = 'bin'; await g.say('graham', 'What a waste of a pizza.'); g.trust('graham', -2); } },
       { id: 'share', s: 'Share it out. There\u2019s only four of us.', run: async g => { f.slice = 'share'; g.fearAll(-8); g.trustAll(3); await g.say('callum', 'Oh. That\u2019s nice. That\u2019s actually really nice. Thank you.'); } }] });
+    if (s.cat) { catTo(g, 'window', 12); await g.chat(['priya', 'graham'], [['priya', 'Who\u2019s been giving that cat pizza?'], ['graham', 'Nobody.', '~'], ['priya', 'Graham, there\u2019s ham on your cuff.']]); }
     g.fearAll(-10);
   } else { await g.say('callum', 'I\u2019ve got half a packet of crackers, if anybody\u2019s sorry about the pizza.'); await g.say('priya', 'I\u2019m sorry about the pizza. I\u2019m so sorry about the pizza.'); }
   await g.you_('Is everybody all right? Where\u2019ve you all been tonight?', 'Is everybody all right?', 'Is everybody here? Is everybody still here?');

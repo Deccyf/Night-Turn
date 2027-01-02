@@ -7,13 +7,14 @@ import { PEOPLE, TEAM } from './people.js';
 import { ROOM } from '../core/abilities.js';
 import { G, signIn, goOut, count, book, said, roam, falseIn, upHere } from './gate.js';
 import { hush } from './n2a.js';
+import { catTo } from './cat.js';
 const P = { style: 'phone' }, HOME = { graham: 'fleet', priya: 'crew', callum: 'info' };
 const PLANT = { graham: 'I\u2019ve been here the whole time.', priya: 'Where would I go? I\u2019ve been sat here.', callum: 'I\u2019m here. I\u2019m fine. I\u2019m just here.' }; // said out loud, word for word, at supper
 
 export async function oneMore(g) {
   const s = g.s, io = g.io, f = s.flags, r = s.relief; s.chapter = 4; s.part = 9; s.t = Math.max(at('02:36'), s.t); s.timers = []; s.phantoms = []; s.atGate = null; s.todo = []; g.clearHooks(); hush(g);
   g.place('you', 'duty'); for (const id of TEAM) if (s.units[id].active) { g.place(id, HOME[id], [0, -1]); s.units[id].ready = 0; s.units[id].busy = 0; } s.units.you.ready = 0;
-  s.power = 'half'; s.emOut = { stairs: true, equip: true }; s.lights = {}; s.flick = {}; s.line.trains = []; io.sync(g);
+  s.power = 'half'; s.emOut = { stairs: true, equip: true }; s.lights = {}; s.flick = {}; s.line.trains = []; if (s.cat) catTo(g, 'under', 14); io.sync(g);
   await io.card({ time: '02:36', title: 'One more than you\u2019ve got', n: 9, night: 2 }, g); await g.goal('Get to the morning with the same people you started with'); io.fx('lightsout'); io.music('night');
   await g.say(s.units.graham.active ? 'graham' : g.team()[0]?.id || 'you', 'Half the power\u2019s gone, and the gate\u2019s on that half. If there\u2019s no [[power]], there\u2019s no lock. The [[gate]] [[fails open]]. I said so when they fitted it.', { facts: [217] });
   if (f.crowd) await g.say('dunmore', 'Is it meant to do that? Only, we\u2019ve got the eighty-one-year-old doing a sing-song.');
@@ -78,6 +79,7 @@ async function back(g, good) { const s = g.s, io = g.io; s.atGate = null; await 
 // ---------- two of them ----------
 async function double(g, X) {
   const s = g.s, f = s.flags, io = g.io, nm = PEOPLE[X].first, spot = M.SPOTS[HOME[X]]; if (!f.outside) return;
+  if (s.cat) catTo(g, X === 'callum' ? 'crew' : X === 'priya' ? 'fleet' : 'crew', 10); // she's got to be able to see it
   s.visitors.push({ id: X, pos: [...spot], face: [0, -1], noShadow: true, false: true, double: true, guest: true }); signIn(g, X, PEOPLE[X].full, { guest: true, false: true, double: true, t: s.t }); book(g).at(-1).hide = true; io.sync(g);
   const N = { graham: ['The gate\u2019s shut. I had to lean on it. I\u2019m soaked through and I\u2019ve lost my hat.', 'There\u2019s a frog on this intercom.'], priya: ['The gate\u2019s shut, and it\u2019s locked, and I\u2019m the wrong side of it. Why am I still talking? Let me up.', 'There\u2019s a snail on the button. I\u2019ve just pressed a snail.'], callum: ['Hi, it\u2019s Callum. The gate\u2019s shut. I fell over, but I\u2019m all right, I just fell over.', 'There\u2019s a puddle down here with a whole tree in it. I\u2019m stood in the tree.'] }[X];
   const eyes = g.team().find(u => u.id === 'callum') || g.team()[0]; let looked = false, asked = false; io.fx('buzz', 1); s.atGate = { id: X }; io.sync(g); await io.gate?.({ id: X }, g); await g.say(X, N[0], G);

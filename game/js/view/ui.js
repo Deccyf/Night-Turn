@@ -16,6 +16,7 @@ import { NightUI } from './nights.js';
 import { CoachUI } from './coach.js';
 import { AwakeUI } from './awake.js';
 import { InsetUI } from './inset.js';
+import { CatUI } from './cat.js';
 import { TimeUI } from './pass.js';
 import { CrewUI } from './crew.js';
 import { LogUI, listen } from './log.js';
@@ -30,7 +31,7 @@ const FILLER = ['at', 'on', 'the', 'is', 'and'];
 export class UI {
   constructor(scene, sound, set) {
     this.sc = scene; this.snd = sound; this.set = set; this.scope = null; this.scopes = []; this.busy = 0; this.g = null; this.bookOpen = false;
-    this.sc.onStep = id => { const f = this.sc.people.get(id), g = f?.g.position; this.snd.from(g && [g.x + 12.5, g.z + 6.5], () => this.snd.step(0.07)); }; this.snd.ears = p => this.sc.hear(p); this.sc.onMap = m => this.lookedAway(m); this.sc.onPass = p => { if (this.titleOn || this.sc.map !== 'room') return; this.snd.passing(p.lit ? 1 : 0.7, 210 / p.v); }; $('ccbtn').onclick = () => this.cctv(); this.sc.covered = () => this.titleOn || !$('card').hidden && !$('card').classList.contains('out') && !$('card').classList.contains('soft') || !!$('day') && !$('day').classList.contains('out'); this.last = performance.now(); this.g_ = 0; this.run = 0;
+    this.sc.onStep = id => { const f = this.sc.people.get(id), g = f?.g.position; this.snd.from(g && [g.x + 12.5, g.z + 6.5], () => this.snd.step(0.07)); }; this.snd.ears = p => this.sc.hear(p); this.sc.onHiss = p => { this.snd.from([p.x + 12.5, p.z + 6.5], () => this.snd.hiss()); if (!$('caption').textContent) this.caption('a hiss. the cat\u2019s got her back up', 'dark'); }; this.sc.onMap = m => this.lookedAway(m); this.sc.onPass = p => { if (this.titleOn || this.sc.map !== 'room') return; this.snd.passing(p.lit ? 1 : 0.7, 210 / p.v); }; $('ccbtn').onclick = () => this.cctv(); this.sc.covered = () => this.titleOn || !$('card').hidden && !$('card').classList.contains('out') && !$('card').classList.contains('soft') || !!$('day') && !$('day').classList.contains('out'); this.last = performance.now(); this.g_ = 0; this.run = 0;
     $('bookbtn').onclick = () => this.toggleBook(); $('mapbtn').onclick = () => this.toggleMap(); $('elsewhere').onclick = () => this.toggleMap(); $('setbtn').onclick = () => this.settings();
     $('rl').onclick = () => this.sc.rotate(Math.PI / 4); $('rr').onclick = () => this.sc.rotate(-Math.PI / 4); $('bookclose').onclick = () => this.closeBook();
     $('noteform').onsubmit = e => { e.preventDefault(); this.submitNote(); };
@@ -182,6 +183,7 @@ export class UI {
       else if (this.sc.place) this.anchor = () => null;
       else if ((st === 'phone' || st === 'radio') && o.who !== 'you') this.anchor = () => this.sc.map === 'line' ? this.sc.linePos(o.who) : this.sc.phonePos();
       else if (st === 'tannoy') this.anchor = () => null;
+      else if (o.who === 'tannoy') { const c = this.sc.tannoy; this.snd.from(c?.g.visible && [c.g.position.x + 12.5, c.g.position.z + 6.5], () => this.snd.miaow()); this.anchor = () => this.sc.map === 'room' && c?.g.visible ? c.g.position.clone().setY(c.g.position.y + 0.5) : null; }
       else if (unit || vis) this.anchor = () => this.sc.map === 'room' ? this.sc.headOf(o.who) : null;
       else this.anchor = () => null;
       if (Array.isArray(o.at)) this.sc.focus(o.at); else if (this.sc.map === 'room' && (unit || vis) && st === 'speech') { const p = this.sc.headOf(o.who); if (p) { const q = this.sc.project(p); if (q.x < 40 || q.x > this.sc.w - (this.bookOpen ? 420 : 40) || q.y < 110 || q.y > this.sc.h - 90) this.sc.focus((unit || vis).pos); } }
@@ -194,7 +196,7 @@ export class UI {
       let over = false; const end = () => { if (over || this.run !== run) return; over = true; this.waitPress = null; b.hidden = true; this.sc.talking = null; this.now = null; this.drawChips(); if (this.bookMode === 'note' && this.bookOpen) this.drawBook(); res(); };
       if (o.ms) { this.waitPress = null; this.caption(st === 'phone' ? 'nothing on the line' : 'no sound at all', 'dark'); await sleep(o.ms); if (this.run !== run) return; return end(); }
       this.waitPress = () => { if (typing) full(); };
-      const sp = o.slow ? 170 : this.set.instant ? 0 : o.auto === 'quip' ? 13 : o.auto ? 11 : 17, n = plain.split(/\s+/).length; b.classList.toggle('saying', !!sp); for (let i = 0; i < plain.length && typing; i++) { if (i === flips) this.flip(live); this.put(tx, plain[i], real && (this.g_ > 0.6 || o.mood === 'scared')); rest.textContent = plain.slice(i + 1); if (sp) { if (i % 2 === 0 && plain[i] !== ' ') this.snd.tick(o.who); await sleep(o.slow ? (/[.,?!]/.test(plain[i]) ? sp * 5 : sp) : /[.?!]/.test(plain[i]) && i < plain.length - 1 ? sp * 9 : plain[i] === ',' ? sp * 4 : sp); while (this.run === run && (this.paused || this.elsewhere('say'))) await sleep(80); if (this.run !== run) return; } }
+      const sp = o.slow ? 170 : this.set.instant ? 0 : o.auto === 'quip' ? 13 : o.auto ? 11 : 17, n = plain.split(/\s+/).length; b.classList.toggle('saying', !!sp); for (let i = 0; i < plain.length && typing; i++) { if (i === flips) this.flip(live); this.put(tx, plain[i], real && (this.g_ > 0.6 || o.mood === 'scared')); rest.textContent = plain.slice(i + 1); if (sp) { if (i % 2 === 0 && plain[i] !== ' ' && o.who !== 'tannoy') this.snd.tick(o.who); await sleep(o.slow ? (/[.,?!]/.test(plain[i]) ? sp * 5 : sp) : /[.?!]/.test(plain[i]) && i < plain.length - 1 ? sp * 9 : plain[i] === ',' ? sp * 4 : sp); while (this.run === run && (this.paused || this.elsewhere('say'))) await sleep(80); if (this.run !== run) return; } }
       typing = false; b.classList.remove('saying'); rest.textContent = ''; if (tx.textContent !== plain) { tx.textContent = ''; for (const c of plain) this.put(tx, c, real && this.g_ > 0.6); }
       // Tired: two words land the wrong way round, and put themselves right while you're looking. Never a name or a number.
       if (g.woozy > 0.02 && this.set.woozy && real && !o.finish && !o.swap && o.who !== 'you' && Math.random() < 0.05 + g.woozy * 0.17) { const w = plain.split(' '), ok = x => /^[a-z\u2019]{3,}$/.test(x), at = w.map((x, i) => i).filter(i => i > 0 && i < w.length - 2 && ok(w[i]) && ok(w[i + 1])); if (at.length) { const i = at[Math.floor(Math.random() * at.length)], v = [...w]; [v[i], v[i + 1]] = [v[i + 1], v[i]]; tx.textContent = v.join(' '); setTimeout(() => { if (!b.hidden && tx.textContent === v.join(' ')) { tx.textContent = plain; this.snd.burst(5200, 0.02, 0.03); } }, 1300); } }
@@ -325,7 +327,7 @@ export class UI {
 
   // ---------- things that happen ----------
   fx(n, x) {
-    if (this.gateFx(n, x) || this.nightFx(n, x) || this.awakeFx(n, x)) return;
+    if (this.gateFx(n, x) || this.nightFx(n, x) || this.awakeFx(n, x) || this.catFx(n, x)) return;
     const S = this.snd, f = (c, ms) => { if (this.set.flash && c !== 'dim') return; document.body.classList.add('fx-' + c); setTimeout(() => document.body.classList.remove('fx-' + c), ms); };
     if (n === 'ring') { S.ring(); this.caption(x === 'desk' ? 'your desk phone is ringing' : 'a phone is ringing'); } else if (n === 'rota') { this.sc.focus([24, 2], 13); } else if (n === 'collapse') { S.heart(4); this.caption('your heart'); f('dim', 1800); }
     else if (n === 'secret') { S.tone(392, 1.6, 0.05, 'sine', 0, 392); S.tone(523.3, 2.2, 0.04, 'sine', 0.5, 523.3); this.caption('something, somewhere, notices', 'soft'); }
@@ -409,5 +411,5 @@ export class UI {
   }
   end(html) { this.titleOn = true; return new Promise(res => { const m = $('menu'); m.innerHTML = `<div class="endcard">${html}<button class="main">Back to the start</button></div>`; m.hidden = false; document.body.classList.add('title'); this.push(m, m.querySelector('.main')); m.querySelector('.main').onclick = () => { m.hidden = true; this.pop(m); res(); }; }); }
 }
-Object.assign(UI.prototype, GateUI, DayUI, NightUI, CoachUI, AwakeUI, SettingsUI, InsetUI, TimeUI, CrewUI, LogUI, ShowdownUI, PlaceUI);
+Object.assign(UI.prototype, GateUI, DayUI, NightUI, CoachUI, AwakeUI, SettingsUI, InsetUI, CatUI, TimeUI, CrewUI, LogUI, ShowdownUI, PlaceUI);
 listen(UI);

@@ -3,6 +3,7 @@ import { at } from '../core/game.js';
 import * as M from '../core/map.js';
 import { nextTurn } from './endings.js';
 import { ROOM } from '../core/abilities.js';
+import { strayCat } from './cat.js';
 
 export async function chapter4(g) {
   const s = g.s, io = g.io, f = s.flags;
@@ -202,7 +203,7 @@ function events(g) {
   g.when('03:12', '', async g => { if (s.power === 'emergency' && g.noted(23)) { io.caption('you check your notebook', 'soft'); await g.you_('Forty minutes from 02:36. We\u2019ve got four left. Everybody get near a light.', 'That\u2019s four minutes of battery left, if I\u2019ve got that right.', 'It\u2019s only got four minutes left. It\u2019s written down. Four minutes.'); g.conf(4); g.fearAll(-6); await g.one({ callum: 'Four minutes. Okay. Okay, okay, okay.', graham: 'It\u2019ll give us three, knowing that battery.', priya: 'Four minutes, and then what? No. Don\u2019t tell me.' }, '~'); } }, { sharp: true });
   g.when('03:16', '', async g => {
     if (s.power !== 'emergency') return;
-    s.power = 'off'; io.fx('batterydead'); io.sync(g); await io.wait(900); g.fearAll(g.noted(23) ? 4 : 16);
+    s.power = 'off'; io.fx('batterydead'); io.sync(g); strayCat(g, true); await io.wait(900); g.fearAll(g.noted(23) ? 4 : 16);
     const u = P('graham').active ? 'graham' : g.team()[0]?.id; if (u === 'graham') await g.say('graham', 'And that\u2019s the battery gone.'); await g.chat(['priya', 'callum'], [['priya', 'Who\u2019s breathing like that?', '~'], ['callum', 'That\u2019s me. Sorry.', '~']]);
     if (!g.noted(23)) { g.conf(-4); g.because('The emergency lights died, and nobody was ready for it', 23); }
     for (const r in s.lights) s.flick[r] = 1; s.relief.next = Math.min(s.relief.next, s.t + (g.noted(23) ? 3 : 1));

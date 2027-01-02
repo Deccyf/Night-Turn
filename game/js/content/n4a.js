@@ -8,6 +8,7 @@ import { PEOPLE, TEAM } from './people.js';
 import { lost4 } from './n4b.js';
 import { clockOn, metAgain } from './n3a.js';
 import { hush } from './n2a.js';
+import { strayCat } from './cat.js';
 import { gate, G } from './gate.js';
 import { energy } from './awake.js';
 import { nip, rest } from './chat.js';
@@ -25,7 +26,7 @@ export function oldNote(g, ids, only) { // only: the night it's really from, so 
 // e: { id, n: 1-4 or 0 for none of ours, key: fact ids to look up, say: async g, now: async g (it's tonight's, and you said so), missed: async g, right, live: who's stuck }
 export async function whenWas(g, e) {
   const s = g.s, io = g.io, f = s.flags; f.asked4 = (f.asked4 || 0) + 1; const was = { power: s.power, emOut: s.emOut };
-  if (e.n !== 4) { io.fx('slip', e.n); if (e.n === 1 && s.power === 'main') { s.power = 'half'; s.emOut = { stairs: true, corridor: true }; } if (e.n === 3) io.fx('storm', 1); io.sync(g); await io.wait(500); }
+  if (e.n !== 4) { io.fx('slip', e.n); if (e.n === 1 && s.power === 'main') { s.power = 'half'; s.emOut = { stairs: true, corridor: true }; } if (e.n === 1) strayCat(g, true); if (e.n === 3) io.fx('storm', 1); io.sync(g); await io.wait(500); }
   await e.say(g); const o = e.key ? oldNote(g, e.key, e.n >= 1 && e.n <= 3 ? e.n : 0) : null, none = s.part >= 16;
   const Q = e.who ? `${PEOPLE[e.who].first}’s in the wrong night. Which one is it?` : 'When was that?';
   io.hint?.('when');

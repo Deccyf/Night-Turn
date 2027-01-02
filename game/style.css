@@ -271,3 +271,4 @@ body.ledger #choose{left:14px;transform:none;width:min(560px,44vw)}body.ledger #
 #goal{transition:opacity .25s}#goal.hush{opacity:0}
 /* there's something in this line worth writing down */
 #pencil{position:absolute;right:46px;bottom:-17px;width:40px;height:40px;min-height:0;min-width:0;padding:7px;border:0;border-radius:50%;background:#2a2228;box-shadow:0 2px 8px #0009;cursor:pointer;animation:jot .45s cubic-bezier(.3,1.5,.5,1)}#pencil[hidden]{display:none}#pencil svg{display:block;width:100%;height:100%}#pencil .w{fill:#e9b949}#pencil .t{fill:#f6e6c4}#pencil .r{fill:#c5675a}#pencil:hover{background:#4a3a3f}body.atdesk #pencil{display:none}@keyframes jot{from{transform:translateY(8px) rotate(-24deg) scale(.6);opacity:0}}@media(prefers-reduced-motion:reduce){#pencil{animation:none}}
+.paw{font-style:italic;font-size:.9em;color:#5d5346;white-space:nowrap}.paw svg{height:1.15em;vertical-align:-.16em;fill:#2b2621;opacity:.82;transform:rotate(9deg)}

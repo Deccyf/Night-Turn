@@ -5,6 +5,7 @@ import { ENDINGS } from './endings.js';
 import { G, gate, say, signIn, goOut, count, book, heads, falseIn } from './gate.js';
 import { hush } from './n2a.js';
 import { comeBack } from './n2c.js';
+import { catTo, catHome } from './cat.js';
 const P = { style: 'phone' }, HOME = { graham: 'fleet', priya: 'crew', callum: 'info' }, first = id => PEOPLE[id].first;
 const N = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen'];
 
@@ -17,6 +18,7 @@ export async function signingOut(g) {
   // the gaps in the book
   const T = any(); await g.say(T || 'you', T ? { graham: 'Check the book. There are gaps in it.', priya: 'Have you seen the book? We didn\u2019t sign everybody out. Who did we miss?', callum: 'Um, the book\u2019s got gaps in it. There\u2019s people who came in and didn\u2019t go out. On paper, I mean.' }[T] : 'There are gaps in the book.');
   f.miss = 0; const G_ = book(g).filter(e => e.guest && !e.hide), odd = G_.filter(e => e.false || e.unseen || e.alone || !e.gone), rest = G_.filter(e => !odd.includes(e)), ask = [...odd, ...rest.sort(() => g.rnd() - .5)].slice(0, Math.max(3, Math.min(4, odd.length + 1)));
+  if (s.cat) { catTo(g, 'duty', 60, { sleep: true }); await g.one({ callum: 'Tannoy\u2019s asleep on it. Just sort of slide it out from under her.', graham: 'The cat\u2019s asleep on it. You\u2019ll have to move her.', priya: 'The cat\u2019s asleep on it. I\u2019m not moving her. You move her.' }); io.caption('you slide the book out. she doesn\u2019t wake up', 'soft'); await io.wait(1200); }
   await io.ledger?.(g, {}); let k_ = 0;
   for (const e of ask.sort((a, b) => a.n - b.n)) {
     await io.ledger?.(g, { at: e.n });
@@ -104,6 +106,7 @@ export async function ending2(g, id) {
     if (id === 'oneover') { await g.say('joan', 'You look like you\u2019ve had company.'); await g.say('joan', 'Who\u2019s that signing out ahead of me, on the stairs? I said morning, and he said it back to me. He\u2019d got the same voice as mine.'); if (T()) await g.say(T(), { graham: 'There\u2019s nobody else left to sign out.', priya: 'There\u2019s nobody left to sign out. I\u2019ve counted, and I\u2019ve counted, and I\u2019ve counted.', callum: 'But there\u2019s nobody left to sign out. Is there?' }[T()], { mood: 'scared' }); }
     else if (id === 'line') { const n = f.lineNo || 10; await g.say('joan', `Who\u2019s line ${N[n]}? That\u2019s an old one. That\u2019s not even this book.`); await g.say('you', 'He was signed in, and nobody ever signed him out.'); await g.say('joan', 'Well, sign him out, then. It\u2019s six o\u2019clock.'); io.fx('sign'); await io.wait(1300); await io.wait(700); io.caption('the stairwell door. then feet on the stairs, going down. fourteen of them', 'soft'); io.fx('doorsteps'); await io.wait(2400); await g.say('joan', 'He held that door for me the day I started. I never got his name.'); }
     else { await g.say('joan', 'Everybody out?'); await g.say('you', { s: 'Everybody out.', u: 'Everybody out. I checked. I think I checked twice.', k: 'I think so. Count us. Would you count us?' }); await g.say('joan', 'Then so are you. Go on. I\u2019ll do your line.'); if (T()) await g.say(T(), { graham: 'Same again tonight, then?', priya: 'Are you on tonight? I\u2019m on tonight. Why do we do this to ourselves?', callum: 'See you tonight. Is that a nice thing to say, or a horrible one?' }[T()]); }
+    await catHome(g, id);
   }
   return io.ending({ id, title: ENDINGS[id][0], text: ENDINGS[id][1], time, book: s.book }, g);
 }

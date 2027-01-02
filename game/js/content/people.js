@@ -29,6 +29,7 @@ export const PEOPLE = {
   pax3:    { id: 'pax3', full: 'A passenger', first: 'A passenger', role: 'Passenger', colour: '#2a3a30', skin: '#6a8a70', hair: '#101510' },
   pax4:    { id: 'pax4', full: 'A passenger', first: 'A passenger', role: 'Passenger', colour: '#2a3a30', skin: '#6a8a70', hair: '#101510' },
   ivy:     { id: 'ivy', full: 'Ivy Calder', first: 'Ivy', role: 'Duty controller', colour: '#35506a', skin: '#c9a08a', hair: '#2e2a2c' },
+  tannoy:  { id: 'tannoy', full: 'Tannoy', first: 'Tannoy', role: 'Cat', colour: '#1d1b20', skin: '#1d1b20', hair: '#1d1b20' },
   z19:     { id: 'z19', full: '', first: '5Z19', role: '', colour: '#050507', skin: '#050507', hair: '#050507' },
   relief:  { id: 'relief', full: '', first: '', role: '', colour: '#050507', skin: '#050507', hair: '#050507' },
 };

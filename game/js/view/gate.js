@@ -28,6 +28,8 @@ export const GateScene = {
   gateFrame(dt) { if (!this.gateG?.visible) return; this.gateOpen += (this.gateWant - this.gateOpen) * Math.min(1, dt * 2.4); for (const L of this.leaves) L.rotation.y = L.userData.dir * this.gateOpen * 1.5 + (this.gateWant ? Math.sin(this.t * 2.1 + L.userData.dir) * 0.05 * this.gateWant : 0); if (this.gRain.visible) this.gRain.position.y = -((this.t * 7) % 0.6); },
 };
 
+// How a cat signs in.
+const PAW = ' <em class="paw">and Tannoy <svg viewBox="0 0 24 22" aria-hidden="true"><ellipse cx="12" cy="15.4" rx="5.4" ry="4.5"/><ellipse cx="4.3" cy="9.6" rx="2.1" ry="2.8" transform="rotate(-24 4.3 9.6)"/><ellipse cx="9.1" cy="5.2" rx="2.2" ry="3" transform="rotate(-8 9.1 5.2)"/><ellipse cx="15" cy="5.2" rx="2.2" ry="3" transform="rotate(8 15 5.2)"/><ellipse cx="19.7" cy="9.6" rx="2.1" ry="2.8" transform="rotate(24 19.7 9.6)"/></svg></em>';
 export const GateUI = {
   // Somebody at the button: the camera cuts to them.
   async gate(v, g) { this.hideLine(0); this.gatePip ??= [this.sc.pip, this.sc.ccHold]; if (this.sc.map !== 'room') { this.sc.show('room'); this.mapLabel(); } this.sc.pip = true; this.sc.ccHold = 4; this.sc.gateSync(g.s); this.pipBox(); document.body.classList.add('atgate'); await sleep(500); },
@@ -41,14 +43,14 @@ export const GateUI = {
   // The signing-in book, under your own notes. It doesn't add up for you.
   drawVisit() {
     const box = $('visit'), s = this.g?.s, l = (s?.visit || []).filter(e => !e.hide); if (!box) return; box.hidden = !l.length || this.bookMode !== 'note'; if (box.hidden) return; const n = l.length + 1;
-    box.innerHTML = `<h3>Signing-in book</h3><ol>${l.map(e => `<li><span class="nm">${esc(e.id === 'you' ? s.name : e.name)}</span><time>${clock(e.t)}</time><time class="out">${e.out != null && !e.alone ? clock(e.out) : '\u2013'}</time></li>`).join('')}${s.part >= 10 && s.flags.lineNo ? `<li class="none"><span class="nm">${s.flags.named ? 'Keith Tarrow' : ''}</span><time>21:46</time><time class="out">${s.flags.named ? clock(Math.max(s.t, 424)) : ''}</time></li>` : ''}</ol>`;
+    box.innerHTML = `<h3>Signing-in book</h3><ol>${l.map(e => `<li><span class="nm">${esc(e.id === 'you' ? s.name : e.name)}${e.id === 'callum' && !e.false && s.flags.catIn ? PAW : ''}</span><time>${clock(e.t)}</time><time class="out">${e.out != null && !e.alone ? clock(e.out) : '\u2013'}</time></li>`).join('')}${s.part >= 10 && s.flags.lineNo ? `<li class="none"><span class="nm">${s.flags.named ? 'Keith Tarrow' : ''}</span><time>21:46</time><time class="out">${s.flags.named ? clock(Math.max(s.t, 424)) : ''}</time></li>` : ''}</ol>`;
   },
   // The same book, big, when it's what everybody's looking at. What you decide gets written in it while you watch.
   async ledger(g, o) {
     let d = $('ledger'); if (!o) { if (!d) return; d.classList.add('off'); document.body.classList.remove('ledger'); await sleep(320); d.remove(); return; }
     const s = g.s, f = s.flags, l = (s.visit || []).filter(e => !e.hide), fresh = !d; if (fresh) { d = document.createElement('div'); d.id = 'ledger'; $('game').append(d); document.body.classList.add('ledger'); this.hideLine?.(0); this.snd.burst(700, 0.18, 0.1); this.snd.burst(1400, 0.1, 0.05, 0.12); }
     const row = (i, nm, t, out, c = '') => `<li class="${c}"><i>${i}</i><span>${nm}</span><time>${t}</time><time class="o">${out}</time></li>`, w = e => o.mark && e.n === o.at ? ' fresh' : '';
-    d.innerHTML = `<h3>Signing-in book</h3><div class="hd"><i></i><span>Name</span><span>In</span><span>Out</span></div><ol>${l.map((e, i) => row(i + 1, esc(e.id === 'you' ? s.name : e.name), clock(e.t), e.put === 'gone' ? clock(e.wroteAt ?? s.t) : e.put === 'here' ? 'still here' : e.put === 'never' ? '' : e.out != null && !e.alone ? clock(e.out) : '', `${e.n === o.at ? 'on' : ''}${e.put ? ' ' + e.put : ''}${w(e)}`)).join('')}${f.lineNo && o.blank ? row(l.length + 1, f.named ? 'Keith Tarrow' : o.blank === 'mine' ? esc(s.name) : '', '21:46', '', `on odd ${o.blank === true ? '' : o.blank}${o.blank !== true ? ' fresh' : ''}`) : ''}</ol>`;
+    d.innerHTML = `<h3>Signing-in book</h3><div class="hd"><i></i><span>Name</span><span>In</span><span>Out</span></div><ol>${l.map((e, i) => row(i + 1, esc(e.id === 'you' ? s.name : e.name) + (e.id === 'callum' && !e.false && f.catIn ? PAW : ''), clock(e.t), e.put === 'gone' ? clock(e.wroteAt ?? s.t) : e.put === 'here' ? 'still here' : e.put === 'never' ? '' : e.out != null && !e.alone ? clock(e.out) : '', `${e.n === o.at ? 'on' : ''}${e.put ? ' ' + e.put : ''}${w(e)}`)).join('')}${f.lineNo && o.blank ? row(l.length + 1, f.named ? 'Keith Tarrow' : o.blank === 'mine' ? esc(s.name) : '', '21:46', '', `on odd ${o.blank === true ? '' : o.blank}${o.blank !== true ? ' fresh' : ''}`) : ''}</ol>`;
     d.querySelector('li.on')?.scrollIntoView({ block: 'nearest' }); if (o.mark) { if (o.mark === 'never') this.snd.burst(2400, 0.5, 0.05); else this.snd.pen(); await sleep(1100); } else await sleep(fresh ? 420 : 160);
   },
   gateFx(n, x) {

@@ -5,6 +5,7 @@ import { PEOPLE } from '../content/people.js';
 import { showOut } from '../content/gate.js';
 import { AWAKE } from '../content/awake.js';
 import { QUIET } from '../content/chat.js';
+import { STROKE } from '../content/cat.js';
 import { open, board, takeOn, letGo, giveIt, chase, announce } from '../content/board.js';
 import { searched, numbers } from '../content/secrets.js';
 
@@ -26,7 +27,7 @@ const noPhones = g => down(g, 'phone') || (g.s.phones ? '' : 'The phones are dea
 const again = (g, x) => x.id !== 'priya' && !g.frozen(x) && !x.job && !x.lured && !x.fading && (!g.acted || g.acted(x.id) || x.ready > g.s.t + 3);
 
 export const ABILITIES = {
-  ...AWAKE, ...QUIET,
+  ...AWAKE, ...QUIET, ...STROKE,
   // ---- you ----
   ring: { name: 'Ring', min: 3, text: 'Phone a signaller, a driver or the depot.', why: g => noPhones(g) || (book(g).length ? '' : 'Nobody to ring right now'),
     async run(g, u, cmd) {
@@ -50,7 +51,7 @@ export const ABILITIES = {
       const list = g.team().filter(x => near(x, u, 3)).sort((a, b) => !!b.lured - !!a.lured || b.fear - a.fear), id = cmd.target || (list.length > 1 ? await g.io.pickPerson(list.map(x => x.id), 'Who needs you?', g) : list[0].id);
       const x = g.unit(id); if (!x) return false;
       const f = Object.entries(FACTS).find(([n, f]) => f.who === id && g.s.seen.includes(+n) && g.noted(+n));
-      const early = g.s.flags.early, [ask, back] = early ? EARLY : id === 'graham' && g.s.night === 4 ? g.vary('steadylast', LAST) : g.vary('steady' + id + !!f, STEADY[id][f ? 1 : 0]);
+      const early = g.s.flags.early, [ask, back] = early ? EARLY : id === 'callum' && g.s.cat && f ? g.vary('steadycat', HERE) : id === 'graham' && g.s.night === 4 ? g.vary('steadylast', LAST) : g.vary('steady' + id + !!f, STEADY[id][f ? 1 : 0]);
       await g.say('you', ask);
       g.fear(x, f ? -70 : { steady: -45, unsure: -34, shaken: -18 }[g.level]); g.trust(x, f ? 10 : 5); x.lured = null; x.mind = null;
       await g.say(id, back, {});
@@ -199,5 +200,6 @@ const STEADY = {
     [['Callum. Tell me about Tannoy. What\u2019s she doing right now?', 'She\u2019ll be asleep on the boiler, probably. Sorry. I\u2019m all right now.'], ['Callum. Who feeds Tannoy when you\u2019re on nights?', 'Next door does, and then she pretends that nobody\u2019s fed her. Sorry. I\u2019m all right now.']]],
 };
 const LAST = [['Graham. It\u2019s your last night. Let\u2019s get you to the end of it.', 'It is. Right. I\u2019m not going out like this.'], ['Graham. What are you doing on your first morning off?', 'Nothing. And then a bit more of it. Right. I\u2019m back with you.']];
+const HERE = [['Callum. Look at Tannoy. What\u2019s she doing?', 'She\u2019s washing her foot. She isn\u2019t bothered at all. Sorry. I\u2019m all right now.'], ['Callum. Does Tannoy look worried to you?', 'No. She looks hungry. Sorry. I\u2019m all right now.']];
 const EARLY = ['Callum. It\u2019s only six stations. Breathe out.', 'Okay. I\u2019m breathing out. It\u2019s only six stations. I\u2019m all right.'];
 const roll = (g, list) => { const by = {}; for (const u of list) (by[g.roomOf(u)] ||= []).push(u.id === 'you' ? 'you' : u.id === 'priya' ? 'me' : PEOPLE[u.id]?.first || 'somebody'); return Object.entries(by).map(([r, n]) => `${n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n.at(-1) : n[0]}, in ${ROOM[r] || 'the yard'}`).map(t => t[0].toUpperCase() + t.slice(1)).map(t => t.replace('in the roof', 'on the roof')).join('. '); };

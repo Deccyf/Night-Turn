@@ -4,6 +4,7 @@
 // B: { id, name, sub, rounds, mins, acts: { graham: [ids] }, open(g), plan(g), go(g), view(g), over }
 import { ABILITIES } from '../core/abilities.js';
 import { PEOPLE, TEAM } from './people.js';
+import { strayCat } from './cat.js';
 export const P = { style: 'phone' }, R = { style: 'radio' };
 export async function showdown(g, B) {
   const s = g.s, io = g.io, r = s.relief, was = { on: r.on, next: r.next }; s.timers = []; r.on = false; s.phantoms = []; g.boss = B; B.n = 0; B.over = null; g.stats.boss = B.id; g.still = false; g.phaseOn = true;
@@ -13,7 +14,7 @@ export async function showdown(g, B) {
     B.n++; await B.plan?.(g); show(g); for (const u of Object.values(s.units)) u.ready = s.t; g.phaseOn = true;
     await g.teamTurn(); if (s.over || B.over) break; await B.go(g); show(g); if (!B.over) await g.pass(s.t + (B.mins || 3));
   }
-  const how = B.over || B.last?.(g) || 'held'; if (B.lost) { const w = B.lost(how); if (w) g.because(...w); } g.boss = null; g.phaseOn = false; io.boss?.(null, g); r.on = was.on; r.next = Math.max(was.next, s.t + 4); for (const u of Object.values(s.units)) u.ready = s.t; (s.flags.bosses ||= {})[B.id] = how; g.stats.bossEnd = how; io.sync(g); return how;
+  const how = B.over || B.last?.(g) || 'held'; if (B.lost) { const w = B.lost(how); if (w) { g.because(...w); strayCat(g, true); } } g.boss = null; g.phaseOn = false; io.boss?.(null, g); r.on = was.on; r.next = Math.max(was.next, s.t + 4); for (const u of Object.values(s.units)) u.ready = s.t; (s.flags.bosses ||= {})[B.id] = how; g.stats.bossEnd = how; io.sync(g); return how;
 }
 export const show = g => { const B = g.boss; if (B) g.io.boss?.({ id: B.id, name: B.name, round: B.n, rounds: B.rounds, ...B.view(g) }, g); };
 // If somebody's gone, their jobs are yours. You've still only got the one go.

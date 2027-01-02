@@ -34,6 +34,7 @@ It's planned as four nights in a row, because the owner works four on the bounce
 - **Being tired is never a number**, and it's never a trap. The mug shows it, coffee is always possible, a misread word in an email won't keep still, and it can always be read again. Nothing bites in the early turn, after it gets light, or in the last half hour. Blur and lag can be turned off in Settings, and the rest of it still works.
 - **What you see when you're tired is in your head** (`content/tired.js`). Most of it does nothing, and some of it takes a bit more out of you. "Leave it alone" never costs anything. It's never frightening, nobody else mentions it, and it never uses shadows, blinking or wet coats, because those mean something on other nights.
 - **Oddities never matter** (`content/odd.js`): no choices, nothing to write down, no effect on trust, fear or the clock. They're the one thing that isn't real and can say new lines, because nobody is ever asked to tell them apart from anybody.
+- **Tannoy's Callum's cat** (`content/cat.js`). She visits on Night Two, and she's real: a shadow, a reflection, and she walks everywhere. **If there's anything in the same room as her that isn't real, she puts her back up at it, every time, and never at anybody real.** Nobody ever explains that, and the owner's only been told that she does one more thing. On the other nights there's sometimes a cat for a few seconds when something's gone wrong (`strayCat()`): no shadow, no reflection, no choices, no effect on anything, and never more than four in a night. She isn't dead, and it says so at the end of Night Four. She only ever says "Miaow", and it's never saved as something that was said, because The Relief would use it.
 - Night One stays under 60 minutes. The others aim for 30 to 45.
 - The look is inspired by modern tactics games, Silent Hill and Crow Country. Take inspiration only: don't copy their characters, music, logos, menus or art.
 
@@ -64,6 +65,7 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | `content/tired.js` | The daft things you see and think when you're tired: twenty of them, and never more than six in a night |
 | `content/mail.js` | Emails, and what you think they say when you're tired |
 | `content/odd.js` | The train that isn't booked, and the passengers who aren't anything |
+| `content/cat.js` | The cat: her visit, what she gets up to, stroking her, and the one that isn't there |
 | `content/day.js` | The short days at home between nights |
 | `content/chat.js` | The quiet goes: chats, getting ahead, and going to the toilet |
 | `content/shots.js` | The pictures inside the tunnel on Night Three |
@@ -81,6 +83,7 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | `view/coach.js` | The yellow box that teaches the early turn, and leaving it part way |
 | `view/awake.js` | The mug, the focus that drifts, slow hands, eyelids, and the email window |
 | `view/nights.js` | The unbooked train, the board, the storm, the platform that isn't on the map, and the three old notebooks |
+| `view/cat.js` | Walking her about, getting her on and off the desks, and the other one fading in and out |
 | `view/inset.js` | The Line as a small picture in the corner, while you stay in the room |
 | `view/pass.js` | Time going by: the clock running on between chapters, and people getting up to stretch their legs |
 | `content/quiet.js` | The one-line captions that go past in the quiet bits |
@@ -153,6 +156,7 @@ Useful to know:
 - "Conversations" in Settings (`set.flow`) makes bubbles carry on by themselves. Anything with an underlined word in it always waits.
 - The mug empties at `DRAIN` in `content/awake.js`: about two coffees on Night One, and about four on the others. Only the first coffee of a night goes round everybody.
 - **One thing at a time.** Anything set with `g.when()` hangs back until whatever came before has been over for a few minutes (`heldBack()` and `GAP` in `core/game.js`). Give it `{ sharp: true }` if somebody says what time it is, or `{ wait: () => ..., by: at('00:20') }` to hold it until something's been dealt with. Night Three's jobs aren't held back, because too much at once is what that night's about.
+- The cat moves with `catTo(g, 'crew', 8)`, which is where and for how many minutes. The places are in `AT`. Don't move her while `catSees(g)` is true, because she doesn't walk away from those.
 - **The odd stuff waits for a quiet moment** (`g.lull`, and `g.aside()` when the clock's about to skip some empty time). It should never land in the middle of a conversation.
 - **`g.goal('...')` is the line under the clock** saying what you're trying to do. Every stretch of every night sets one. It can't give away anything you're supposed to have written down, or which choice is right. `s.todo` is for the steps under it.
 - `g.phase({ quiet })` can be a function, so a stretch can stop giving you empty turns once its job's done.
@@ -182,6 +186,7 @@ node tools/goalshot.mjs                       # photographs the line under the c
 node tools/crewshots.mjs 1280 720             # photographs the team's panel: calm, scared, somebody missing, the board, and what's left while people talk
 node tools/bossshots.mjs 1280 720             # photographs the four showdowns. Add names (z19,count,big,relief) for just those
 node tools/quietshots.mjs 1280 720            # photographs the quiet goes, getting ahead, writing somebody back, and looking things up on Night Four
+node tools/catshots.mjs 1280 720              # photographs the cat, and the other one. Add names (bag,desk,arch,stray,two,book,say) for just those
 node tools/placeshots.mjs                     # photographs the tunnel
 node tools/bubshots.mjs                       # puts bubbles up all over the room, and counts the ones on top of somebody
 node tools/inbox/check.mjs                    # the receiver only takes in what it should
@@ -225,6 +230,7 @@ The card that shows when somebody shares the link is `game/share.jpg` (make it a
 
 - `room.py` and `line.py` build the two maps. `bake.py` and `bake_line.py` light them: mains, emergency, dark and dawn.
 - `world.py` and `bake_world.py` do the same for everything outside, using The Line's houses, lamps and track.
+- `cat.py` builds the cat out of nothing but maths: `python3 cat.py sprites`, then `pack`, then `portrait calm,blink,cross`, then `face`.
 - `passengers.py` twists four of the portraits into the oddities' faces.
 - `lightmaps.py` and `pack.py` write the results into `game/art/`.
 - `people.py` draws portraits and walking figures (`python3 people.py portrait graham calm`, `python3 people.py sprites graham`), then `finish.py faces graham` or `finish.py sprites graham` paints them.

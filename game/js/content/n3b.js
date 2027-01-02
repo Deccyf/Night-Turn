@@ -7,6 +7,7 @@ import { PEOPLE, TEAM } from './people.js';
 import { board, live, raise, show } from './board.js';
 import { wrap } from './n3a.js';
 import { hush } from './n2a.js';
+import { strayCat } from './cat.js';
 import { energy } from './awake.js';
 import { TUNNEL } from './shots.js';
 const see = (g, k, o) => g.io.place?.('tunnel', { ...TUNNEL[k], ...o }, g); // what you're looking at while she talks
@@ -101,7 +102,7 @@ async function byItself(g) {
   await g.say('len', 'Astley, at Pell Street. They\u2019re all up here, all sixty-three of them, stood in a line, bone dry. None of them remembers walking. I\u2019ve asked your driver her name four times.', P); g.fearAll(18); g.conf(-4); s.line.trains = []; s.line.trouble = [];  io.sync(g); return quiet(g);
 }
 async function quiet(g) {
-  const s = g.s, io = g.io, f = s.flags; io.music('none'); await io.wait(1300); await io.place?.(); await g.pass(Math.max(s.t + 6, at('03:52'))); s.power = 'main'; s.emOut = {}; io.sync(g); io.music('calm');
+  const s = g.s, io = g.io, f = s.flags; io.music('none'); await io.wait(1300); await io.place?.(); await g.pass(Math.max(s.t + 6, at('03:52'))); s.power = 'main'; s.emOut = {}; io.sync(g); io.music('calm'); if (!s.stray) strayCat(g, true);
   await g.decide({ id: 'four', prompt: 'It\u2019s nearly four. This is the hour when everything feels like it\u2019s your fault.', options: [
     { id: 'thank', s: 'I want to say something to all of you, while it\u2019s quiet.', run: async g => { await g.you_('I couldn\u2019t do this without you. I don\u2019t say it enough. I think I\u2019ve said it before and nobody remembers.', 'I couldn\u2019t do this without you. I should say it more.', 'Don\u2019t go anywhere. Please. None of you go anywhere.'); g.trustAll(8); g.fearAll(-14); if (g.unit('graham').active) { await g.say('graham', 'Tomorrow\u2019s my last night. I wasn\u2019t going to make a thing of it.'); if (g.here('priya')) await g.say('priya', 'Graham. You\u2019re allowed to make a thing of it.'); await g.say('graham', 'Well. That was it.', { auto: 'quip' }); await g.chat(['callum', 'graham'], [['callum', 'Was that you making a thing of it?', '~'], ['graham', 'That was a big one, for me.', '~']]); } f.grahamLast = true; } },
     { id: 'eat', s: 'Has anybody eaten?', run: async g => { g.fearAll(-12); g.trustAll(4); if (any(g) !== 'you') await g.say(any(g), { graham: 'Got half a pork pie. Go on, then.', priya: 'Does a throat sweet count? Then yes. I\u2019ve had three courses.', callum: 'I\u2019ve got some crisps. I was saving them for something good. This\u2019ll do.' }[any(g)]); } },

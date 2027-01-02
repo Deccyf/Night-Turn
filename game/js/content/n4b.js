@@ -9,6 +9,7 @@ import { daysOff } from './doubt.js';
 import { hush } from './n2a.js';
 import { gate, G } from './gate.js';
 import { energy } from './awake.js';
+import { dreamt } from './cat.js';
 import { P, R, HOME, any, whenWas, hooks4 } from './n4a.js';
 const tick = (g, id) => { const t = g.s.todo.find(t => t.id === id); if (t) t.done = true; g.io.sync(g); };
 
@@ -94,6 +95,8 @@ export async function sixOClock(g) {
   await io.card({ time: '05:14', title: 'Six o\u2019clock', n: 18, night: 4 }, g); await g.goal('Hand over, and go home'); io.music('dawn');
   await g.say(any(g), { graham: 'There\u2019s forty-six minutes left. I\u2019ve waited fifteen years, and I\u2019m counting minutes.', priya: 'It\u2019s nearly six. Is it the right six, though? I don\u2019t know any more.', callum: 'The sky\u2019s going a bit grey. I think it\u2019s our sky, this time.', you: 'It\u2019s getting light.' }[any(g)]);
   if (any(g) === 'graham') await g.chat(['callum', 'graham'], [['callum', 'Do you want me to count them with you?', '~'], ['graham', 'No. Go on, then.', '~']]);
+
+  await dreamt(g);
 
   // 05:20
   await g.pass(at('05:20')); io.music('none'); io.fx('ring', 'desk'); await io.wait(800); await g.say('ivy', 'It\u2019s Ivy. I\u2019m going to be late. The road\u2019s under water at Vennor. Will you tell Keith I\u2019m coming?', P);

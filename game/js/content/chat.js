@@ -23,7 +23,7 @@ const CHATS = {
       ['What\u2019ll you miss, when you go?', ['graham', 'The [[vending machine]] at Pell Street. It gave me two bars once. I\u2019ve never told anybody that.'], ['callum', 'Two? At the same time?', '~'], ['graham', 'Keep it to yourself.', '~']]],
     priya: [['How did you get into this, Priya?', ['priya', 'I went for a job at a [[travel agent]]. I got the wrong room, and I was too polite to say so.'], ['callum', 'Is that true?', '~'], ['priya', 'It\u2019s much too late to tell them now.', '~']],
       ['What have you done to your thumb?', ['priya', 'I was opening a tin of [[peaches]]. I don\u2019t even like peaches.'], ['graham', 'Then why\u2026', '~'], ['priya', 'I don\u2019t know, Graham. It was three in the afternoon, and I\u2019d just woken up.']]],
-    callum: [['How\u2019s the cat?', ['callum', 'She\u2019s worked out how to open the [[fridge]]. She doesn\u2019t eat anything. I think she just likes the light.'], ['priya', 'I do that.', '~']],
+    callum: [['What does Tannoy get up to, when you\u2019re at work?', ['callum', 'She\u2019s worked out how to open the [[fridge]]. She doesn\u2019t eat anything. I think she just likes the light.'], ['priya', 'I do that.', '~']],
       ['What do you do when you\u2019re not here?', ['callum', 'I go [[bell ringing]]. There\u2019s only three of us, and one of them\u2019s scared of the bells.'], ['graham', 'Is it you?', '~'], ['callum', 'It\u2019s a bit me.', '~']]],
   },
   3: {

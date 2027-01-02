@@ -5,6 +5,7 @@ import * as N from './notes.js';
 import { FACTS } from '../content/facts.js';
 import { PEOPLE, TEAM } from '../content/people.js';
 import { oddity } from '../content/odd.js';
+import { catTurn, catList, strayCat } from '../content/cat.js';
 import { quietList, useIt } from '../content/chat.js';
 import { strange } from '../content/tired.js';
 import { tire, nap, wakeUp, awakeList, breather, alsoAwake, woozy } from '../content/awake.js';
@@ -224,7 +225,7 @@ export class Game {
   }
   // Lines left in the notebook. One that you've struck out yourself doesn't count. One that got rubbed out does.
   left() { return Math.max(0, PAGE - this.s.book.filter(n => !n.struck || n.rubbed).length); }
-  setback(n, id) { this.trustAll(-Math.min(7, n * 0.45)); this.conf(-(this.s.backed[id] ? n * 0.3 : n)); }
+  setback(n, id) { if (n >= 5) strayCat(this, n >= 9); this.trustAll(-Math.min(7, n * 0.45)); this.conf(-(this.s.backed[id] ? n * 0.3 : n)); }
   collapse() {
     if (!this.s.bluff) return false;
     this.s.conf = clamp(this.s.conf - this.s.bluff * 1.1, 0, 100); this.s.bluff = 0;
@@ -330,7 +331,7 @@ export class Game {
     this.phaseOn = false; this.io.sync(this);
   }
 
-  abilities(u) { const l = this.abilities_(u); if (this.boss) return l; if (!this.only) l.push(...quietList(this, u)); if (u.id === 'you' && !this.only) l.push(...awakeList(this)); if ((this.s.night || 1) > 1 && this.s.visitors.some(v => v.guest && M.dist(v.pos, u.pos) <= 3 && (v.false || v.id !== 'dunmore'))) l.push('showout'); return l; }
+  abilities(u) { const l = this.abilities_(u); if (this.boss) return l; if (!this.only) l.push(...quietList(this, u)); if (u.id === 'you' && !this.only) l.push(...awakeList(this), ...catList(this)); if ((this.s.night || 1) > 1 && this.s.visitors.some(v => v.guest && M.dist(v.pos, u.pos) <= 3 && (v.false || v.id !== 'dunmore'))) l.push('showout'); return l; }
   abilities_(u) { if (this.boss) return (this.boss.acts[u.id] || []).filter(a => !u.taken.includes(a)); if (this.only) return ['move', 'carry'].includes(this.only) ? [] : [this.only]; if (this.s.night === 3) return { you: ['take', 'letgo', ...(this.s.flags.fifth ? ['give'] : []), 'steady', 'makecall'], graham: ['take'], priya: ['take', 'chase'], callum: ['take', 'tellall'] }[u.id].filter(a => !u.taken.includes(a)); if (this.s.chapter === 6 && u.id === 'graham') return ['diagnose', 'swap', ...u.known].filter(a => !u.taken.includes(a)); return [...(this.s.chapter === 1 ? STARTING[u.id].slice(0, 2) : STARTING[u.id]), ...u.known].filter(a => !u.taken.includes(a)); }
 
   // ---------- your team goes, and then the night goes ----------
@@ -346,7 +347,7 @@ export class Game {
   async teamTurn() {
     const s = this.s, you = this.you, mine = this.state(you).ok, did = {}, got = id => (did[id] ||= { mins: 0, move: false, act: false, jobs: [] }); this.stats.turns++; this.goNo = (this.goNo || 0) + 1; const quiet = !this.beats; this.beats = 0;
     if (mine && !this.only && !this.boss) await halfway(this);
-    if (mine && !this.only) { await this.beforeYou(); if (!this.boss) await nap(this); if (quiet && !this.boss && !await strange(this) && !await oddity(this)) await mail(this); } if (!this.phaseOn && s.over) return;
+    if (mine && !this.only) { await this.beforeYou(); if (!this.boss) await nap(this); const cat = await catTurn(this, quiet); if (quiet && !cat && !this.boss && !await strange(this) && !await oddity(this)) await mail(this); } if (!this.phaseOn && s.over) return;
     for (const u of this.team()) { u.mind = null; if (this.only || !this.state(u).ok) continue; u.mind = u.id === 'graham' && s.flags.refuse > 0 ? 'no' : !this.boss && ownWants(this, u) ? 'own' : u.trust < 22 && this.rnd() < 0.3 ? 'no' : null; }
     const free = id => this.unit(id)?.active && this.state(this.unit(id)).ok; this.acted = id => !!did[id]?.act; this.spend = (id, job) => { const r = got(id); r.act = r.move = true; r.jobs.push(job); }; let guard = 0;
     while (this.phaseOn && !s.over && !this.boss?.over && guard++ < 80) {
@@ -547,7 +548,7 @@ export class Game {
   }
   async fade(id) {
     const u = this.unit(id); if (!u?.active) return;
-    u.fading = this.D.fade + (this.s.flags.vouch ? 1 : 0); u.fadeOn = false; this.stats.faded = (this.stats.faded || 0) + 1;
+    u.fading = this.D.fade + (this.s.flags.vouch ? 1 : 0); u.fadeOn = false; this.stats.faded = (this.stats.faded || 0) + 1; strayCat(this, true);
     await this.io.relief('fade', id, this); this.io.sync(this);
   }
   // Write them back onto the rota: full name and one true thing.
