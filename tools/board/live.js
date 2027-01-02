@@ -28,3 +28,15 @@ export async function look(call, have = new Map(), again = 2) {
     return out;
   } catch (e) { if (/no such table/i.test(e?.message || '')) return new Map(); if (e?.again && again) return look(call, have, again - 1); throw e; } // no table means that nobody's ever sent one
 }
+
+// The other way in: the same board on an ordinary web page, with the owner's secret code on the end of the address. Nobody gets anything without it.
+export const INBOX = 'https://night-turn.declanfinch777.workers.dev/';
+export async function web(code) {
+  const r = await fetch(INBOX, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ see: code }), credentials: 'omit', referrerPolicy: 'no-referrer' }); if (!r.ok) throw Object.assign(new Error(await r.text().catch(() => '')), { code: r.status === 403 ? 'wrong_link' : 'later' });
+  const out = new Map(); for (const [id, at, raw] of await r.json()) { const d = clean(raw); if (d && d.id === id) out.set(id, { at, d }); } return out;
+}
+// What's been sorted, and who's been taken off, is kept in this browser instead.
+export function shelf() {
+  const K = 'nt.board', all = (() => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch { return {}; } })(), subs = {}, tell = c => subs[c]?.({ docs: Object.entries(all[c] || {}).map(([id, v]) => ({ id, data: () => v })) }), keep = c => { localStorage.setItem(K, JSON.stringify(all)); tell(c); };
+  return { collection: c => ({ onSnapshot(f) { subs[c] = f; tell(c); } }), doc(p) { const [c, id] = p.split('/'); return { async set(v) { (all[c] ||= {})[id] = v; keep(c); }, async delete() { if (all[c]) delete all[c][id]; keep(c); } }; } };
+}

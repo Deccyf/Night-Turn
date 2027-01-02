@@ -5,7 +5,7 @@ export const CH = ['Last early turn', 'Handover', 'Last trains', 'The old unit c
 export const NIGHT = ['', 'One: Handover', 'Two: Visitors', 'Three: Disruption', 'Four: Last of Four'], FIRST = [0, 1, 7, 11, 15], LAST = [0, 6, 10, 14, 18];
 export const nightOf = n => n < 1 ? 0 : n < 7 ? 1 : n < 11 ? 2 : n < 15 ? 3 : 4;
 export const BOSS = { rest: 'won', held: 'part won', in: 'lost', caught: 'won', loose: 'lost', fixed: 'won', stopped: 'lost', handed: 'won', kept: 'lost' };
-const DIFF = { easy: 'Gentle', normal: 'Normal', hard: 'Harsh' }, PIC = { low: 'Lower', high: 'High', ultra: 'Highest' };
+const DIFF = { easy: 'Gentle', normal: 'Normal', hard: 'Harsh' }, PIC = { auto: 'Automatic', low: 'Lower', high: 'High', ultra: 'Highest' };
 const str = (x, n = 120) => String(x ?? '').slice(0, n), num = x => Number.isFinite(+x) ? +x : 0, mid = l => l.length ? [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)] : 0;
 export const secs = s => s < 60 ? `${Math.round(s)} seconds` : `${Math.floor(s / 60)} min ${Math.round(s % 60) ? Math.round(s % 60) + ' s' : ''}`.trim();
 export const hash = t => { let a = 5381, b = 52711; for (const c of String(t)) { const k = c.codePointAt(0); a = (a * 33 ^ k) >>> 0; b = (b * 31 + k) >>> 0; } return a.toString(36) + b.toString(36); };
