@@ -22,4 +22,10 @@ export const FACTS3 = {
   406: { night: 4, ch: 2, text: 'It\u2019s Graham\u2019s last night tonight', keys: [['p:Graham Tull'], ['last', 'retires', 'leaving', 'tonight']], alt: 'x' },
   407: { night: 4, ch: 2, big: 1, text: 'Joan\u2019s got a new code for the gate tonight: 4417', keys: [['p:Joan Pellow', 'gate', 'code'], ['n:4417']], alt: '4471', q: 'WHAT IS THE CODE', a: '4417', wrong: ['4471', '1447', 'She will ring twice'] },
   408: { night: 4, ch: 2, big: 1, text: 'Tonight is the fourth night', keys: [['fourth', 'n:4', 'four', 'last'], ['night', 'tonight', 'nights']], alt: 'third', q: 'WHICH NIGHT IS IT', a: 'The fourth', wrong: ['The third', 'The first', 'The fifth'] },
+  // Night Five
+  601: { night: 5, ch: 2, big: 1, text: 'The only train tonight is the 23:40 from Merrowby', keys: [['train', 'merrowby', 'only', 'one'], ['t:23:40', 'merrowby']], alt: '23:20', q: 'WHEN IS THE ONLY TRAIN', a: '23:40', wrong: ['23:20', '00:40', 'There isn\u2019t one'] },
+  602: { night: 5, ch: 2, text: 'Ruth Amey is driving the 23:40', keys: [['p:Ruth Amey', 'ruth', 'amey'], ['driving', 'driver', 'drives', 't:23:40', 'amey']], alt: 'Ruth Arney', q: 'WHO IS DRIVING IT', a: 'Ruth Amey', wrong: ['Ruth Emery', 'Rita Amey', 'You are'] },
+  603: { night: 5, ch: 2, big: 1, text: 'There\u2019s a hole in road 9 at Eastmere', keys: [['hole', 'dug', 'hole\u2019s'], ['n:9', 'nine']], alt: '6', q: 'WHICH ROAD HAS THE HOLE', a: 'Road 9', wrong: ['Road 6', 'Road 3', 'Road 12'] },
+  604: { night: 5, ch: 2, big: 1, text: 'The 23:40 must wait at Thornholt until 00:50', keys: [['thornholt', 't:23:40', 'wait'], ['t:00:50']], alt: '00:15', q: 'HOW LONG DOES IT WAIT', a: '00:50', wrong: ['00:15', '01:50', 'It doesn\u2019t'] },
+  605: { night: 5, ch: 2, text: 'There are 5 people on the track at Cold Ashing', keys: [['n:5', 'five'], ['track', 'len', 'cold', 'ashing', 'astley']], alt: '4', q: 'HOW MANY ARE ON THE TRACK', a: '5', wrong: ['4', '6', 'None of them'] },
 };

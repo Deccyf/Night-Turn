@@ -73,7 +73,7 @@ export async function chapter5(g) {
 function hooks(g, done) {
   const s = g.s, io = g.io, f = s.flags;
   g.speech = [{ s: 'You don\u2019t need my name. Just do the next thing, and then do the thing after that.', u: 'You don\u2019t have to know who I am. Just do the next thing.', k: 'I am here. Can you all see me? I\u2019m here.' }, { s: 'There\u2019s less than two hours to go, and then somebody else can have it.', u: 'There\u2019s less than two hours left. We can do less than two hours.', k: 'It\u2019s nearly over. Something\u2019s nearly over.' }, { s: 'It can have my name. It can\u2019t have the railway. Who\u2019s on the phones?', u: 'We\u2019re all still doing our jobs. That\u2019s what matters. I think that\u2019s what matters.', k: 'Somebody say my name. Please. Does anybody know it?' }];
-  g.canDiagnose = () => ''; g.diagnose = async () => { const dark = ['control', 'corridor', 'kitchen', 'stairs', 'equip'].filter(r => !g.lit(r)); await g.say('graham', dark.length ? `There’s no light in ${dark.map(r => ROOM[r]).join(', or ')}. It\u2019s not the breakers, though. Something\u2019s switching them off.` : f.ready ? 'Unit sixteen\u2019s awake. No faults. First time this year.' : 'Unit sixteen\u2019s still asleep. Somebody needs to ring the depot.'); };
+  g.canDiagnose = () => ''; g.diagnose = async () => { const dark = ['control', 'corridor', 'kitchen', 'stairs', 'equip'].filter(r => !g.lit(r)); await g.say('graham', dark.length ? `There’s no light in ${dark.map(r => ROOM[r]).join(', or ')}. It\u2019s not the breakers, though. Something\u2019s switching them off.` : f.ready ? g.vary('d16', ['Unit sixteen\u2019s awake. No faults. First time this year.', 'Unit sixteen\u2019s still all right. I don\u2019t want to keep asking it. It\u2019ll think of something.']) : g.vary('d16no', ['Unit sixteen\u2019s still asleep. Somebody needs to ring the depot.', 'It\u2019s no good me staring at it. Unit sixteen won\u2019t wake up till somebody rings Dez.'])); };
   g.canTalk = () => 'Nobody needs talking through anything'; g.canTaxi = () => 'There\u2019s nobody left to send';
   g.breaker = async (u, mins) => {
     const dark = ['control', 'corridor', 'kitchen', 'stairs', 'equip'].filter(r => !g.lit(r)), r = dark.length > 1 ? await io.pickRoom(dark, 'Which room first?', g) : dark[0]; if (!r) return false;
@@ -129,7 +129,7 @@ async function depot(g, done) {
 async function falseCall(g) {
   const s = g.s, io = g.io, f = s.flags, old = [...s.said].reverse().find(l => l.who === 'dez' && l.style === 'phone' && /boss/.test(l.text) && l.text.length < 120)?.text || 'All in and tucked up, boss.';
   io.fx('ring', 'desk'); g.stats.falseCalls = (g.stats.falseCalls || 0) + 1;
-  if (s.t < s.listen && s.units.callum.active) await g.say('callum', 'Don\u2019t answer that one. There\u2019s nobody breathing on it.', { mood: 'scared' });
+  if (s.t < s.listen && s.units.callum.active) await g.say('callum', g.vary('nobreath', ['Don\u2019t answer that one. There\u2019s nobody breathing on it.', 'Not that one. I can\u2019t hear a person on it.', 'Leave it. Please leave it. It\u2019s just somebody\u2019s voice, with nobody in it.']), { mood: 'scared' });
   const a = await g.decide({ id: 'pickup5', prompt: 'The desk phone is ringing.', options: [{ id: 'up', s: 'Pick it up' }, { id: 'leave', s: 'Let it ring', run: g => { g.fearAll(7); } }] }); if (a === 'leave') return;
   await g.say('dez', old, { ...P, quiet: true, wrong: true });
   await g.decide({ id: 'false5', prompt: '\u2026', options: [

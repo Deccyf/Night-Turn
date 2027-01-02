@@ -3,7 +3,7 @@
 // Nothing here ever happens in the early turn, after it gets light, or in the last half hour of a night.
 import * as M from '../core/map.js';
 import { PEOPLE, TEAM } from './people.js';
-const START = { 1: 100, 2: 90, 3: 82, 4: 76 }, DRAIN = { 1: 0.24, 2: 0.32, 3: 0.4, 4: 0.44 }, CUP = [36, 30, 24, 18, 13], HOME = { you: 'duty', graham: 'fleet', priya: 'crew', callum: 'info' };
+const START = { 1: 100, 2: 90, 3: 82, 4: 76, 5: 80 }, DRAIN = { 1: 0.24, 2: 0.32, 3: 0.4, 4: 0.44, 5: 0.26 }, CUP = [36, 30, 24, 18, 13], HOME = { you: 'duty', graham: 'fleet', priya: 'crew', callum: 'info' };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), night = g => g.s.night || 1;
 export const SPENT = 14, DOZY = 24;
 export function energy(g) { const s = g.s; if (s.energy == null) s.energy = START[night(g)] - (s.tired || 0) * 6; return s.energy; }
@@ -23,7 +23,7 @@ export async function tire(g) {
   if (!s.flags.early && !(s.dawn > 0.3)) top(g, -dt * DRAIN[night(g)] * (s.t > 270 && s.t < 420 ? 1.3 : 1) * ({ easy: 0.75, hard: 1.2 }[g.opts.difficulty] || 1));
   for (const k of (s.kicks || []).filter(k => k.t <= s.t)) top(g, k.n); s.kicks = (s.kicks || []).filter(k => k.t > s.t);
   if (s.brew && s.t >= s.brew.t) await poured(g);
-  if (s.looT && s.t >= s.looT) { s.looT = 0; if (!safe(g) && !g.boss) g.io.caption('that\u2019s two coffees now. you could do with the toilet', 'soft'); }
+  if (s.looT && s.t >= s.looT) { s.looT = 0; if (!safe(g) && !g.boss && (s.cups || 0) - (s.looAt || 0) >= 2) g.io.caption('that\u2019s two coffees now. you could do with the toilet', 'soft'); }
   const now = band(g); if (now !== was && !safe(g)) { const c = { fine: '', low: 'your eyes are stinging', dozy: 'you\u2019ve just read the same line twice', spent: 'your head drops, and comes back up' }[now]; if (c && ['awake', 'fine', 'low', 'dozy', 'spent'].indexOf(now) > ['awake', 'fine', 'low', 'dozy', 'spent'].indexOf(was)) g.io.caption(c, 'soft'); if (now === 'fine' || now === 'low') g.io.hint?.('mug'); } g.io.sync(g);
 }
 function cup(g) { const s = g.s, n = s.cups = (s.cups || 0) + 1, all = CUP[Math.min(n, CUP.length) - 1], now = energy(g) < SPENT + 4 ? 14 : 5; top(g, now); (s.kicks ||= []).push({ t: s.t + 14, n: all - now }); g.io.fx('sip'); if (n - (s.looAt || 0) === 2) s.looT = s.t + 5; }
@@ -57,7 +57,7 @@ const HERE = {
   priya: ['Here\u2019s your coffee. It was hot when I started out. Drink it anyway.', 'Here\u2019s your coffee, with two sugars in it. I know you didn\u2019t ask for two sugars. You need them.', 'That coffee\u2019s for you, and this one\u2019s for me, and nobody\u2019s talking to me until it\u2019s gone.'],
   callum: ['I made you a coffee. I made it quite strong. Is that all right?', 'Here\u2019s your coffee. I put a biscuit with it.', 'It\u2019s instant coffee. I\u2019m sorry. It\u2019s all instant.'],
 };
-const GOING = { graham: ['Go on, then.', 'My turn, is it?', 'Again? Right.'], priya: ['Oh, so I\u2019m the kettle now, am I? Fine. I\u2019m the kettle.', 'I want one as well, so yes. I\u2019ll do us all one.', 'How many is that you\u2019ve had now? Never mind. I\u2019ve stopped counting mine.'], callum: ['I\u2019ll go. I don\u2019t mind going.', 'I was going to ask you if you wanted one.', 'I\u2019ll be quick. I\u2019ll be really quick.'] };
+const GOING = { graham: ['Go on, then.', 'My turn, is it?', 'Again? Right.', 'I was getting up anyway. I wasn\u2019t, but I am now.', 'Who had the last of the milk? Never mind. I know who.'], priya: ['Oh, so I\u2019m the kettle now, am I? Fine. I\u2019m the kettle.', 'I want one as well, so yes. I\u2019ll do us all one.', 'How many is that you\u2019ve had now? Never mind. I\u2019ve stopped counting mine.', 'If that kettle\u2019s empty, I\u2019m coming back and naming names.', 'Fine. But I\u2019m having the good mug.'], callum: ['I\u2019ll go. I don\u2019t mind going.', 'I was going to ask you if you wanted one.', 'I\u2019ll be quick. I\u2019ll be really quick.', 'I know how everybody has it. I\u2019ve got a list.', 'Can I have the biscuit, if there\u2019s only one? I\u2019ll ask again when I\u2019m in there.'] };
 
 export const AWAKE = {
   coffee: { name: 'Coffee', min: 1, text: 'Go yourself, or send somebody. It takes eight minutes to make and a while to work, so don\u2019t leave it too late.', why: g => g.s.brew ? 'The kettle\u2019s on' : ['off', 'emergency'].includes(g.s.power) ? 'No power for the kettle' : g.s.relief.on && g.s.relief.room === 'kitchen' ? 'Not with that in there' : energy(g) > 93 ? 'You\u2019re wide awake' : '',

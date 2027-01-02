@@ -71,7 +71,8 @@ export class Game {
   rnd() { let t = this.seed += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   // Goes round the whole list before anything's said twice.
   // `first`: the first one's always the first one (the others say "again").
-  vary(k, a, first) { const U = (this.s.used ||= {}); let u = U[k] || []; if (u.length >= a.length) u = u.slice(-1); const l = a.map((x, i) => i).filter(i => !u.includes(i)), i = first && !(U[k] || []).length ? 0 : l[Math.floor(this.rnd() * l.length)]; U[k] = [...u, i]; return a[i]; }
+  // One of these, and not one you've had. It goes by the nights before this one as well, so nobody says the same thing in the same words two nights running unless they've run out.
+  vary(k, a, first) { const U = (this.s.used ||= {}), old = []; for (let b = this.s.before; b; b = b.before) old.push(...(b.used?.[k] || [])); let u = U[k] || []; if (u.length >= a.length) u = u.slice(-1); let l = a.map((x, i) => i).filter(i => !u.includes(i)); const i = first && !(U[k] || []).length && !old.includes(0) ? 0 : (l = l.some(i => !old.includes(i)) ? l.filter(i => !old.includes(i)) : l)[Math.floor(this.rnd() * l.length)]; U[k] = [...u, i]; return a[i]; }
   pick(a) { return a[Math.floor(this.rnd() * a.length)]; }
   save() { return JSON.stringify({ s: { ...this.s, timers: [] }, seed: this.seed, opts: this.opts, stats: this.stats }); }
   static load(io, json) { const d = JSON.parse(json), g = new Game(io, { ...d.opts, seed: d.seed, name: d.s.name }); g.s = d.s; g.stats = d.stats; return g; }
@@ -321,7 +322,7 @@ export class Game {
       if (n.kind === 'unit' && n.ref.id !== 'you' && this.s.night !== 3) { n.ref.ready = Math.max(this.you.ready, n.t + 0.1); continue; } // everybody goes together, when you do. Night Three's the exception: whoever's free can pick something up
       if (this.s.night === 3 && !rest && n.kind === 'unit' && !this.s.board.some(i => i.state === 'open') && !(n.ref.id === 'you' && breather(this))) { await this.aside(Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t))); n.ref.ready = Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t)) + 0.5; continue; } // nothing on the board: straight on to whatever's next
       if (this.heldBack(n, until)) continue;
-      const still = (typeof quiet === 'function' ? quiet(this) : quiet) && n.kind === 'unit' && !this.s.visitors.some(v => v.false) && !this.team().some(u => u.fear > 62), soon = still && Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t));
+      const still = (typeof quiet === 'function' ? quiet(this) : quiet) && n.kind === 'unit' && !this.s.visitors.some(v => v.false && this.s.night !== 5) && !this.team().some(u => u.fear > 62), soon = still && Math.min(until, ...this.s.timers.filter(t => !t.tick).map(t => t.t));
       if (still) await this.aside(soon); if (this.s.over) break;
       await this.pass(n.t);
       if (n.kind === 'timer') { this.s.timers = this.s.timers.filter(x => x !== n.ref); const w = n.ref.who; if (this.s.chapter >= 4 && TEAM.includes(w) && !this.unit(w).active) this.io.caption('nobody can remember who was doing that', 'dark'); else { const w = this.stats.words; await n.ref.fn(this); if (!n.ref.tick && this.stats.words > w) { this.spoke = this.s.t; this.beats = (this.beats || 0) + 1; } } }
@@ -333,7 +334,7 @@ export class Game {
   }
 
   abilities(u) { const l = this.abilities_(u); if (this.boss) return l; if (!this.only) l.push(...quietList(this, u)); if (u.id === 'you' && !this.only) l.push(...awakeList(this), ...catList(this)); if ((this.s.night || 1) > 1 && this.s.visitors.some(v => v.guest && M.dist(v.pos, u.pos) <= 3 && (v.false || v.id !== 'dunmore'))) l.push('showout'); return l; }
-  abilities_(u) { if (this.boss) return (this.boss.acts[u.id] || []).filter(a => !u.taken.includes(a)); if (this.only) return ['move', 'carry'].includes(this.only) ? [] : [this.only]; if (this.s.night === 3) return { you: ['take', 'letgo', ...(this.s.flags.fifth ? ['give'] : []), 'steady', 'makecall'], graham: ['take', 'lend'], priya: ['take', 'chase', 'lend'], callum: ['take', 'tellall', 'lend'] }[u.id].filter(a => !u.taken.includes(a)); if (this.s.chapter === 6 && u.id === 'graham') return ['diagnose', 'swap', ...u.known].filter(a => !u.taken.includes(a)); return [...(this.s.chapter === 1 ? STARTING[u.id].slice(0, 2) : STARTING[u.id]), ...u.known].filter(a => !u.taken.includes(a)); }
+  abilities_(u) { if (this.boss) return (this.boss.acts[u.id] || []).filter(a => !u.taken.includes(a)); if (this.only) return ['move', 'carry'].includes(this.only) ? [] : [this.only]; if (this.s.night === 5) return u.id === 'you' ? ['n5_watch', 'walkround'] : []; if (this.s.night === 3) return { you: ['take', 'letgo', ...(this.s.flags.fifth ? ['give'] : []), 'steady', 'makecall'], graham: ['take', 'lend'], priya: ['take', 'chase', 'lend'], callum: ['take', 'tellall', 'lend'] }[u.id].filter(a => !u.taken.includes(a)); if (this.s.chapter === 6 && u.id === 'graham') return ['diagnose', 'swap', ...u.known].filter(a => !u.taken.includes(a)); return [...(this.s.chapter === 1 ? STARTING[u.id].slice(0, 2) : STARTING[u.id]), ...u.known].filter(a => !u.taken.includes(a)); }
 
   // ---------- your team goes, and then the night goes ----------
   // Everybody takes their turn together, on one panel, in any order you like, and nothing else happens while you're choosing.
@@ -353,9 +354,9 @@ export class Game {
     for (const u of this.team()) { u.mind = null; if (this.only || !this.state(u).ok) continue; u.mind = u.id === 'graham' && s.flags.refuse > 0 ? 'no' : !this.boss && ownWants(this, u) ? 'own' : u.trust < 22 && this.rnd() < 0.3 ? 'no' : null; }
     const free = id => this.unit(id)?.active && this.state(this.unit(id)).ok; this.acted = id => !!did[id]?.act; this.spend = (id, job) => { const r = got(id); r.act = r.move = true; r.jobs.push(job); }; let guard = 0;
     while (this.phaseOn && !s.over && !this.boss?.over && guard++ < 80) {
-      for (const u of this.team()) if (u.again) { u.again = false; Object.assign(got(u.id), { move: false, act: false }); }
+      for (const u of [you, ...this.team()]) if (u.again) { u.again = false; Object.assign(got(u.id), { move: false, act: false }); }
       this.goAt = mine ? s.t + got('you').mins + this.base(you) : you.ready; this.io.sync(this);
-      const list = Object.values(s.units).filter(u => u.active || u.ghost).map(u => { const r = got(u.id), st = u.active ? this.state(u) : {}, canMove = !!st.ok && !r.move && (!this.only || this.only === 'move'), canAct = !!st.ok && !r.act && !['move', 'carry'].includes(this.only); return { id: u.id, u, ok: !!st.ok, why: st.why || '', gone: !u.active, jobs: r.jobs, canMove, canAct, abilities: st.ok ? this.abilities(u).map(id => ({ id, ...ABILITIES[id], why: this.why(id, u) })) : [], reach: canMove ? this.reach(u) : [] }; });
+      const list = Object.values(s.units).filter(u => u.active || u.ghost).map(u => { const r = got(u.id), st = u.active ? this.state(u) : {}, canMove = !!st.ok && !this.boss?.still && !r.move && (!this.only || this.only === 'move'), canAct = !!st.ok && !r.act && !['move', 'carry'].includes(this.only); return { id: u.id, u, ok: !!st.ok, why: st.why || '', gone: !u.active, jobs: r.jobs, canMove, canAct, abilities: st.ok ? this.abilities(u).map(id => ({ id, ...ABILITIES[id], why: this.why(id, u) })) : [], reach: canMove ? this.reach(u) : [] }; });
       if (!list.some(x => x.ok)) break; const cmd = await this.io.crew(list, this); if (!cmd || cmd.type === 'end') break; const u = this.unit(cmd.unit), r = got(cmd.unit); if (!u?.active || !this.state(u).ok) continue; this.debt = 0;
       if (cmd.type === 'move' && !r.move) { const p = M.path(this.grid(), u.pos, cmd.to, this.blocker(u)); if (!p) continue; r.move = true; r.mins += 1; await this.walk(u, p); if (u.id === 'you') await this.arrive(u); }
       else if (cmd.type === 'act' && !r.act) {
@@ -410,7 +411,7 @@ export class Game {
     const dark = !this.lit(this.roomOf(u));
     this.fear(u, dark ? 9 : -3);
   }
-  async learn(u) {
+  async learn(u) { if (this.s.night === 5) return;
     if (this.boss || this.s.night === 3 || this.s.chapter < 3 || u.known.length || u.uses < 3) return;
     const pair = LEARN[u.id].filter(id => id !== 'overrule' && id !== 'challenge' || this.level !== 'shaken'); if (!pair.length) return;
     const id = await this.io.learn(u, pair.map(id => ({ id, ...ABILITIES[id] })), this);
@@ -420,7 +421,7 @@ export class Game {
   async beforeYou() {
     const s = this.s;
     for (const id of TEAM) { const u = s.units[id]; if (u.active && u.fading) { if (u.fadeOn) u.fading--; u.fadeOn = true; if (u.fading <= 0) await this.lose(u); } }
-    if (this.level === 'shaken' && s.chapter >= 4 && this.rnd() < 0.5) this.haunt();
+    if (this.level === 'shaken' && s.chapter >= 4 && !this.boss && this.rnd() < 0.5) this.haunt();
     else if (this.level !== 'shaken') s.phantoms = [];
   }
   // Things that are not there. They never cast a shadow, so turning the map gives them away.
@@ -481,7 +482,7 @@ export class Game {
     for (const u of this.inRoom(step)) this.fear(u, 30);
     if (step === 'control') {
       this.fearAll(12); this.conf(this.level === 'steady' ? -3 : -7);
-      if (this.collapse()) await this.say('you', 'I was sure. I was so sure.', { mood: 'scared' });
+      if (this.collapse()) await this.say('you', this.vary('collapse', ['I was sure. I was so sure.', 'I don\u2019t know. I don\u2019t know what I know.', 'That isn\u2019t right. None of this is right.']), { mood: 'scared' });
     }
     this.io.sync(this);
   }

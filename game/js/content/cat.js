@@ -80,7 +80,7 @@ export async function catTurn(g, quiet) {
   }
   if (s.t < c.until) return false;
   if (quiet && g.lull && (c.n || 0) < 2 && s.t >= (c.next ?? 30) && s.power !== 'off') {
-    const l = Object.keys(BITS).filter(k => !(c.did || []).includes(k) && BITS[k].who.every(id => g.here(id)) && s.t >= (BITS[k].after ?? -99)); if (l.length) {
+    const l = Object.keys(BITS).filter(k => !(c.did || []).includes(k) && BITS[k].who.every(id => g.here(id) && g.roomOf(g.unit(id)) === 'control') && s.t >= (BITS[k].after ?? -99)); if (l.length) {
       const k = g.pick(l), b = BITS[k]; c.n = (c.n || 0) + 1; (c.did ||= []).push(k); c.next = s.t + 38; if (b.at) { catTo(g, b.at, 12); await g.io.wait(1600); } await b.run(g); return true; }
   }
   const to = g.pick(ROAM.filter(k => k !== c.at)); catTo(g, to, 7 + Math.floor(g.rnd() * 9), { sleep: g.rnd() < 0.3 }); return false;

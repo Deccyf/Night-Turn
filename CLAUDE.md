@@ -2,7 +2,7 @@
 
 A browser horror game in plain JavaScript modules and Three.js. No build step and no framework: edit a file, reload the page. The owner isn't a coder, so keep updates short and in plain English, and say honestly when something isn't good enough yet.
 
-It's planned as four nights in a row, because the owner works four on the bounce. **One: Handover**, **Two: Visitors**, **Three: Disruption** and **Four: Last of Four** are all built. How a night ends is saved (`night1` to `night4` in the browser's storage, written by `remember()` in `main.js`), and the next night reads it as `s.before`.
+It's planned as four nights in a row, because the owner works four on the bounce. **One: Handover**, **Two: Visitors**, **Three: Disruption** and **Four: Last of Four** are all built. There's a fifth, **Forced Overtime**, and it isn't on the menu until somebody's found it (see `n5.js`). How a night ends is saved (`night1` to `night4` in the browser's storage, written by `remember()` in `main.js`), and the next night reads it as `s.before`.
 
 ## Rules that must not be broken
 
@@ -10,7 +10,7 @@ It's planned as four nights in a row, because the owner works four on the bounce
 - **People have to sound like people.** The owner asked for this twice. Write conversations, not statements: they react first ("Oh, not that one."), tease each other, go off the point, answer the question they were asked, and trail off. Short is fine and so are fragments, as long as anybody could tell what's being talked about. Don't tidy a line into a stiff full sentence, don't write "I think that it's", and don't have somebody ask a question just to answer it. Graham's dry and a bit deadpan, Priya's quick and sarcastic and kind underneath, Callum's sorry and says "only", Wendy's formal and funny without meaning to be (and never shortens a word), Ellen jokes when it's bad, Dez chats, Gordon counts his points, Maureen mothers you. Somebody always answers a choice.
 - A short reaction with nothing to write down can go by itself: `{ auto: 'quip' }`. Check `g.here(id)` before somebody chips in, once people can be gone.
 - **What you pick gets said out loud** (`voice()` in `core/game.js`), so write answers as something you'd say. If it's a thing you do instead, its first words need to be in `DOING`.
-- `content/secrets.js` holds things the owner **hasn't been told about**, so they can find them by playing. Don't describe them unless he asks. The same goes for The Relief's name, where the jump scares are, and which note is forged.
+- `content/secrets.js` holds things the owner **hasn't been told about**, so they can find them by playing. Don't describe them unless he asks. The same goes for The Relief's name, where the jump scares are, and which note is forged. **And for nearly everything in `content/n5.js`**: he knows that there's a secret boss at the end of a Night Five called Forced Overtime, that you face it alone, and that the clues are over more than one night. He doesn't know how it's found, what it is, or what happens. Keep it out of messages, commits and the board.
 
 - **Never use Hunyuan3D.** Its licence excludes the UK. Check the licence of anything new, and add it to `game/licences.txt`.
 - **Never spend Hugging Face (or any other) credit** without showing the cost and getting a clear yes. Free sources first.
@@ -59,7 +59,8 @@ It's planned as four nights in a row, because the owner works four on the bounce
 | `content/n3a.js`, `n3b.js` | Night Three's four chapters, and its six endings |
 | `content/board.js` | Night Three's rules: the board, who picks what up, letting go, and the fifth line |
 | `content/n4a.js`, `n4b.js` | Night Four's four chapters, and its six endings. `whenWas()` is the "which night was that?" question |
-| `content/facts3.js` | Facts for Night Three (301 on) and Night Four (401 on) |
+| `content/n5.js` | Night Five: Forced Overtime. Three chapters (19 to 21), the secret boss, and its two endings. The comment at the top says how it's found. It's saved as `fifth`, never as a night, and the next night never reads it |
+| `content/facts3.js` | Facts for Night Three (301 on), Night Four (401 on) and Night Five (601 on) |
 | `content/early.js` | Your last early turn: how people learn to play. Also Maureen's mood on Night One |
 | `content/awake.js` | Staying awake: the mug, coffee, food, not being able to decide, and dropping off |
 | `content/tired.js` | The daft things you see and think when you're tired: twenty of them, and never more than six in a night |
@@ -105,7 +106,7 @@ It's planned as four nights in a row, because the owner works four on the bounce
 Useful to know:
 
 - `s.power` is `main`, `emergency`, `off` or `half` (mains on, but rooms can be switched off through `s.emOut`).
-- `s.chapter` is how far along the night is (it sets the mood and what people can do). `s.night` is which night, and `s.part` is the chapter number the player sees. Night Two is parts 7 to 10, Night Three 11 to 14, Night Four 15 to 18, and each of them runs `s.chapter` 2 to 5.
+- `s.chapter` is how far along the night is (it sets the mood and what people can do). `s.night` is which night, and `s.part` is the chapter number the player sees. Night Two is parts 7 to 10, Night Three 11 to 14, Night Four 15 to 18, and each of them runs `s.chapter` 2 to 5. Night Five is parts 19 to 21, and there's nobody in it but you.
 - **Your team goes, and then the night goes.** The owner said it felt chaotic, and this is the answer to it, so don't undo it. Everybody takes their go together on one panel (`teamTurn()` in `core/game.js`, `crew()` in `view/crew.js`), in any order, and nothing at all happens until "Carry on". Never give somebody a go by themselves. Night Three's the same, except that a go comes round whenever anybody's free.
 - After "Carry on", in this order: one person who couldn't take an order says so (`nightGoes()`), The Relief gets **one** move, and **one** thing from the story happens. Anything else waits for the next go (`heldBack()`, `g.beats`). If you add something that matters without any words in it, count it yourself: `g.beats = (g.beats || 0) + 1`.
 - `g.when(t, '', fn, { spare: true })` is something that gets dropped if the night's busy. `g.some(1, [[t, fn], [t, fn]])` picks one of them tonight and leaves the other for another night. Use one of those before you add yet another thing that always happens.
@@ -116,6 +117,7 @@ Useful to know:
 - Somebody who can't take an order has a reason in `g.state(u)`. If you add a new reason, give it a word and a sentence in `CANT` in `view/crew.js`.
 - `g.acted(id)` is whether they've had their go. `u.again = true` gives them another one straight away.
 - **The showdowns are turn by turn.** They're meant to be won about three times in four by somebody who keeps notes, and about half the time without (the last one depends on the notes most). In the last one it always tries something else as well as asking, so each of them has to choose between stopping that and helping you. It says what it's going to do, your team goes, and then it does it (`showdown()` in `content/boss.js`). Nobody can kill one, losing one never ends the night, and the next night remembers how it went. Everything else stops while one's on. Each of your team gets jobs that only exist in there (`acts`), and it always shows what's coming, because nobody can plan for something they can't see.
+- **Night Five goes in the play log without a word of what's in it** (`quiet5()` in `view/log.js`): how long, how it ended and the score, because the owner reads the board and might not have found it yet. What somebody writes about it is folded away on the board.
 - **The score's never shown to the player**, and nor is anything that works it out. It would tell them which choice was right. It's in the play log file and on the playtest board, and nowhere else.
 - **The play log goes to the owner's private board by itself, unless the player says no.** He asked for that: on for everybody, with a clear way to say no, and they're told on the sign-on page before anything's sent. `INBOX` at the top of `view/log.js` is where it goes, and while it's blank nothing's sent and nobody's asked. It never sends the notebook, and saying no later deletes what was sent. It only ever sends from the real site, never from a test. They can still save a file from Settings, "Play log". He said no to a Google form.
 - `tools/inbox/worker.js` is the receiver: a Cloudflare Worker with a small database, on the free plan. It takes things in from anybody playing, and only gives them back to somebody with the owner's secret code: `LOOK` in there is the code's fingerprint, never the code. Don't ever put the code itself in the repo. It's at https://night-turn.declanfinch777.workers.dev and its database is `night-turn-logs` (6635a499-bbbd-4594-b212-05404e4c8182). Cloudflare's connected to this repo and puts it up again by itself after every push to `main`, going by `wrangler.jsonc` in the main folder. That file has nothing to do with the game, and don't add the database's id or change the name `night-turn` in it.
@@ -143,7 +145,7 @@ Useful to know:
 - **Some scenes have somewhere to be** (`view/places.js`, with the shots in `content/shots.js`): `see(g, 'shot', { hold })` in `n3b.js` shows the tunnel. The signing-in book on Night Two is `io.ledger()`.
 - Bubbles go where they aren't on top of anybody (`clearSpot()` in `view/ui.js`, `folk()` in `view/scene.js`).
 - Night Four doesn't read your old notebook out to you, apart from the first time. There's a button, and you look.
-- Use `g.vary('name', [...])` for anything that can be said more than once in a night, not `g.pick`.
+- Use `g.vary('name', [...])` for anything that can be said more than once in a night, not `g.pick`. It remembers what was said on the nights before as well (`used` in the record), so give it plenty: a pool of three wears out in a week. Counted over a whole week, there should be about ten lines said twice, and no more.
 - `s.dawn` runs from 0 to 1 and blends in the sunrise lighting.
 - `s.flags` holds what the player has decided. Read a fact with `g.F(id)`, never `FACTS[id]`, because three of them depend on earlier choices.
 - **Nobody real ever jumps.** Set somebody's position with `g.place()` and, if you can see them, the picture walks them there by itself (`stroll()` in `view/scene.js`). It only cuts when the screen's covered (a title card, the bedroom, The Line, the yard), for somebody who isn't real, or if you pass `cut` as the last argument. The two Priyas use that, because seeing which way she went would give it away.
@@ -226,7 +228,9 @@ node tools/mind.mjs                           # plays each mind game in the real
 node tools/tour.mjs 1280 720                  # photographs the roof, sunrise, torch and endings
 node tools/playweb.mjs careful new 1280 720 a # plays the real page in Chrome. Also: none, guess. "two", "n3" or "n4" instead of "new" plays the later nights
 node tools/ctl.mjs 1280 720                   # photographs every page of Settings, and gets about it with only the arrow keys
-node tools/soak.mjs 20 7                      # the real page, very fast, with everything pressed at random: finds freezes, errors and broken text. The second number is a seed. FROM=3 starts at Night Three. Run a few whenever you touch view/
+node tools/secret.mjs 60 careful normal         # Night Five: how it goes. Add "read" (with 1 instead of 60) to read it
+node tools/secretweb.mjs win 1280 720          # finds and plays Night Five in the real page, photographs it, and checks the play log gives nothing away. Also: lose. LATE=21 only photographs the end. Don't send the owner the pictures
+node tools/soak.mjs 20 7                      # the real page, very fast, with everything pressed at random: finds freezes, errors and broken text. The second number is a seed. FROM=3 starts at Night Three, and FROM=5 at Night Five. Run a few whenever you touch view/
 ```
 
 `playweb.mjs` and the photo tools need Chrome. Set `CHROME` to its path if it isn't at `/usr/bin/google-chrome`. Pictures go in `shots/`.

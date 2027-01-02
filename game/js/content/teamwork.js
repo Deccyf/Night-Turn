@@ -31,7 +31,7 @@ export async function together(g, u, act) {
   if (off(g) || g.s.over) return; const s = g.s, H = halves(g); H[`${u.id},${act}`] = s.t;
   for (const p of PAIRS) {
     const mine = p.a.join() === `${u.id},${act}` ? p.b : p.b.join() === `${u.id},${act}` ? p.a : null; if (!mine) continue; const t = H[mine.join()]; if (t == null || s.t - t > LIVE || ((s.paired ||= {})[p.k] ?? -99) > s.t - 20) continue;
-    if (!p.own && !p.run(g)) continue; s.paired[p.k] = s.t; g.stats.pairs = (g.stats.pairs || 0) + 1; g.pairNow = [u.id, mine[0]]; if (!p.say) return; const who = g.here(p.say[0]) ? p.say[0] : null; if (who) await g.say(who, g.vary('pair' + p.k, p.say[1]), { auto: 'quip' }); return;
+    if (!p.own && !p.run(g)) continue; s.paired[p.k] = s.t; g.stats.pairs = (g.stats.pairs || 0) + 1; g.pairNow = [u.id, mine[0]]; if (!p.say) return; const who = g.here(p.say[0]) ? p.say[0] : null; if (who && (s.used?.['pair' + p.k] || []).length < p.say[1].length) await g.say(who, g.vary('pair' + p.k, p.say[1]), { auto: 'quip' }); return;
   }
 }
 // What came of it, in a few words. Only things that anybody in the room could have seen.

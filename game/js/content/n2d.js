@@ -13,7 +13,7 @@ export async function signingOut(g) {
   const s = g.s, io = g.io, f = s.flags, any = () => [...g.team()].sort((a, b) => b.trust - a.trust)[0]?.id; s.chapter = 5; s.part = 10; s.t = Math.max(at('04:58'), s.t); s.timers = []; s.phantoms = []; s.atGate = null; s.todo = []; s.power = 'main'; s.emOut = {}; s.lights = {}; s.relief.on = false; g.clearHooks(); hush(g); s.dawn = 0.2;
   s.visitors = s.visitors.filter(v => !v.double); g.place('you', 'duty'); for (const id of TEAM) { const u = s.units[id]; if (u.outside) { u.outside = false; u.active = true; } if (u.active) { u.fading = 0; g.place(id, HOME[id], [0, -1]); } } io.sync(g);
   await io.card({ time: '04:58', title: 'Signing out', n: 10, night: 2 }, g); await g.goal('Sign everybody out of the book'); io.music('dawn');
-  if (f.robin === 'in') { await g.say('robin', 'I don\u2019t think you needed me. I\u2019ll get the first bus. Will somebody sign me out?'); await goOut(g, 'robin'); f.robin = 'gone'; }
+  if (f.robin === 'in') { await g.say('robin', 'I don\u2019t think you needed me. I\u2019ll get the first bus. Will somebody sign me out?'); await goOut(g, 'robin'); f.robin = 'gone'; io.caption('the gate, opening and shutting. that\u2019s Robin away', 'soft'); await io.wait(1500); }
 
   // the gaps in the book
   const T = any(); await g.say(T || 'you', T ? { graham: 'Check the book. There are gaps in it.', priya: 'Have you seen the book? We didn\u2019t sign everybody out. Who did we miss?', callum: 'Um, the book\u2019s got gaps in it. There\u2019s people who came in and didn\u2019t go out. On paper, I mean.' }[T] : 'There are gaps in the book.');

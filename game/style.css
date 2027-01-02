@@ -280,3 +280,7 @@ body.ledger #choose{left:14px;transform:none;width:min(560px,44vw)}body.ledger #
 #panel .came{margin:7px 4px 0;padding:6px 8px;border-radius:3px;background:#2b2b22;color:#d9dcc0;font-size:.86em;line-height:1.3}#panel .came b{color:#f0f2da}
 #panel .act small{display:block;margin-top:1px;font-size:.78em;line-height:1.25;font-weight:500}#panel .act small.job{color:var(--lamp)}#panel .act small.two{color:#a9cfae}
 body:not([data-mode=crew]):not([data-mode=ask]) #nowbtn{display:none}body.early #nowbtn{display:none}
+
+#line6{width:100%;border:0;background:none;padding:6px 8px;font:400 max(20px,1.1em) Kalam,"Segoe Print",cursive;color:#22335a;user-select:text;outline-offset:-2px;transition:none}#line6.going{opacity:0;transition:opacity 1.4s}.rota .was{display:inline-block;padding:6px 8px;font:400 max(20px,1.1em) Kalam,"Segoe Print",cursive;color:#22335a}
+#boss.self li.mark{top:-30px;width:20px;margin-left:-10px}#boss.self .mark path{fill:#3d4f86;stroke:#c9d2ef;stroke-width:1}#boss.self li.good>i{background:#ffd58a;box-shadow:0 0 0 2px #ffd58a,0 0 14px 4px #ffc96a66}#boss.self li.good{color:#f4ead6}
+body.alone #team{display:none}

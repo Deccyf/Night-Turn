@@ -76,7 +76,7 @@ async function flood(g, done) {
   await g.io.map('room', g);
   await g.decide({ id: 'flood', kind: 'big', prompt: 'There\u2019s water over the rails, and trains on both sides of it.', options: [
     { id: 'slow', s: 'Run them through at walking pace.', u: 'Could we take them through at walking pace?', k: 'Slowly. Just. Really slowly.', run: async g => { f.flood = 'slow'; await g.say('graham', 'The motors are underneath, you know. That\u2019s where the water is. I\u2019m only saying.'); g.trust('graham', -4); g.trust('callum', 2); } },
-    { id: 'bus', s: 'Turn them back at Cold Ashing, and get buses for everybody past it.', u: 'I think turn them back at Cold Ashing, and get buses?', k: 'Turn them round. Get a bus. Two buses.', run: async g => { f.flood = 'bus'; g.unit('callum').ready = s.t + 5; await g.say('callum', 'Okay, two buses. I\u2019ll book two, and I\u2019ll write down that I booked two.'); g.trust('graham', 4); } },
+    { id: 'bus', s: 'Turn them back at Cold Ashing, and get buses for everybody past it.', u: 'I think we turn them back at Cold Ashing, and get buses?', k: 'Turn them round. Get a bus. Two buses.', run: async g => { f.flood = 'bus'; g.unit('callum').ready = s.t + 5; await g.say('callum', 'Okay, two buses. I\u2019ll book two, and I\u2019ll write down that I booked two.'); g.trust('graham', 4); } },
     { id: 'stop', s: 'Stop everything until it goes down.', u: 'I think we stop everything. Till it goes down.', k: 'Stop them. Stop all of them.', run: async g => { f.flood = 'stop'; for (const t of s.line.trains) t.state = 'held'; g.fear('callum', 14); await g.say('callum', 'Stop every train. Right. There\u2019s a lot of people who are going to want to know why.'); await g.say('priya', 'Well, it\u2019s safe. I\u2019ll give you that. Listen to those phones.'); g.trust('callum', -5); g.trust('priya', 3); } }] });
   done?.('flood');
 }
@@ -137,6 +137,7 @@ async function supper(g) {
     if (s.cat) { catTo(g, 'window', 12); await g.chat(['priya', 'graham'], [['priya', 'Who\u2019s been giving that cat pizza?'], ['graham', 'Nobody.', '~'], ['priya', 'Graham, there\u2019s ham on your cuff.']]); }
     g.fearAll(-10);
   } else { await g.say('callum', 'I\u2019ve got half a packet of crackers, if anybody\u2019s sorry about the pizza.'); await g.say('priya', 'I\u2019m sorry about the pizza. I\u2019m so sorry about the pizza.'); }
+  if (await g.chat(['callum', 'priya'], [['callum', 'You know the blank line at the bottom of the rota? I wrote on it once. I put, \u201cCallum Reeve is great\u201d.'], ['priya', 'Of course you did.', '~'], ['callum', 'It was gone by the time I\u2019d made a tea. It wasn\u2019t crossed out. It was just gone.']])) await g.chat(['graham'], [['graham', 'It knows its own mind, that rota.', '~']]);
   await g.you_('Is everybody all right? Where\u2019ve you all been tonight?', 'Is everybody all right?', 'Is everybody here? Is everybody still here?');
   // Remember exactly how each of them says it. It matters at three o'clock.
   await g.say('graham', 'I\u2019ve been [[here]] the [[whole time]].', { facts: [219] }); await g.say('priya', 'Where would I go? I\u2019ve been sat here.'); await g.say('callum', 'I\u2019m here. I\u2019m fine. I\u2019m just here.');

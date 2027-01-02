@@ -133,7 +133,7 @@ async function falseCall(g) {
   const s = g.s, io = g.io, line = [...s.said].reverse().find(l => l.who === 'wendy' && l.style === 'phone' && /Do you want|Is it to stay/.test(l.text))?.text || 'Saltry panel. Five Zulu One Nine is asking for a road again. Do you want it held, or do you want it let in?';
   io.fx('ring', 'desk'); g.stats.falseCalls = (g.stats.falseCalls || 0) + 1;
   if (f_(g).kphone === 'answer' && !f_(g).knew) { f_(g).knew = true; io.caption('you\u2019ve heard this silence before', 'dark'); await io.wait(900); }
-  if (s.t < s.listen) await g.say('callum', 'Don\u2019t answer that one. There\u2019s nobody breathing on it.', { mood: 'scared' });
+  if (s.t < s.listen) await g.say('callum', g.vary('nobreath', ['Don\u2019t answer that one. There\u2019s nobody breathing on it.', 'Not that one. I can\u2019t hear a person on it.', 'Leave it. Please leave it. It\u2019s just somebody\u2019s voice, with nobody in it.']), { mood: 'scared' });
   const a = await g.decide({ id: 'pickup', prompt: 'The desk phone is ringing.', options: [{ id: 'up', s: 'Pick it up' }, { id: 'leave', s: 'Let it ring', run: g => { g.fearAll(7); } }] });
   if (a === 'leave') return;
   await g.say('wendy', line, { style: 'phone', quiet: true, wrong: true });
@@ -159,7 +159,7 @@ function events(g) {
       { id: 'go', s: 'I\u2019m coming to get you.', u: 'Stay there. I\u2019ll come. I\u2019m coming.', run: async g => {
         const far = g.roomOf(P('callum')) !== 'control'; await g.walkTo('you', near(g, P('callum'))); g.you.ready = s.t + 9; g.fear('callum', -70); g.trust('callum', 26);
         await g.say('callum', far ? 'You came. You came all the way down here. Sorry.' : 'You came over. Sorry. I thought there was somebody standing behind me.'); } },
-      { id: 'priya', s: 'Priya, you\u2019re closest. Bring him in.', u: 'Priya? Could you get him?', if: g => P('priya').active && !g.frozen(P('priya')), run: async g => {
+      { id: 'priya', s: g.roomOf(P('callum')) !== 'control' ? 'Priya, you\u2019re closest. Bring him in.' : 'Priya, could you go and stand with him?', u: 'Priya? Could you get him?', if: g => P('priya').active && !g.frozen(P('priya')), run: async g => {
         await g.walkTo('priya', near(g, P('callum'))); g.fear('callum', -45); g.fear('priya', 24); P('priya').ready = s.t + 6;
         await g.say('priya', 'I\u2019ve got him, he\u2019s all right. Who\u2019s that behind him, though? Is that a coat? Tell me that\u2019s a coat.', { mood: 'scared' }); f.priyaSaw = true; if (s.relief.room !== 'roof') io.fx('mark', s.relief.room); } },
       { id: 'talk', s: 'Callum. Listen to my voice.', u: 'Callum? Can you hear me?', k: 'Callum? Callum?', facts: [7, 20], run: async g => {

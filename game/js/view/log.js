@@ -10,6 +10,7 @@ const inbox = () => globalThis.__inbox || (INBOX && /\.github\.io$/.test(locatio
 const KEY = 'nightturn.log', MAX = 1.6e6, now = () => performance.now(), r1 = n => Math.round(n * 10) / 10, $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } };
+const PARTS = { 19: 'one', 20: 'two', 21: 'three' }, quiet5 = (k, a) => ['err', 'fps', 'away', 'back', 'pause', 'goend', 'shut', 'saved', 'left', 'settings', 'think', 'bookopen', 'bookshut'].includes(k) ? a : k === 'part' ? [a[0], a[1], `Forced overtime, part ${PARTS[a[3]] || ''}`, a[3]] : k === 'say' ? ['', a[1], '', 0] : k === 'ask' ? [a[0], a[1], 'n5', a[3]] : k === 'ans' ? ['n5', '', a[2], '', ''] : k === 'do' ? [a[0], a[1] === 'end' ? 'end' : 'job', a[2]] : k === 'go' ? a.slice(0, 5) : k === 'note' ? ['', a[1]] : k === 'boss' ? ['five', a[1], ''] : k === 'end' ? [a[0], a[1], a[2] === 'came' ? 'won' : 'lost', { ...a[3], title: a[2] === 'came' ? 'Beat it' : 'Didn\u2019t beat it' }] : null;
 export class PlayLog {
   constructor(ui) {
     this.ui = ui; this.t0 = now(); this.data = load() || { v: 1, sits: [] }; this.sit = null; this.last = 0; this.dirty = false; this.busy = 0;
@@ -22,7 +23,8 @@ export class PlayLog {
   start() {
     const c = this.ui.sc.r, gl = c?.getContext?.(), x = gl?.getExtension('WEBGL_debug_renderer_info'); this.sit = { at: new Date().toISOString().slice(0, 16), card: x ? String(gl.getParameter(x.UNMASKED_RENDERER_WEBGL)).slice(0, 90) : '?', screen: `${innerWidth}x${innerHeight}@${devicePixelRatio}`, on: navigator.userAgent.replace(/^.*?\) /, '').slice(0, 80), set: { ...this.ui.set }, ev: [] }; this.data.sits.push(this.sit);
   }
-  add(k, ...a) { if (!this.on) return; if (!this.sit) this.start(); this.sit.ev.push([r1((now() - this.t0) / 1000), k, ...a]); this.data.due = (this.data.due || 0) + 1; this.dirty = true; }
+  // Night Five's written down like any other, but without a word of what's in it: how long, how it ended and what it scored. Whoever reads the log might not have found it yet.
+  add(k, ...a) { if (!this.on) return; if (this.ui.g?.s.night === 5) { a = quiet5(k, a); if (!a) return; } if (!this.sit) this.start(); this.sit.ev.push([r1((now() - this.t0) / 1000), k, ...a]); this.data.due = (this.data.due || 0) + 1; this.dirty = true; }
   touch() { const n = now(), gap = n - (this.lastTouch || n); this.lastTouch = n; if (gap > 20000 && !document.hidden && this.ui.g && !this.ui.titleOn) this.add('pause', Math.round(gap / 1000), document.body.dataset.mode || ''); }
   keep() {
     this.send(); if (!this.dirty) return; this.dirty = false; let t = JSON.stringify(this.data); while (t.length > MAX && this.data.sits.length > 1) { this.data.sits.shift(); t = JSON.stringify(this.data); } // the oldest sitting goes first
