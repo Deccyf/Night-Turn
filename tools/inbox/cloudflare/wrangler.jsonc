@@ -1,8 +1,0 @@
-{
-  // The receiver for Night Turn's play logs. Cloudflare makes the database itself when this is set up.
-  "name": "night-turn-inbox",
-  "main": "worker.js",
-  "compatibility_date": "2026-10-01",
-  "workers_dev": true,
-  "d1_databases": [{ "binding": "DB", "database_name": "night-turn-logs", "database_id": "00000000-0000-0000-0000-000000000000" }]
-}

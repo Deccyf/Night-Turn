@@ -16,7 +16,7 @@ Each browser keeps its own saved nights, so stick to one.
 
 ## Testing it for somebody
 
-The game keeps a log of how you get on. It stays in your browser and isn't sent anywhere. To share it, open **Settings and controls**, then **Play log**, and press **Save play log**. You can write down anything that annoyed you there too.
+When you sign on, the game tells you that it sends whoever made it a short log of how you get on, and asks if that's all right. It's the name you typed in, how far you got, how long it took, how each night ended and anything that broke. Your notebook is never in it. You can say no there, or change your mind later in **Settings and controls**, then **Play log**, which also deletes what's been sent. You can write down anything that annoyed you on that page too, or press **Save play log** to keep a copy.
 
 ## Play it without the internet
 

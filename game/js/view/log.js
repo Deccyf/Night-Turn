@@ -5,7 +5,7 @@ import { clock } from '../core/game.js';
 import { score } from '../content/score.js';
 import { digest } from './digest.js';
 // Where it goes. Blank means that it doesn't go anywhere, and nobody gets asked. Robots don't send anything, and nor does a copy that isn't on the real site.
-export const INBOX = '';
+export const INBOX = 'https://night-turn.declanfinch777.workers.dev/';
 const inbox = () => globalThis.__inbox || (INBOX && /\.github\.io$/.test(location.hostname) && !navigator.webdriver ? INBOX : ''), rnd = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
 const KEY = 'nightturn.log', MAX = 1.6e6, now = () => performance.now(), r1 = n => Math.round(n * 10) / 10, $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
